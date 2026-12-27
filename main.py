@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ask about NASA documents locally, or opt in to OpenAI synthesis with --ai."""
+"""Search NASA documents locally, or generate a briefing with Ollama or OpenAI."""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from common.config import AppConfig
+from common.config import PROVIDERS, AppConfig
 from common.nasa_search import Evidence, load_bundle, search
 
 
@@ -27,18 +27,26 @@ def display(text: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("question", nargs="?", help="a quoted question, or omit to start a session")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--ai", action="store_true", help="send the question and matches to OpenAI")
-    mode.add_argument(
+    parser.add_argument(
+        "--ai", action="store_true", help="generate an answer using AI_PROVIDER (default openai)"
+    )
+    parser.add_argument(
+        "--provider", choices=PROVIDERS, help="enable AI and choose the provider for this session"
+    )
+    parser.add_argument("--model", help="override the model for --ai or --provider")
+    parser.add_argument(
         "--mcp", metavar="TOOL", help="run one local MCP tool with optional JSON arguments"
     )
     parser.add_argument("--pdf", action="store_true", help="search indexed PDF pages directly")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     args = parser.parse_args(argv)
-    if args.mcp and args.pdf:
-        parser.error("--mcp and --pdf cannot be combined")
+    use_ai = args.ai or args.provider is not None
+    if args.model is not None and not use_ai:
+        parser.error("--model requires --ai or --provider")
+    if args.mcp is not None and (args.pdf or use_ai):
+        parser.error("--mcp cannot be combined with --pdf, --ai or --provider")
     try:
-        if args.mcp:
+        if args.mcp is not None:
             from common.mcp_client import call_tool
 
             result = call_tool(
@@ -47,17 +55,22 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, indent=2))
             return 0
 
-        config = AppConfig.load() if args.ai else None
-        if config:
+        generate = None
+        mode_name = "Local search"
+        if use_ai:
+            config = AppConfig.load(provider=args.provider, model=args.model)
             config.validate_ai()
+            from common.answers import build_session
+
+            generate = build_session(config)
+            provider_name = "Ollama" if config.provider == "ollama" else "OpenAI"
+            mode_name = f"{provider_name} · {config.model}"
         notes = [] if args.pdf else load_bundle()
 
         def ask(question: str) -> None:
             sources = search(question, notes, args.data_dir, pdf_only=args.pdf)
-            if config:
-                from common.answers import synthesize
-
-                display(synthesize(question, sources, config))
+            if generate is not None:
+                display(generate(question, sources))
             else:
                 display(local_answer(sources))
 
@@ -66,7 +79,6 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         interactive = sys.stdin.isatty()
         if interactive:
-            mode_name = f"OpenAI · {config.model}" if config else "Local search"
             print(f"NASA document Q&A · {mode_name}\nAsk a question or type 'quit' to exit.")
         while True:
             if interactive:

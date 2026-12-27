@@ -1,17 +1,20 @@
 RUN = uv run --locked
 PYTHON = $(RUN) python
 
-.PHONY: help setup run run-no-mcp run-ai fetch-data ingest test lint check debug \
-        verify-sources test-retrieval test-live mcp-start mcp-http mcp-test \
+.PHONY: help setup run run-no-mcp run-ai run-ollama fetch-data ingest test lint check debug \
+        verify-sources test-retrieval test-live test-ollama verify-all mcp-start mcp-http mcp-test \
         docker-build docker-interactive docker-test clean
 
 help:
 	@echo 'make setup                Install the locked Python environment'
 	@echo 'make run                  Explore reviewed notes locally'
-	@echo 'make run-ai               Ask OpenAI using selected evidence (billable)'
+	@echo 'make run-ai               Use AI_PROVIDER (OpenAI is billable)'
+	@echo 'make run-ollama           Use a local Ollama model'
 	@echo 'make fetch-data ingest    Download NASA PDFs and build the local page index'
 	@echo 'make check                Check formatting, dependencies and offline tests'
 	@echo 'make verify-sources       Fetch, index and verify real PDF evidence'
+	@echo 'make test-ollama          Check local Ollama with public notes'
+	@echo 'make verify-all           Run all checks including live OpenAI (billable)'
 	@echo 'make test-live            Check OpenAI with public notes (billable)'
 	@echo 'make mcp-start            Serve the knowledge bundle over stdio'
 	@echo 'make mcp-http             Serve it on loopback HTTP until Ctrl+C'
@@ -24,6 +27,9 @@ setup:
 
 run run-no-mcp:
 	$(PYTHON) main.py
+
+run-ollama:
+	$(PYTHON) main.py --provider ollama
 
 run-ai:
 	$(PYTHON) main.py --ai
@@ -53,7 +59,12 @@ test-retrieval:
 	$(PYTHON) -m pytest -q tests/test_search.py
 
 test-live:
-	$(PYTHON) -m pytest -q tests/verify_openai.py
+	DEMO_TEST_PROVIDER=openai $(PYTHON) -m pytest -q tests/verify_providers.py
+
+test-ollama:
+	DEMO_TEST_PROVIDER=ollama $(PYTHON) -m pytest -q tests/verify_providers.py
+
+verify-all: check verify-sources docker-test test-ollama test-live
 
 mcp-start:
 	$(PYTHON) mcp_filesystem.py --transport stdio
@@ -73,6 +84,10 @@ docker-interactive:
 docker-test: docker-build
 	@answer=$$(docker compose run --rm -T demo "Artemis I objectives") && \
 		printf '%s\n' "$$answer" | grep -F 'artemis_i_press_kit.pdf'
+	@docker compose run --rm -T --entrypoint python demo -c \
+		'from pathlib import Path; import os; assert os.getuid() != 0 and not os.getenv("OPENAI_API_KEY") and not list(Path("/app").glob(".env*"))'
+	@answer=$$(docker compose run --rm -T demo --provider ollama "quasizygomatic") && \
+		printf '%s\n' "$$answer" | grep -F 'enough evidence'
 
 clean:
 	rm -rf .pytest_cache .ruff_cache __pycache__ common/__pycache__ tests/__pycache__
