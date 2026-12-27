@@ -3,8 +3,10 @@
 Reviewed the CLI, Python modules, data sources, environment, build, container,
 MCP tools, documentation and tests from
 [driches/ai-hackathon-demo at 2f9af46](https://github.com/driches/ai-hackathon-demo/commit/2f9af46cf5f1e9fd8df60e480739c2f283a18396).
-The target is a reproducible hackathon demonstration using three small historical
-documents. The review did not assess a production deployment.
+The target is a reproducible hackathon demonstration using three historical
+documents. The review did not assess a production deployment. For practical
+steps see the [upgrade guide](docs/troubleshooting.md#upgrade-from-the-february-demo)
+and [five-minute demonstration](docs/demo.md).
 
 ## Findings and fixes
 
@@ -61,9 +63,16 @@ for a private local client and keep the HTTP example limited to public material.
 | Docker | Verified search without keys and a read-only PDF mount. The Python 3.15 container also answered the CLPS question using both the host Ollama server and OpenAI. |
 | Dependency audit | uv 0.14.0 reported no known vulnerabilities in 73 packages on the review date. The lockfile selects LangChain 1.7.1 and LangGraph 1.3.6. |
 
-Reproduce the checks with `make check`, `make verify-sources`, `make test-ollama`,
-`make test-live`, `make docker-test` and `uvx --from uv==0.14.0 uv audit --locked`.
-The Ollama check needs a running local model. The OpenAI check incurs API
-charges. These are local checks. No external CI run or deployment is
-implied. Windows, OCR, untrusted PDF sandboxing and multi-user hosting are outside
+The [GitHub Actions run for the provider changes](https://github.com/driches/ai-hackathon-demo/actions/runs/52181563962)
+passed on Ubuntu with Python 3.12–3.15 and Docker on 3.15. The live model and
+PDF evidence results above come from local runs.
+
+See [Testing and CI](tests/README.md) for prerequisites and individual checks.
+`make verify-all` combines the offline suite, source verification, Docker smoke
+test and live provider checks. It needs a running Ollama model and makes four
+billable OpenAI requests. Run `uvx --from uv==0.14.0 uv audit --locked` for
+the separate dependency audit. Follow [Docker and MCP](docs/integrations.md)
+to exercise the container with mounted PDFs and live providers.
+
+Windows, OCR, untrusted PDF sandboxing and multi-user hosting are outside
 the tested scope.

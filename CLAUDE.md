@@ -26,4 +26,21 @@ such as `[technical risk](/technical-risk.md)`.
 List each note in `knowledge/index.md` and append dated **Ingest**, **Update**
 or **Lint** entries to `knowledge/log.md`. Both files omit frontmatter. Check
 source pages, dates, contradictions, orphan notes and broken links after edits.
-Run the project tests before handing off changes.
+Files such as a contributor README belong outside `knowledge/`. Every Markdown
+file there other than the index and log is treated as a concept. Keep the
+[GitHub topic list](docs/README.md#browse-the-ten-reviewed-notes) in sync.
+
+## Verify changes
+
+1. For a new NASA edition, inspect the original, confirm its SHA-256 digest
+   and review every affected page. Update `URLS` and `SHA256` in
+   [the downloader](fetch_nasa_data.py). Preserve earlier source files.
+2. For each cited page, include a distinctive word or figure in `ANCHORS`
+   in [the source tests](tests/verify_sources.py), in page order. Add a
+   representative question to [the retrieval tests](tests/test_search.py).
+3. Run `make setup` and `make check` before handing off changes. For note,
+   citation or PDF changes, also run `make verify-sources`. Review the actual
+   claim against the page even when the anchor matches.
+4. Update the [user guide](docs/README.md), [walkthrough](docs/demo.md)
+   and [test guide](tests/README.md) when commands or expected results change.
+   Keep live model tests opt-in. OpenAI checks incur charges.
