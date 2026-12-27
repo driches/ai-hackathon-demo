@@ -1,76 +1,164 @@
+"""Expose a read-only snapshot of a small, public Markdown bundle over MCP."""
+
+import argparse
 import os
-import pathlib
-from fastmcp import FastMCP
+import stat
+from dataclasses import dataclass
+from pathlib import Path
 
-mcp = FastMCP("filesystem-explorer")
+from mcp.server import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import ToolAnnotations
 
-@mcp.tool()
-def list_directory(path: str) -> dict:
-    """List contents of a directory"""
-    try:
-        items = []
-        for item in os.listdir(path):
-            item_path = os.path.join(path, item)
-            is_dir = os.path.isdir(item_path)
-            size = os.path.getsize(item_path) if not is_dir else None
-            items.append({
-                "name": item,
-                "type": "directory" if is_dir else "file",
-                "size": size
-            })
-        return {"path": path, "contents": items}
-    except Exception as e:
-        return {"error": str(e)}
+MAX_CHARS = 16_384
+MAX_RESULTS = 50
+READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
-@mcp.tool()
-def read_file(file_path: str, max_lines: int = 100) -> dict:
-    """Read contents of a text file"""
-    try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            lines = f.readlines()[:max_lines]
+
+@dataclass(frozen=True)
+class Entry:
+    info: os.stat_result
+    text: str | None = None
+
+
+def snapshot(root: Path) -> dict[Path, Entry]:
+    """Read the bundle once. A tool argument is never passed to the filesystem."""
+    if not hasattr(os, "fwalk"):
+        raise ValueError("The filesystem server requires a POSIX host such as macOS or Linux")
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("Expected an existing knowledge directory, not a symlink")
+    entries = {}
+
+    def add(path: Path, entry: Entry) -> None:
+        if len(entries) >= 1000:
+            raise ValueError("Bundle exceeds the 1,000 entry limit")
+        entries[path] = entry
+
+    for directory, dirs, files, fd in os.fwalk(root, follow_symlinks=False):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        parent = Path(directory).relative_to(root)
+        add(parent, Entry(os.fstat(fd)))
+        for name in files:
+            if name.startswith(".") or not name.endswith(".md"):
+                continue
+            info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                continue
+            # Open relative to the pinned directory and reject links at open time, too.
+            flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            with os.fdopen(os.open(name, flags, dir_fd=fd), encoding="utf-8") as page:
+                if os.path.samestat(info, os.fstat(page.fileno())):
+                    add(parent / name, Entry(info, page.read(MAX_CHARS + 1)))
+    return dict(sorted(entries.items()))
+
+
+def create_server(root: Path) -> MCPServer:
+    pages = snapshot(root)
+    server = MCPServer("NASA knowledge", log_level="WARNING")
+
+    def lookup(name: str, *, directory: bool | None = None) -> Path:
+        path = Path(name)
+        if path not in pages or (directory is not None and (pages[path].text is None) != directory):
+            raise ValueError("Unknown bundle path. List the directory with path '.' first.")
+        return path
+
+    @server.tool(annotations=READ_ONLY)
+    def list_directory(path: str = ".") -> dict[str, object]:
+        """List up to 50 visible entries in a bundle directory."""
+        folder = lookup(path, directory=True)
+        items = [
+            {
+                "name": p.name,
+                "type": "directory" if entry.text is None else "file",
+                "size": None if entry.text is None else entry.info.st_size,
+            }
+            for p, entry in pages.items()
+            if p != folder and p.parent == folder
+        ]
         return {
-            "path": file_path,
-            "content": "".join(lines),
-            "truncated": len(lines) == max_lines
+            "path": str(folder),
+            "contents": items[:MAX_RESULTS],
+            "truncated": len(items) > MAX_RESULTS,
         }
-    except Exception as e:
-        return {"error": str(e)}
 
-@mcp.tool()
-def search_files(directory: str, pattern: str, file_type: str = "") -> dict:
-    """Search for files by name pattern"""
-    import glob
-    search_pattern = os.path.join(directory, f"**/*{pattern}*{file_type}")
-    matches = glob.glob(search_pattern, recursive=True)
-    return {"pattern": pattern, "matches": matches[:50]}  # Limit results
+    @server.tool(annotations=READ_ONLY)
+    def read_file(file_path: str, max_lines: int = 100) -> dict[str, object]:
+        """Read a Markdown page, up to 100 lines or 16,384 characters."""
+        if not 1 <= max_lines <= 100:
+            raise ValueError("max_lines must be between 1 and 100")
+        path = lookup(file_path, directory=False)
+        text = pages[path].text or ""
+        content = "".join(text.splitlines(keepends=True)[:max_lines])[:MAX_CHARS]
+        return {"path": str(path), "content": content, "truncated": content != text}
 
-@mcp.tool()
-def get_file_info(file_path: str) -> dict:
-    """Get detailed file information"""
-    try:
-        stat = os.stat(file_path)
+    @server.tool(annotations=READ_ONLY)
+    def search_files(directory: str, pattern: str, file_type: str = "") -> dict[str, object]:
+        """Search page names recursively by literal substring and optional suffix."""
+        folder = lookup(directory, directory=True)
+        needle = pattern.casefold()
+        matches = [
+            str(p)
+            for p, entry in pages.items()
+            if entry.text is not None
+            and folder in p.parents
+            and needle in p.name.casefold()
+            and p.name.endswith(file_type)
+        ]
+        return {"matches": matches[:MAX_RESULTS], "truncated": len(matches) > MAX_RESULTS}
+
+    @server.tool(annotations=READ_ONLY)
+    def get_file_info(file_path: str) -> dict[str, object]:
+        """Return size and modification time for a bundle file or directory."""
+        path = lookup(file_path)
+        entry = pages[path]
         return {
-            "path": file_path,
-            "size": stat.st_size,
-            "modified": stat.st_mtime,
-            "is_directory": os.path.isdir(file_path),
-            "extension": pathlib.Path(file_path).suffix
+            "path": str(path),
+            "size": entry.info.st_size,
+            "modified": entry.info.st_mtime,
+            "is_directory": entry.text is None,
+            "extension": path.suffix,
         }
-    except Exception as e:
-        return {"error": str(e)}
 
-# Add main block to run as server with different transport options
-if __name__ == "__main__":
-    # Check for transport type from environment or default to stdio
-    transport = os.getenv("FASTMCP_TRANSPORT", "stdio")
-    
-    if transport == "http" or transport == "streamable-http":
-        # Run with HTTP transport for URL-based access
-        host = os.getenv("FASTMCP_HOST", "127.0.0.1")
-        port = int(os.getenv("FASTMCP_PORT", "8000"))
-        print(f"🚀 Starting FastMCP server with HTTP transport on {host}:{port}")
-        mcp.run(transport="streamable-http", host=host, port=port)
+    return server
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).parent / "knowledge",
+        help="Public Markdown folder to snapshot at startup (default knowledge/)",
+    )
+    parser.add_argument(
+        "--transport",
+        default=os.getenv("FASTMCP_TRANSPORT", "stdio"),
+        help="Choose stdio (default), http or streamable-http. HTTP binds to 127.0.0.1.",
+    )
+    parser.add_argument("--port", type=int, default=os.getenv("FASTMCP_PORT", "8000"))
+    args = parser.parse_args()
+    if args.transport not in {"stdio", "http", "streamable-http"} or not 1 <= args.port <= 65535:
+        parser.error("Expected stdio, http or streamable-http and a port between 1 and 65535")
+    try:
+        server = create_server(args.root)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
+    if args.transport == "stdio":
+        server.run()
     else:
-        # Default to stdio transport for LangChain integration
-        print("🚀 Starting FastMCP server with stdio transport")
-        mcp.run()
+        server.run(
+            transport="streamable-http",
+            host="127.0.0.1",
+            port=args.port,
+            stateless_http=True,
+            json_response=True,
+            max_request_body_size=65_536,
+            transport_security=TransportSecuritySettings(
+                allowed_hosts=[f"127.0.0.1:{args.port}", f"localhost:{args.port}"],
+                allowed_origins=[],
+            ),
+        )
+
+
+if __name__ == "__main__":
+    main()

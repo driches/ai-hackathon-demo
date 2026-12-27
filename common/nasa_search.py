@@ -1,273 +1,143 @@
-"""
-NASA Document Search Module - Vector Database and RAG Implementation
+"""Find reviewed notes first, then look for missing details in PDF pages."""
 
-This module implements the NASA document search capability using a Retrieval-Augmented
-Generation (RAG) approach. It provides executive-level insights from NASA technical
-documents by combining semantic search with LLM generation.
+import re
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 
-RAG ARCHITECTURE:
-1. Vector Database (Chroma): Stores document embeddings for semantic search
-2. Embedding Model: Converts text to vector representations for similarity matching
-3. Retrieval: Finds most relevant document chunks for a given query
-4. Generation: Uses LLM to synthesize executive-level responses from retrieved context
+import yaml
+from pydantic import BaseModel, Field, PositiveInt
 
-DESIGN PATTERNS:
-- Lazy Loading: Database and LLM initialized only when needed (performance)
-- Singleton Pattern: Global instances for efficient resource usage
-- Factory Pattern: Tool creation for agent integration
-- Template Method: Consistent search-then-generate workflow
+from common.pdf_index import INDEX, search_pages
+from fetch_nasa_data import URLS
 
-PERFORMANCE OPTIMIZATIONS:
-- Lazy loading prevents unnecessary resource allocation at startup
-- Vector similarity search provides fast semantic matching
-- Chunked documents enable precise context retrieval
-- Executive-focused prompts produce concise, relevant responses
-"""
-
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from langchain_chroma import Chroma
-from langchain_core.tools import tool
+BUNDLE = Path(__file__).resolve().parents[1] / "knowledge"
+LINK = re.compile(r"\[([^\]]+)\]\(/([\w-]+\.md)\)")
+IDENTIFIER = re.compile(r"\b(?:artemis (?:[ivx]+|\d+)|phase [a-f]|trl \d+|[a-z]+-\d+)\b")
+TOKEN = re.compile(IDENTIFIER.pattern + r"|[^\W_]+")
+STOP_WORDS = frozenset(
+    """a about an and are as at be by can could did do does for from give had has have how
+    i in is it its key list many me mentioned much nasa of on or please primary recommend recommended
+    summarize tell that the their these they this to under was were what when where which
+    who why will with would describe document documents documentation""".split()  # noqa: SIM905
+)
 
 
-class NASADocumentSearch:
-    """
-    NASA document search engine using vector database and LLM generation.
-    
-    This class implements a complete RAG (Retrieval-Augmented Generation) pipeline:
-    
-    COMPONENTS:
-    - Vector Database (Chroma): Stores preprocessed NASA document embeddings
-    - Embedding Model: Converts queries to vectors for semantic similarity
-    - LLM: Generates executive-level responses from retrieved context
-    
-    WORKFLOW:
-    1. Query received → Convert to embedding vector
-    2. Semantic search → Find most similar document chunks
-    3. Context assembly → Combine relevant chunks
-    4. LLM generation → Synthesize executive-level response
-    
-    LAZY LOADING DESIGN:
-    Database and LLM connections are created only when first accessed.
-    This prevents resource allocation during module import and enables
-    faster application startup times.
-    """
-    
-    def __init__(self, db_path: str = "./chroma_db", model: str = "gpt-5-mini", reasoning_effort: str = "medium"):
-        """
-        Initialize NASA search with configurable paths and models.
-        
-        Args:
-            db_path: Path to Chroma vector database directory
-            model: OpenAI model name for response generation
-            
-        INITIALIZATION STRATEGY:
-        - Store configuration parameters only
-        - Defer expensive operations (DB connection, model loading) until needed
-        - Enable multiple instances with different configurations
-        """
-        self.db_path = db_path
-        self.model_name = model
-        self.reasoning_effort = reasoning_effort
-        # Lazy loading: These will be initialized when first accessed
-        self._vectordb = None
-        self._llm = None
-    
-    @property
-    def vectordb(self):
-        """
-        Lazy-loaded vector database connection.
-        
-        Returns:
-            Chroma vector database instance with OpenAI embeddings
-            
-        LAZY LOADING BENEFITS:
-        - Faster module import and application startup
-        - Database connection only created when actually needed
-        - Memory efficient (no unused connections)
-        - Error isolation (connection errors only when using feature)
-        
-        EMBEDDING MODEL:
-        Uses "text-embedding-3-small" for optimal cost/performance balance.
-        This model provides good semantic understanding for NASA technical content
-        while maintaining reasonable API costs.
-        """
-        if self._vectordb is None:
-            self._vectordb = Chroma(
-                persist_directory=self.db_path,
-                embedding_function=OpenAIEmbeddings(model="text-embedding-3-small")
-            )
-        return self._vectordb
-    
-    @property
-    def llm(self):
-        """
-        Lazy-loaded Large Language Model connection.
-        
-        Returns:
-            ChatOpenAI instance configured for response generation
-            
-        MODEL SELECTION:
-Uses gpt-5-mini by default for strong quality/latency balance:
-        - Sufficient capability for executive summaries
-        - Lower cost than frontier models for high-volume usage
-        - Fast response times for interactive applications
-        """
-        if self._llm is None:
-            self._llm = ChatOpenAI(model=self.model_name, reasoning_effort=self.reasoning_effort)
-        return self._llm
-    
-    def search_documents(self, query: str, k: int = 4) -> str:
-        """
-        Search NASA documents and generate executive-level response.
-        
-        Args:
-            query: User's search query or question
-            k: Number of document chunks to retrieve (default: 4)
-            
-        Returns:
-            Executive-level response synthesized from retrieved documents
-            
-        RAG IMPLEMENTATION:
-        This method implements the complete RAG (Retrieval-Augmented Generation) pipeline:
-        
-        1. RETRIEVAL PHASE:
-           - Convert query to embedding vector
-           - Perform semantic similarity search in vector database
-           - Retrieve top-k most relevant document chunks
-           
-        2. CONTEXT ASSEMBLY:
-           - Combine retrieved chunks into coherent context
-           - Preserve document boundaries with double newlines
-           - Maintain source information for potential citation
-           
-        3. GENERATION PHASE:
-           - Create executive-focused prompt template
-           - Include retrieved context and original query
-           - Generate response optimized for executive audiences
-           
-        EXECUTIVE FOCUS:
-        The prompt specifically targets executive-level responses:
-        - Strategic insights rather than technical details
-        - Actionable information and recommendations
-        - Concise, high-impact communication style
-        """
-        # RETRIEVAL PHASE
-        # Perform semantic similarity search to find most relevant document chunks
-        # k=4 provides good balance between context richness and prompt length
-        hits = self.vectordb.similarity_search(query, k=k)
-        
-        # CONTEXT ASSEMBLY
-        # Combine retrieved document chunks with clear separation
-        # Double newlines preserve readability and document boundaries
-        context = "\n\n".join(d.page_content for d in hits)
-        
-        # GENERATION PHASE
-        # Create prompt optimized for executive-level responses
-        # Template includes context, query, and specific executive instruction
-        prompt = f"""Answer for executives only.\nContext:\n{context}\nQuestion: {query}"""
-        
-        # Generate response using configured LLM
-        answer = self.llm.invoke(prompt).content
-        return answer
-    
-    def get_tool(self):
-        """
-        Create LangChain tool for agent integration.
-        
-        Returns:
-            LangChain tool that can be used by AI agents
-            
-        TOOL PATTERN:
-        This method implements the Tool Pattern for LangChain integration:
-        - Wraps the search functionality in a tool interface
-        - Provides proper metadata for tool discovery
-        - Enables seamless integration with LangChain agents
-        
-        CLOSURE DESIGN:
-        Uses closure to maintain reference to this instance while
-        creating a standalone tool function. This enables:
-        - Clean tool interface without class references
-        - Proper instance method access within tool function
-        - Memory-efficient tool creation
-        """
-        # Capture instance reference for closure
-        search_instance = self
-        
-        @tool
-        def nasa_document_search(query: str) -> str:
-            """Search NASA documents and provide executive-level answers about space missions, engineering, and NASA policies"""
-            # Delegate to instance method with full functionality
-            return search_instance.search_documents(query)
-        
-        return nasa_document_search
-    
-    def get_database_info(self) -> dict:
-        """
-        Get comprehensive information about the vector database.
-        
-        Returns:
-            Dictionary containing database statistics and metadata:
-            - document_count: Number of document chunks in database
-            - collection_name: Chroma collection identifier
-            - db_path: File system path to database
-            - error: Error message if database access fails
-            
-        This method is useful for:
-        - System health monitoring
-        - Debugging database issues
-        - Capacity planning and usage tracking
-        - User feedback about available content
-        """
-        try:
-            # Access the underlying Chroma collection for statistics
-            collection = self.vectordb._collection
-            return {
-                "document_count": collection.count(),
-                "collection_name": collection.name,
-                "db_path": self.db_path
-            }
-        except Exception as e:
-            # Return error information for debugging
-            return {"error": str(e)}
+class Metadata(BaseModel):
+    type: str
+    title: str
+    description: str
+    tags: list[str]
+    timestamp: datetime
+    resource: str
+    pdf: str
+    pages: list[PositiveInt] = Field(min_length=1)
 
 
-# GLOBAL INSTANCES FOR EFFICIENT RESOURCE USAGE
-# Singleton pattern implementation for application-wide NASA search access
-_nasa_search = None
+@dataclass(frozen=True)
+class Evidence:
+    title: str
+    text: str
+    pdf: str
+    pages: tuple[int, ...]
 
-def get_nasa_search_tool():
-    """
-    Get NASA search tool using singleton pattern.
-    
-    Returns:
-        LangChain tool for NASA document search
-        
-    SINGLETON BENEFITS:
-    - Single database connection across application
-    - Consistent search behavior throughout system
-    - Memory efficient resource usage
-    - Faster subsequent tool requests
-    
-    This function provides a clean interface for getting NASA search
-    capability without managing instance lifecycle manually.
-    """
-    global _nasa_search
-    if _nasa_search is None:
-        _nasa_search = NASADocumentSearch()
-    return _nasa_search.get_tool()
+    def citation(self) -> str:
+        pages = ", ".join(map(str, self.pages))
+        url = URLS.get(self.pdf)
+        link = f"  {url}#page={self.pages[0]}" if url else ""
+        return f"{self.pdf} · PDF {'page' if len(self.pages) == 1 else 'pages'} {pages}{link}"
 
-def get_nasa_db_info() -> dict:
-    """
-    Get NASA database information using singleton pattern.
-    
-    Returns:
-        Dictionary with database statistics and metadata
-        
-    This function provides access to database information without
-    requiring direct instance management. Useful for system monitoring,
-    debugging, and user feedback about available content.
-    """
-    global _nasa_search
-    if _nasa_search is None:
-        _nasa_search = NASADocumentSearch()
-    return _nasa_search.get_database_info() 
+
+@dataclass(frozen=True)
+class Note:
+    source: Evidence
+    keywords: str
+
+
+def load_bundle(root: Path = BUNDLE) -> list[Note]:
+    index = (root / "index.md").read_text(encoding="utf-8")
+    names = [name for _, name in LINK.findall(index) if name != "log.md"]
+    notes = []
+    for name in names:
+        path = root / name
+        if path.is_symlink():
+            raise ValueError(f"Unexpected symlink in knowledge bundle. Check {name}.")
+        header, sep, body = path.read_text(encoding="utf-8").partition("\n---\n")
+        if not sep or not header.startswith("---\n") or not body.strip():
+            raise ValueError(f"Missing frontmatter or note body in {name}")
+        meta = Metadata.model_validate(yaml.safe_load(header))
+        if URLS.get(meta.pdf) != meta.resource:
+            raise ValueError(f"Unknown source or wrong edition in {name}")
+        text = LINK.sub(r"\1", body)
+        source = Evidence(meta.title, " ".join(text.split()), meta.pdf, tuple(meta.pages))
+        notes.append(Note(source, " ".join([*meta.tags, meta.description])))
+    if not notes:
+        raise ValueError("The knowledge index contains no notes.")
+    return notes
+
+
+def terms(text: str) -> list[str]:
+    words = TOKEN.findall(" ".join(text.casefold().split()))
+    return list(dict.fromkeys(w for w in words if w not in STOP_WORDS and len(w) > 1))
+
+
+def _matches(wanted: set[str], text: str, *, pdf: bool = False) -> set[str]:
+    # A broad "Artemis" query can match "Artemis I", but never the reverse.
+    words = set(terms(text))
+    words |= {word.split()[0] for word in words if " " in word}
+    if pdf:
+        # SQLite also finds inflections. Keep plural hits when reranking.
+        words |= {word.removesuffix("s") for word in words} | {word + "s" for word in words}
+    return wanted & words
+
+
+def search(
+    question: str, notes: list[Note], directory: Path, *, pdf_only: bool = False
+) -> list[Evidence]:
+    """Return at most four pieces of evidence, ordered by relevance."""
+    if not question.strip() or len(question) > 2000:
+        raise ValueError("Ask a question of 1 to 2,000 characters.")
+    if pdf_only and not (directory / INDEX).is_file():
+        raise ValueError("No PDF index. Run 'make fetch-data' and 'make ingest' first.")
+    query = terms(question)[:32]
+    wanted = set(query)
+    identifiers = {word for word in wanted if IDENTIFIER.fullmatch(word)}
+    ranked = []
+    for note in [] if pdf_only else notes:
+        title = _matches(wanted, note.source.title)
+        keywords = _matches(wanted, note.keywords)
+        matched = title | keywords | _matches(wanted, note.source.text)
+        if matched and (not identifiers or identifiers & matched):
+            score = 4 * len(title) + 2 * len(keywords) + len(matched)
+            ranked.append((score, matched, note.source))
+    ranked.sort(key=lambda row: row[0], reverse=True)
+    matches = [source for score, _, source in ranked if score >= ranked[0][0] * 0.65][:3]
+    missing = wanted - ranked[0][1] if ranked else wanted
+    if missing:
+        # A heading such as "IM-1" must not satisfy a question about "IM-2".
+        pages = []
+        for file, number, text in search_pages(directory, query, 8):
+            hits = _matches(wanted, text, pdf=True)
+            if identifiers and not identifiers.intersection(hits):
+                continue
+            # Keep the note's subject in view. Matching only a missing word
+            # such as "weight" can bring back unrelated engineering sections.
+            if ranked and not ranked[0][1].intersection(hits):
+                continue
+            pages.append((len(hits), Evidence("PDF excerpt", text.strip(), file, (number,))))
+        pages.sort(key=lambda row: row[0], reverse=True)
+        if pages:
+            best = pages[0][0]
+            if not identifiers and best * 3 < len(wanted):
+                return matches
+            excerpts = [page for score, page in pages if score == best]
+            if not ranked:
+                return excerpts[:4]
+            if best > len(ranked[0][1]):
+                # Preserve the strongest reviewed topic and make room for
+                # pages covering more of the question than any single note.
+                if _matches(wanted, matches[0].title):
+                    return [matches[0], *excerpts[:3]]
+                return [*excerpts[:3], matches[0]]
+            matches += excerpts[:1]
+    return matches[:4]
