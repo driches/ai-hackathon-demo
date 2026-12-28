@@ -31,8 +31,9 @@ printf '%s\n' 'What did RFMG measure?' 'How does NASA manage technical risk?' | 
 
 Use specific terms such as `IM-1`, `IM-2` or `Phase B`. Search considers the first
 32 distinct meaningful terms in a question of up to 2,000 characters. It ranks
-reviewed notes first and can add PDF excerpts when terms are missing. You get
-at most four results. Local search displays the matching text directly.
+reviewed notes first and can add indexed excerpts even when all the terms
+appear in a note's tags. You get at most four results. Local search displays
+the matching text directly.
 
 | CLI option | Effect |
 | --- | --- |
@@ -197,7 +198,7 @@ bundle. These links open the individual files on GitHub.
 
 | Engineering decisions | Lunar missions |
 | --- | --- |
-| [Systems engineering processes](../knowledge/systems-engineering.md) | [Artemis I objectives](../knowledge/artemis-i.md) |
+| [Systems engineering processes](../knowledge/systems-engineering.md) | [Artemis I objectives and CubeSats](../knowledge/artemis-i.md) |
 | [Technical risk](../knowledge/technical-risk.md) | [Artemis costs](../knowledge/artemis-cost.md) |
 | [Stakeholders](../knowledge/stakeholders.md) | [Commercial lunar delivery](../knowledge/clps.md) |
 | [Verification and validation](../knowledge/verification-validation.md) | [IM-1 landing site](../knowledge/im-1.md) |

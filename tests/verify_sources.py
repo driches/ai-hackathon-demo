@@ -61,11 +61,12 @@ def test_real_pdf_citations_and_index():
                 assert _compact(original) == _compact(indexed), ref
 
 
-def test_pdf_search_gets_details_outside_the_notes():
+def test_search_includes_original_pages_for_reviewed_and_missing_details():
     from common.nasa_search import search
 
     notes = load_bundle()
     scenarios = [
+        ("How many CubeSats?", "artemis_i_press_kit.pdf", 11, "10 CubeSats"),
         ("How much do CubeSats weigh?", "artemis_i_press_kit.pdf", 20, "25 pounds"),
         ("CubeSat weight", "artemis_i_press_kit.pdf", 20, "25 pounds"),
         ("What is the IM-2 landing site?", "clps_press_kit.pdf", 7, "Shackleton Connecting Ridge"),

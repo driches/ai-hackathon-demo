@@ -112,8 +112,7 @@ def search(
             ranked.append((score, matched, note.source))
     ranked.sort(key=lambda row: row[0], reverse=True)
     matches = [source for score, _, source in ranked if score >= ranked[0][0] * 0.65][:3]
-    missing = wanted - ranked[0][1] if ranked else wanted
-    if missing:
+    if query:
         # A heading such as "IM-1" must not satisfy a question about "IM-2".
         pages = []
         for file, number, text in search_pages(directory, query, 8):
@@ -133,6 +132,10 @@ def search(
             excerpts = [page for score, page in pages if score == best]
             if not ranked:
                 return excerpts[:4]
+            if ranked[0][1] == wanted:
+                # A tag can match the whole query without supplying the fact.
+                # Fill remaining slots only with pages matching every term.
+                return (matches + excerpts)[:4] if best == len(wanted) else matches
             if best > len(ranked[0][1]):
                 # Preserve the strongest reviewed topic and make room for
                 # pages covering more of the question than any single note.

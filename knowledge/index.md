@@ -14,7 +14,7 @@ Page numbers count from the PDF cover, including blank pages.
 
 ## Lunar missions
 
-- [Artemis I objectives](/artemis-i.md) identifies three primary tests and the expected return conditions.
+- [Artemis I objectives](/artemis-i.md) covers the primary tests, planned CubeSat deployment and expected return conditions.
 - [Artemis I costs](/artemis-cost.md) explains the limits of the budget evidence.
 - [Commercial Lunar Payload Services](/clps.md) describes what NASA buys and who operates the lander.
 - [IM-1 landing site](/im-1.md) explains the choice of Malapert A.

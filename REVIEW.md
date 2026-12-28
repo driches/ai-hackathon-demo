@@ -55,7 +55,7 @@ for a private local client and keep the HTTP example limited to public material.
 
 | Check | Result |
 | --- | --- |
-| Offline suite | 85 tests passed on macOS with Python 3.12 through 3.15, including provider selection, citation validation, PDF ingestion and real stdio and loopback MCP sessions. |
+| Offline suite | The original 85 tests passed on macOS with Python 3.12 through 3.15, including real stdio and loopback MCP sessions. The expanded suite passed 87 tests locally after adding two CubeSat retrieval cases. |
 | Source files | 297 handbook pages, 41 Artemis pages and 16 CLPS pages. All three editions matched their SHA-256 digests. |
 | Extraction | 353 searchable pages out of 354. CLPS physical page 2 is blank, with no page content or images. |
 | Evidence | Checked all 26 page references across ten notes against PDF and SQLite text. Additional questions exercise CubeSat mass, IM-2, Phase B and commercial payloads. |

@@ -10,7 +10,7 @@ make setup
 UV_OFFLINE=1 make check
 ```
 
-Expect a clean dependency and formatting report, then `85 passed` on the
+Expect a clean dependency and formatting report, then `87 passed` on the
 December 2026 revision. A failed check returns a nonzero exit code.
 
 ## Choose a check
@@ -31,8 +31,9 @@ December 2026 revision. A failed check returns a nonzero exit code.
 For real PDF checks, keep custom documents outside `data/`. Ingestion processes
 all PDFs there. With the three pinned editions, expect 353 searchable pages out
 of 354. The second page of the CLPS kit is blank. The tests compare 26 physical
-page references with the PDFs and index, then check five searches beyond the
-reviewed notes. The [review record](../REVIEW.md) explains the evidence and limits.
+page references with the PDFs and index, then check six searches, including
+the page with the planned CubeSat count even when a note matches every term.
+The [review record](../REVIEW.md) explains the evidence and limits.
 
 ## Run one test or investigate a failure
 

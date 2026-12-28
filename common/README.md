@@ -39,9 +39,11 @@ count from the PDF cover. A link opens the first page in the cited set.
 
 Search keeps the first 32 distinct nontrivial terms, preserving identifiers
 such as `IM-2` and `Phase B`. Title matches carry more weight than tags,
-descriptions or body text. If the leading note misses terms, search can consult
-the page index. Use `--pdf` to bypass notes entirely. A changed PDF invalidates
-the index the next time it is searched. Rerun [ingest.py](../ingest.py) with
+descriptions or body text. Even if a note matches every term, indexed excerpts
+matching all those terms can fill the remaining slots. A tag alone cannot
+establish that a note contains the answer. Use `--pdf` to bypass notes entirely.
+A changed PDF invalidates the index the next time it is searched.
+Rerun [ingest.py](../ingest.py) with
 the same `--data-dir` to rebuild it. The index contains the extracted text.
 
 ## Follow a generated answer

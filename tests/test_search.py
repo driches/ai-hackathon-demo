@@ -7,7 +7,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 import ingest
-from common.nasa_search import load_bundle, search
+from common.nasa_search import Evidence, Note, load_bundle, search
 from common.pdf_index import INDEX, build_index, search_pages
 
 
@@ -16,6 +16,7 @@ from common.pdf_index import INDEX, build_index, search_pages
     [
         ("How does NASA manage technical risk?", 149, "RIDM"),
         ("Artemis I mission objectives and success metrics", 3, "heat shield"),
+        ("How many CubeSats on Artemis I?", 3, "10 CubeSats"),
         ("What was budgeted for Artemis I?", 8, "no itemized mission budget"),
         ("What does NASA buy under CLPS?", 4, "lunar delivery service"),
         ("Where was IM-1 intended to land?", 5, "Malapert A"),
@@ -59,6 +60,23 @@ def make_pdf(path: Path, words: str) -> None:
     content.set_data(f"BT /F1 12 Tf 40 700 Td ({words}) Tj ET".encode("ascii"))
     page[NameObject("/Contents")] = content
     writer.write(path)
+
+
+def test_note_keywords_do_not_hide_indexed_facts(tmp_path):
+    note = Note(Evidence("Costs", "No itemized budget.", "costs.pdf", (1,)), "CubeSats")
+    for name, text in [
+        ("a.pdf", "CubeSats are small."),
+        ("b.pdf", "CubeSats are light."),
+        ("c.pdf", "10 CubeSats planned."),
+        ("d.pdf", "CubeSats have radios."),
+    ]:
+        make_pdf(tmp_path / name, text)
+    build_index(tmp_path)
+
+    results = search("How many CubeSats?", [note], tmp_path)
+    assert results[0] == note.source
+    assert len(results) <= 4
+    assert any(hit.pdf == "c.pdf" and "10 CubeSats" in hit.text for hit in results)
 
 
 def test_ingestion_and_query_are_repeatable(tmp_path):

@@ -15,7 +15,7 @@ make check
 make verify-sources
 ```
 
-Expect 85 offline tests, 353 indexed pages and two source tests to pass on
+Expect 87 offline tests, 353 indexed pages and two source tests to pass on
 the December revision. Open `data/artemis_i_press_kit.pdf` to physical page 20.
 Keep it open in case the venue has no internet.
 
@@ -47,6 +47,9 @@ Show the words **about 25 pounds (11 kilograms) each** in the excerpt and on
 physical page 20 of the Artemis press kit. Ask whether that number applies to
 all CubeSats. The document describes the ones selected for this mission.
 `--pdf` searches extracted page text directly.
+
+For a follow-up, run `.venv/bin/python main.py "How many CubeSats?"` and
+check the planned deployment of **10** against Artemis I page 11.
 
 ## Minute 3 — Generate a briefing
 
