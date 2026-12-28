@@ -1,46 +1,18 @@
-#!/usr/bin/env python3
-"""
-NASA Document Downloader
+"""Fetch the exact NASA PDF editions used by the knowledge bundle."""
 
-This module downloads official NASA documents from public sources for use in the
-NASA Document Q&A System. It retrieves PDF documents including technical handbooks,
-mission press kits, and other official NASA publications.
+import argparse
+import hashlib
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-The downloaded documents are stored in the ./data directory and serve as the
-source material for the document ingestion pipeline (ingest.py).
+import httpx2
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
-Dependencies:
-    - requests: For HTTP downloads
-    - os: For directory creation
-
-Usage:
-    python fetch_nasa_data.py
-
-    Or via Makefile:
-    make fetch-data
-
-Documents Downloaded:
-    - NASA Systems Engineering Handbook (technical reference)
-    - Artemis I Press Kit (mission documentation)
-    - CLPS Press Kit (commercial lunar payload services)
-
-Author: NASA Q&A System
-License: MIT
-"""
-from typing import Dict
-import os
-import requests
-
-# =============================================================================
-# NASA DOCUMENT SOURCES
-# =============================================================================
-# Official NASA PDF documents with their download URLs
-# These are publicly available documents from nasa.gov
-
-URLS: Dict[str, str] = {
+URLS: dict[str, str] = {
     "nasa_se_handbook.pdf": (
-        "https://www.nasa.gov/wp-content/uploads/2018/09/"
-        "nasa_systems_engineering_handbook_0.pdf"
+        "https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf"
     ),
     "artemis_i_press_kit.pdf": (
         "https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/"
@@ -52,53 +24,74 @@ URLS: Dict[str, str] = {
     ),
 }
 
-def download_nasa_documents() -> None:
-    """
-    Download NASA documents from official sources.
-    
-    This function:
-    1. Creates the data directory if it doesn't exist
-    2. Downloads each PDF from the official NASA URLs
-    3. Saves files locally with descriptive names
-    4. Provides progress feedback during download
-    
-    Raises:
-        requests.RequestException: If download fails
-        OSError: If file system operations fail
-    """
-    # Create data directory for storing PDF files
-    os.makedirs("data", exist_ok=True)
-    print(f"📁 Created/verified data directory: ./data") 
-    # Download each NASA document
-    print(f"📥 Downloading {len(URLS)} NASA documents...")
-    for filename, url in URLS.items():
-        try:
-            print(f"   ↓ {filename}")
+# Changing an edition also requires reviewing the bundle's page references.
+SHA256 = {
+    "nasa_se_handbook.pdf": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688",
+    "artemis_i_press_kit.pdf": "551f510e493f3ef9bc834afe740d659b1f9772f3dc39845aba0bd7a8433b40c7",
+    "clps_press_kit.pdf": "4ec91714178a9c5f33d35d0b9433875219b72750a8801784113fd215bf3ff88d",
+}
+MAX_BYTES = 16 * 1024 * 1024
 
-            # Download with timeout to prevent hanging
-            response = requests.get(url, timeout=90)
-            response.raise_for_status()  # Raise exception for bad status codes
 
-            # Save file to data directory
-            filepath = f"data/{filename}"
-            with open(filepath, "wb") as f:
-                f.write(response.content)
-                
-            # Show file size for verification
-            file_size = len(response.content) / (1024 * 1024)  # Convert to MB
-            print(f"     ✅ {file_size:.1f} MB downloaded")
-            
-        except requests.RequestException as e:
-            print(f"     ❌ Failed to download {filename}: {e}")
-            raise
-        except OSError as e:
-            print(f"     ❌ Failed to save {filename}: {e}")
-            raise
-    
-    print("\n🎉 All NASA documents downloaded successfully!")
-    print("📂 Files available in: ./data")
+def verify_source(path: Path) -> int:
+    """Check a pinned file before parsing it and return its PDF page count."""
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Expected a regular file at {path}")
+    if path.stat().st_size > MAX_BYTES:
+        raise ValueError(f"{path.name} exceeds the {MAX_BYTES} byte limit")
+    with path.open("rb") as source:
+        if hashlib.file_digest(source, "sha256").hexdigest() != SHA256[path.name]:
+            raise ValueError(
+                f"SHA-256 mismatch for {path.name}. Check the edition before retrying."
+            )
+        source.seek(0)
+        pages = len(PdfReader(source).pages)
+    if not pages:
+        raise ValueError(f"{path.name} has no pages")
+    return pages
+
+
+def _download(client: httpx2.Client, url: str, destination: Path) -> int:
+    with TemporaryDirectory(dir=destination.parent) as staging:
+        temp = Path(staging) / destination.name
+        with client.stream("GET", url) as response:
+            response.raise_for_status()
+            with temp.open("wb") as out:
+                for block in response.iter_bytes(chunk_size=65536):
+                    if out.tell() + len(block) > MAX_BYTES:
+                        raise ValueError(f"{destination.name} exceeds the {MAX_BYTES} byte limit")
+                    out.write(block)
+        pages = verify_source(temp)
+        # A hard link publishes the validated file atomically and cannot replace
+        # a file created by another process during the download.
+        destination.hardlink_to(temp)
+        return pages
+
+
+def download_nasa_documents(data_dir: Path = Path("data")) -> None:
+    """Download missing documents, checking existing files without changing them."""
+    data_dir.mkdir(parents=True, exist_ok=True)
+    with httpx2.Client(timeout=httpx2.Timeout(60, connect=10)) as client:
+        for name, url in URLS.items():
+            path = data_dir / name
+            if path.exists() or path.is_symlink():
+                pages = verify_source(path)
+            else:
+                pages = _download(client, url, path)
+            print(f"Verified {path} ({pages} pages)")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    args = parser.parse_args(argv)
+    try:
+        download_nasa_documents(args.data_dir)
+    except (OSError, ValueError, httpx2.HTTPError, PdfReadError) as exc:
+        print(f"NASA download failed. {exc}", file=sys.stderr)
+        return 1
+    return 0
+
 
 if __name__ == "__main__":
-    # Main execution when script is run directly
-    # Downloads all configured NASA documents to the data directory
-    download_nasa_documents()
+    raise SystemExit(main())

@@ -1,0 +1,208 @@
+# Using NASA document Q&A
+
+[Install and run](../README.md) · [Presenter walkthrough](demo.md) ·
+[Docker and MCP](integrations.md) · [Tests](../tests/README.md) ·
+[Troubleshooting](troubleshooting.md)
+
+Run all commands from the project root. Use the same shell for commands that
+share variables. The examples assume macOS or Linux and a completed `make setup`.
+
+## Ask a question
+
+```sh
+make help
+uv run --locked python main.py --help
+uv run --locked python main.py "Where was IM-1 intended to land?"
+```
+
+Look for **Malapert A** and `clps_press_kit.pdf`, PDF pages 5 and 6. Follow
+the link to the first cited page, then check the rest in the PDF viewer.
+A page number always counts from the cover. The sources describe plans and
+engineering guidance. To check flight results, seek a post-flight source.
+
+For an interactive session, use `make run` (`make run-no-mcp` is an alias).
+At the prompt, ask complete questions. The session keeps no conversation
+history. Exit with `quit`, `q`, `exit` or Ctrl+D. For a batch, pipe one question
+per line and leave out the positional argument.
+
+```sh
+printf '%s\n' 'What did RFMG measure?' 'How does NASA manage technical risk?' | uv run --locked python main.py
+```
+
+Use specific terms such as `IM-1`, `IM-2` or `Phase B`. Search considers the first
+32 distinct meaningful terms in a question of up to 2,000 characters. It ranks
+reviewed notes first and can add indexed excerpts even when all the terms
+appear in a note's tags. You get at most four results. Local search displays
+the matching text directly.
+
+| CLI option | Effect |
+| --- | --- |
+| `--pdf` | Search the page index only. Requires ingestion. |
+| `--data-dir PATH` | Choose the PDF and index folder (default `data/`). Reviewed notes remain eligible unless you also pass `--pdf`. |
+| `--ai` | Generate a briefing with the configured provider. The default is OpenAI and may incur charges. |
+| `--provider ollama` or `--provider openai` | Enable generation and select a provider for this session, overriding `AI_PROVIDER`. |
+| `--model NAME` | Override the model. Requires `--ai` or `--provider`. |
+| `--mcp TOOL` | Run one [local tool](integrations.md#model-context-protocol) with an optional JSON object. Use separately from generation and `--pdf`. |
+
+For scripts, exit status 0 includes a completed search with no matches or a
+briefing with insufficient evidence. Check the output as well as the status.
+One-shot and piped runs return 1 on operational errors and 2 for invalid CLI
+options. Ctrl+C returns 130. The interactive prompt can recover from a failed
+question.
+
+## Configure a provider
+
+Search works with no configuration. For generated briefings, choose either
+provider below. To save settings, copy the [example](../.env.example) once
+and edit `.env` privately. This command preserves an existing file.
+
+```sh
+(umask 077 && cp -n .env.example .env)
+git check-ignore .env
+```
+
+Expect `.env` in the second command's output. Keep secrets out of Git, shell
+history, screenshots and build arguments. The CLI reads literal values from
+`.env` at startup. Use actual values in the file, since variable references
+such as `${HOME}` do not expand. CLI overrides win over exported shell variables,
+then `.env`, then the defaults. Restart a running session after edits.
+
+### Ollama
+
+1. [Install Ollama](https://ollama.com/download). Start the app or run
+   `ollama serve` in a separate terminal if a server is not already running.
+2. Run `ollama list`. Pick a model that fits the computer and supports
+   [structured outputs](https://docs.ollama.com/capabilities/structured-outputs).
+   To install a model, select its local tag from the
+   [library](https://ollama.com/library) and run `ollama pull` followed by
+   that tag. For example, `ollama pull qwen3:4b` downloads a
+   [smaller model](https://ollama.com/library/qwen3:4b). This is an alternative
+   to try with `make test-ollama`. The verification record covers the larger
+   model below. Downloads can be several gigabytes. The demo never pulls weights.
+3. In `.env`, set `AI_PROVIDER=ollama` and `OLLAMA_MODEL` to the exact name
+   from the list. The example below uses the model tested on Apple silicon.
+   Other machines may need a different tag. Leave the OpenAI key blank.
+
+```dotenv
+AI_PROVIDER=ollama
+OLLAMA_MODEL=qwen3.8:27b-mlx
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+```
+
+```sh
+uv run --locked python main.py --provider ollama "What does NASA buy under CLPS?"
+make test-ollama
+```
+
+Expect a lunar delivery service and a CLPS press kit citation. `make run-ollama`
+always selects Ollama. With the settings above, `make run-ai` also selects it
+unless the shell overrides the file. To try a different installed model once,
+pass its tag to `--model`.
+
+Use a local HTTP address with an explicit port and no API path. Allowed hosts
+are `127.0.0.1`, `localhost`, `[::1]` and `host.docker.internal`. The adapter
+rejects cloud tags, strips authorization headers and disables environment
+proxies and redirects. If Ollama fails, the CLI reports the failure and stops
+that request. There is no switch to a paid provider.
+
+### OpenAI
+
+Use an [API key](https://platform.openai.com/api-keys) for an API project
+with billing and access to the selected model. Set `OPENAI_API_KEY` via your
+shell's secret manager or paste it after `OPENAI_API_KEY=` in the private
+`.env` file. A blank exported variable will override a key in that file.
+
+The defaults are [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)
+(`OPENAI_MODEL=gpt-6-luna`) and
+`OPENAI_REASONING_EFFORT=low`. When overriding them, choose a model that
+supports the Responses API, structured outputs and the selected effort.
+Set `AI_PROVIDER=openai` if you want `make run-ai` to use it by default.
+
+**Each generated answer can incur API charges.** The provider receives your
+question and selected evidence, including any matching custom PDF excerpts.
+For a public-notes-only trial, point the search at an empty directory.
+
+```sh
+NOTES_ONLY="$(mktemp -d)"
+uv run --locked python main.py --provider openai --data-dir "$NOTES_ONLY" "How does NASA manage technical risk?"
+rmdir "$NOTES_ONLY"
+```
+
+Expect a reference to the systems engineering handbook. The adapter uses
+`store=False` and disables automatic retries. Only send material you are
+authorized to share.
+
+### Check an answer
+
+LangChain selects the adapter. LangGraph sends up to four pieces of evidence
+through the same generation and verification steps for both providers.
+An empty search skips the model call. Each point must reference an available
+source and include a matching phrase of at least three words. The application
+adds the page labels and links. The phrase can come from a reviewed summary,
+so compare important claims with the PDF itself. See the
+[developer guide](../common/README.md) for the exact checks.
+
+## Search the NASA PDFs
+
+```sh
+make verify-sources
+uv run --locked python main.py --pdf "How much do CubeSats weigh?"
+```
+
+This fetches any missing editions, checks SHA-256 digests, indexes the page
+text and tests the citations. Expect **353 searchable pages out of 354** and
+two passing tests. The CubeSat example should locate **25 pounds (11 kilograms)**
+on Artemis I PDF page 20. These are the CubeSats described in this press kit.
+
+| Original document | Local name | PDF pages |
+| --- | --- | ---: |
+| [Systems Engineering Handbook, Rev 2](https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf) | `nasa_se_handbook.pdf` | 297 |
+| [Artemis I press kit](https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/img/Artemis%20I_Press%20Kit.pdf) | `artemis_i_press_kit.pdf` | 41 |
+| [CLPS IM-1 press kit](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf) | `clps_press_kit.pdf` | 16 |
+
+For separate steps, use `make fetch-data` then `make ingest`. The downloader
+checks existing files without replacing them and limits each NASA download
+to 16 MiB. The index lives at `data/.nasa-pages.sqlite3`. CLPS page 2 is blank.
+Keep the PDFs next to the index. Changes to the file set or contents require
+another `make ingest`. Rebuilding replaces the index only after success.
+
+## Search your own PDFs
+
+Use a separate directory containing trusted, unencrypted PDFs with selectable
+text. To try this without personal files, copy one of the downloaded documents
+to a temporary folder. For your own collection, set `PDF_DIR` to its full path
+instead and skip the copy.
+
+```sh
+PDF_DIR="$(mktemp -d)"
+cp data/artemis_i_press_kit.pdf "$PDF_DIR/"
+uv run --locked python ingest.py --data-dir "$PDF_DIR"
+uv run --locked python main.py --pdf --data-dir "$PDF_DIR" "How much do CubeSats weigh?"
+```
+
+Ingestion reads visible regular PDFs at the top level only. It rejects PDF
+symlinks. Scanned documents need OCR on a copy first. The parser runs locally
+without a sandbox. Protect the generated SQLite file like the documents since
+it contains extracted text. The example's temporary directory contains a copy
+and its index and can be discarded after the exercise.
+
+Use `--pdf` with `--data-dir` to keep the NASA notes out of the results.
+For a local briefing, add `--provider ollama`. Custom filenames receive page
+numbers without an invented web link. The three NASA filenames above are
+reserved for the pinned editions.
+
+## Browse the ten reviewed notes
+
+The [knowledge index](../knowledge/index.md) uses paths rooted in the note
+bundle. These links open the individual files on GitHub.
+
+| Engineering decisions | Lunar missions |
+| --- | --- |
+| [Systems engineering processes](../knowledge/systems-engineering.md) | [Artemis I objectives and CubeSats](../knowledge/artemis-i.md) |
+| [Technical risk](../knowledge/technical-risk.md) | [Artemis costs](../knowledge/artemis-cost.md) |
+| [Stakeholders](../knowledge/stakeholders.md) | [Commercial lunar delivery](../knowledge/clps.md) |
+| [Verification and validation](../knowledge/verification-validation.md) | [IM-1 landing site](../knowledge/im-1.md) |
+| [Safety and environmental planning](../knowledge/safety-environment.md) | [IM-1 payloads](../knowledge/im-1-payloads.md) |
+
+See the [change log](../knowledge/log.md) and
+[maintenance instructions](../CLAUDE.md) to revise a note.

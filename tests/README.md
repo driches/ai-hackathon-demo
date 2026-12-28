@@ -1,0 +1,89 @@
+# Verify NASA document Q&A
+
+Run commands from the repository root on macOS or Linux. See the
+[setup guide](../README.md) for Python 3.12–3.15, uv and Make. The first
+install downloads dependencies. The routine checks need no API keys, installed
+models, NASA PDFs or Docker.
+
+```sh
+make setup
+UV_OFFLINE=1 make check
+```
+
+Expect a clean dependency and formatting report, then `87 passed` on the
+December 2026 revision. A failed check returns a nonzero exit code.
+
+## Choose a check
+
+| Command | Coverage |
+| --- | --- |
+| `make lint` | Check the lockfile, Ruff lint and formatting, and installed package compatibility. |
+| `make test` | Run all `test_*.py` files. The LangChain adapters and LangGraph workflow run with simulated HTTP responses. |
+| `make check` or `make debug` | Run lint and the full offline suite. |
+| `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
+| `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits and errors. No existing server is needed. |
+| `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
+| `make docker-test` | Build and run with Docker Compose v2. Check a citation, non-root execution, absence of an OpenAI key and env files, and the no-evidence path without contacting Ollama. |
+| `make test-ollama` | Run four live CLI questions against the chosen local Ollama model. |
+| `make test-live` | Run four **billable OpenAI** questions, even if `AI_PROVIDER=ollama`. |
+| `make verify-all` | Run `check`, `verify-sources`, `docker-test`, `test-ollama` and `test-live`. Includes both live providers and OpenAI charges. |
+
+For real PDF checks, keep custom documents outside `data/`. Ingestion processes
+all PDFs there. With the three pinned editions, expect 353 searchable pages out
+of 354. The second page of the CLPS kit is blank. The tests compare 26 physical
+page references with the PDFs and index, then check six searches, including
+the page with the planned CubeSat count even when a note matches every term.
+The [review record](../REVIEW.md) explains the evidence and limits.
+
+## Run one test or investigate a failure
+
+```sh
+uv run --locked python -m pytest -q tests/test_cli.py tests/test_bundle.py
+uv run --locked python -m pytest -q tests/test_fetch.py
+uv run --locked python -m pytest -vv -x tests/test_answers.py::test_local_failure_never_uses_openai
+```
+
+Use `-x` to stop at the first failure and `-vv` to see individual cases. Ordinary
+pytest discovery excludes the two `verify_*.py` files. Use their Make targets
+to prepare the index or select a provider.
+
+- **Lock or import failure** — Run `make setup` with network access. Check that
+  `pyproject.toml` and `uv.lock` come from the same revision.
+- **Checksum mismatch** — Preserve the original PDF. Compare its edition with
+  the [source catalog](../fetch_nasa_data.py) before revising any pins or page
+  references. Rebuild a stale index with `make ingest`.
+- **MCP connection failure** — Check that the test environment permits
+  subprocesses and binding an ephemeral port on `127.0.0.1`.
+- **Docker failure** — Check `docker version` and `docker compose version`.
+  Run `make docker-build` alone to isolate image and dependency downloads.
+
+## Verify live answers
+
+Start Ollama and use `ollama list` to find a local model with structured JSON
+support. Set `OLLAMA_MODEL` if it differs from `qwen3.8:27b-mlx`. For OpenAI,
+set `OPENAI_API_KEY` in the shell or an untracked `.env`. Shell settings win.
+Run each provider's target separately to isolate configuration or quota errors.
+
+[The live tests](verify_providers.py) launch the CLI with an explicit provider
+and an empty temporary PDF directory for each question. They use the checked-out
+[notes](../knowledge/index.md), so keep those public when testing OpenAI.
+The tests check the expected PDF, page link and key terms for Artemis I, CLPS
+and engineering risk. A request for the actual measured peak temperature must
+return the insufficient-evidence message. Each CLI process has a 180-second
+timeout.
+
+If a model returns unusable citations, compare its response with the selected
+note and the [validation rules](../common/README.md). A correct answer can
+use different wording. Check the facts before adjusting a keyword assertion.
+
+## GitHub Actions
+
+The [NASA demo checks workflow](../.github/workflows/ci.yml) runs on pull
+requests targeting `main` and pushes to `main`. Each Ubuntu job installs the
+locked environment and runs `make check` with uv offline on one Python version
+from 3.12 through 3.15. The 3.15 job also runs `make docker-test`.
+
+Once the workflow is on the default branch, select **Actions → NASA demo
+checks → Run workflow** to include `make verify-sources` in the 3.15 job.
+No workflow runs the live model tests or downloads model weights. Run
+`make verify-all` locally before a demo that needs both providers.

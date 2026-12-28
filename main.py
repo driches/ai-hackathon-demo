@@ -1,142 +1,106 @@
 #!/usr/bin/env python3
-"""
-NASA Document Q&A System - Simplified Main Application
+"""Search NASA documents locally, or generate a briefing with Ollama or OpenAI."""
 
-This is the entry point for the NASA Document Q&A System, which provides
-intelligent question-answering capabilities for NASA technical documents.
+import argparse
+import json
+import sqlite3
+import sys
+from pathlib import Path
 
-ARCHITECTURE OVERVIEW:
-This application follows a modular, clean architecture pattern:
+import yaml
 
-1. Configuration Layer (common.config): Handles environment setup and validation
-2. Data Layer (common.nasa_search): Manages vector database and document retrieval  
-3. Integration Layer (common.mcp_client): Handles external MCP server connections
-4. Agent Layer (common.agent_factory): Creates and configures AI agents
-5. Presentation Layer (this file): Provides user interface and interaction
-
-DESIGN PATTERNS USED:
-- Singleton Pattern: For configuration and client instances
-- Factory Pattern: For agent creation with different configurations
-- Dependency Injection: Components receive their dependencies cleanly
-- Strategy Pattern: Different tool sets based on MCP availability
-- Command Pattern: User queries processed through agent invocation
-
-FLOW:
-User Input → Configuration Loading → Agent Creation → Tool Integration → Response Generation
-"""
-
-from langchain_core.messages import HumanMessage
-from common import (
-    ThinkingSpinner,     # UI component for loading animations
-    create_nasa_agent,   # Factory function for creating configured agents
-    load_environment     # Configuration loading and validation
-)
+from common.config import PROVIDERS, AppConfig
+from common.nasa_search import Evidence, load_bundle, search
 
 
-def main():
-    """
-    Main application entry point and interaction loop.
-    
-    This function orchestrates the entire application lifecycle:
-    1. Loads and validates configuration from environment
-    2. Creates an AI agent with appropriate tools (NASA + MCP)
-    3. Runs an interactive question-answering loop
-    4. Handles errors gracefully and provides user feedback
-    
-    ARCHITECTURE DECISIONS:
-    - Single responsibility: Only handles user interaction and flow control
-    - Dependency injection: Gets all dependencies from common modules
-    - Error isolation: Catches and handles errors without crashing
-    - User experience: Provides clear feedback and status information
-    """
-    print("🚀 NASA Document Q&A System")
-    print("Ask questions about NASA documents. Type 'quit', 'exit', or 'q' to stop.")
-    print("=" * 60)
-    
-    # CONFIGURATION PHASE
-    # Load environment variables, validate settings, and display system status
-    # This includes checking for OpenAI API keys, vector database, MCP servers
-    config = load_environment()
-    agent_config = config.get_agent_config()
-    
-    # AGENT CREATION PHASE  
-    # Create an AI agent with the appropriate tools based on configuration
-    # - Always includes NASA document search capability
-    # - Conditionally includes MCP filesystem tools if servers are available
-    # - Uses environment-specified model (default: gpt-5-mini)
-    agent = create_nasa_agent(
-        include_mcp=agent_config["include_mcp"],  # MCP tools if servers configured
-        model=agent_config["model"],              # AI model from environment
-        reasoning_effort=agent_config["reasoning_effort"]  # Reasoning depth hint
+def local_answer(sources: list[Evidence]) -> str:
+    if not sources:
+        return "No matching evidence. Try different terms or index more PDFs."
+    return "\n\n".join(f"{s.title}\n{s.text}\n{s.citation()}" for s in sources)
+
+
+def display(text: str) -> None:
+    # PDF text and generated answers can contain terminal control characters.
+    print("".join(c for c in text if c.isprintable() or c == "\n"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("question", nargs="?", help="a quoted question, or omit to start a session")
+    parser.add_argument(
+        "--ai", action="store_true", help="generate an answer using AI_PROVIDER (default openai)"
     )
-    
-    print("✅ Agent ready for questions!")
-    print()
-    
-    # UI COMPONENT INITIALIZATION
-    # ThinkingSpinner provides visual feedback during AI processing
-    # Uses context manager pattern for clean resource management
-    spinner = ThinkingSpinner()
-    
-    # MAIN INTERACTION LOOP
-    # Processes user questions in an infinite loop until exit command
-    while True:
-        try:
-            # USER INPUT PHASE
-            # Get question from user with clear prompt
-            question = input("Ask ▶ ")
-            
-            # EXIT CONDITION CHECK
-            # Support multiple common exit commands for good UX
-            if question.lower() in ['quit', 'exit', 'q']:
-                print("👋 Goodbye!")
-                break
-            
-            # PROCESSING PHASE
-            # Execute AI agent with visual feedback and error boundaries
-            with spinner:  # Context manager shows thinking animation
-                # AGENT INVOCATION
-                # Convert user question to LangChain message format
-                # Apply recursion limit to prevent infinite tool loops
-                response = agent.invoke(
-                    {"messages": [HumanMessage(content=question)]},
-                    config={"recursion_limit": agent_config["recursion_limit"]}
-                )
-            
-            # RESPONSE EXTRACTION AND DISPLAY
-            # LangGraph agents return complex message structures
-            # Extract the final AI response for user display
-            if response and "messages" in response and response["messages"]:
-                final_message = response["messages"][-1]
-                # Validate response has content before displaying
-                if hasattr(final_message, 'content') and final_message.content:
-                    print("→", final_message.content, "\n")
-                else:
-                    # Handle edge case where agent doesn't generate content
-                    print("→ No answer generated. Please try a different question.\n")
+    parser.add_argument(
+        "--provider", choices=PROVIDERS, help="enable AI and choose the provider for this session"
+    )
+    parser.add_argument("--model", help="override the model for --ai or --provider")
+    parser.add_argument(
+        "--mcp", metavar="TOOL", help="run one local MCP tool with optional JSON arguments"
+    )
+    parser.add_argument("--pdf", action="store_true", help="search indexed PDF pages directly")
+    parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    args = parser.parse_args(argv)
+    use_ai = args.ai or args.provider is not None
+    if args.model is not None and not use_ai:
+        parser.error("--model requires --ai or --provider")
+    if args.mcp is not None and (args.pdf or use_ai):
+        parser.error("--mcp cannot be combined with --pdf, --ai or --provider")
+    try:
+        if args.mcp is not None:
+            from common.mcp_client import call_tool
+
+            result = call_tool(
+                AppConfig.load().mcp_url, args.mcp, json.loads(args.question or "{}")
+            )
+            print(json.dumps(result, indent=2))
+            return 0
+
+        generate = None
+        mode_name = "Local search"
+        if use_ai:
+            config = AppConfig.load(provider=args.provider, model=args.model)
+            config.validate_ai()
+            from common.answers import build_session
+
+            generate = build_session(config)
+            provider_name = "Ollama" if config.provider == "ollama" else "OpenAI"
+            mode_name = f"{provider_name} · {config.model}"
+        notes = [] if args.pdf else load_bundle()
+
+        def ask(question: str) -> None:
+            sources = search(question, notes, args.data_dir, pdf_only=args.pdf)
+            if generate is not None:
+                display(generate(question, sources))
             else:
-                # Handle edge case where response structure is unexpected
-                print("→ No answer generated. Please try a different question.\n")
-                
-        except KeyboardInterrupt:
-            # GRACEFUL SHUTDOWN
-            # Handle Ctrl+C interruption cleanly
-            print("\n👋 Goodbye!")
-            break
-        except Exception as e:
-            # ERROR HANDLING
-            # Catch all other exceptions to prevent crashes
-            # Provide user feedback and troubleshooting hints
-            print(f"→ Error: {str(e)}\n")
-            print("💡 Tip: Try 'make debug' to check system health")
+                display(local_answer(sources))
+
+        if args.question is not None:
+            ask(args.question)
+            return 0
+        interactive = sys.stdin.isatty()
+        if interactive:
+            print(f"NASA document Q&A · {mode_name}\nAsk a question or type 'quit' to exit.")
+        while True:
+            if interactive:
+                print("Ask > ", end="", flush=True)
+            line = sys.stdin.readline()
+            if not line or line.strip().lower() in {"q", "quit", "exit"}:
+                return 0
+            if line.strip():
+                try:
+                    ask(line.strip())
+                except (ValueError, RuntimeError) as exc:
+                    if not interactive:
+                        raise
+                    print(f"Error. {exc}", file=sys.stderr)
+    except KeyboardInterrupt:
+        return 130
+    except sqlite3.Error:
+        print("Cannot read the PDF index. Run 'make ingest' to rebuild it.", file=sys.stderr)
+    except (ValueError, RuntimeError, OSError, yaml.YAMLError) as exc:
+        print(f"Error. {exc}", file=sys.stderr)
+    return 1
 
 
 if __name__ == "__main__":
-    """
-    Script entry point when run directly.
-    
-    This ensures main() only runs when the script is executed directly,
-    not when imported as a module. This is a Python best practice that
-    allows the module to be safely imported for testing or reuse.
-    """
-    main()
+    raise SystemExit(main())

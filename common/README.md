@@ -1,107 +1,101 @@
-# Common Module Documentation
+# How NASA Q&A answers a question
 
-This module contains reusable components for the NASA Document Q&A System, providing clean abstractions for MCP integration, NASA document search, and agent configuration.
+Use the [project README](../README.md) for setup and the [test guide](../tests/README.md)
+for verification. Run the examples below from the repository root after `make setup`.
 
-## Components
+## Trace a search
 
-### 🔧 Configuration (`config.py`)
-- **`AppConfig`**: Centralized configuration management
-- **`get_config()`**: Singleton configuration access
-- **`load_environment()`**: Load and validate environment
+Start at [main.py](../main.py). It loads the reviewed notes once per session,
+searches locally for each question and prints the matches directly unless the
+caller explicitly enables generation. The same search supplies both providers.
 
-**Features:**
-- Environment variable validation
-- Configuration status reporting
-- Centralized settings management
+Inspect the evidence before debugging a generated answer. This example uses an
+empty directory to isolate the reviewed notes from any local PDFs.
 
-### 🚀 NASA Search (`nasa_search.py`) 
-- **`NASADocumentSearch`**: Vector database search with lazy loading
-- **`get_nasa_search_tool()`**: LangChain tool for agent integration
-- **`get_nasa_db_info()`**: Database information and stats
+```sh
+uv run --locked python - <<'PY'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from common.nasa_search import load_bundle, search
 
-**Features:**
-- Executive-level response generation
-- Configurable search parameters
-- Vector database abstraction
-
-### 🔗 MCP Client (`mcp_client.py`)
-- **`MCPClient`**: Handle MCP server connections
-- **`get_mcp_tools()`**: Sync wrapper tools for LangGraph
-- Filesystem operations: `list_directory`, `read_file`, `search_files`, `get_file_info`
-
-**Features:**
-- Async-to-sync tool wrappers
-- Multiple server support
-- Graceful error handling
-
-### 🤖 Agent Factory (`agent_factory.py`)
-- **`AgentFactory`**: Create and configure agents
-- **`create_nasa_agent()`**: Convenience function for quick agent creation
-- Dynamic system prompt generation
-
-**Features:**
-- Tool integration (NASA + MCP)
-- Configurable model settings
-- Context-aware prompts
-
-### 🎨 UI Components (`thinking_spinner.py`)
-- **`ThinkingSpinner`**: Context manager for loading animations
-- Terminal-friendly progress indication
-
-## Usage Examples
-
-### Quick Start
-```python
-from common import create_nasa_agent, load_environment
-
-# Load configuration and create agent
-config = load_environment()
-agent = create_nasa_agent(include_mcp=True)
-
-# Use agent
-response = agent.invoke({"messages": [{"role": "user", "content": "What are NASA's risk strategies?"}]})
+with TemporaryDirectory() as folder:
+    hits = search("How does NASA manage technical risk?", load_bundle(), Path(folder))
+    print(hits[0].title)
+    print(hits[0].citation())
+    assert "RIDM" in hits[0].text
+PY
 ```
 
-### Custom Configuration
-```python
-from common import AgentFactory, AppConfig
+The first result should cite handbook pages 149, 152 and 153. Page numbers
+count from the PDF cover. A link opens the first page in the cited set.
 
-# Custom configuration
-config = AppConfig()
-factory = AgentFactory(model="gpt-4", temperature=0.1)
-agent = factory.create_agent(include_mcp=config.has_mcp_servers())
-```
+| Module | Where to look |
+| --- | --- |
+| [nasa_search.py](nasa_search.py) | `load_bundle()` follows the [knowledge index](../knowledge/index.md), validates metadata and matches each PDF name to its official URL. `search()` ranks notes and returns up to four `Evidence` objects. |
+| [pdf_index.py](pdf_index.py) | `build_index()` extracts page text into SQLite FTS5 and replaces the index atomically. `search_pages()` opens the index read-only and checks its source fingerprints. |
+| [config.py](config.py) | `AppConfig.load()` resolves provider and model overrides in order of precedence from CLI flags, shell variables, `.env` and defaults. `validate_ai()` checks the selected provider. |
+| [answers.py](answers.py) | `build_session()` compiles the LangGraph workflow. `_model()` selects a LangChain integration. `render()` validates each point and constructs citations. |
+| [mcp_client.py](mcp_client.py) | `call_tool()` runs one explicitly requested read-only tool over local Streamable HTTP. |
 
-### Direct Component Usage
-```python
-from common import NASADocumentSearch, MCPClient
+Search keeps the first 32 distinct nontrivial terms, preserving identifiers
+such as `IM-2` and `Phase B`. Title matches carry more weight than tags,
+descriptions or body text. Even if a note matches every term, indexed excerpts
+matching all those terms can fill the remaining slots. A tag alone cannot
+establish that a note contains the answer. Use `--pdf` to bypass notes entirely.
+A changed PDF invalidates the index the next time it is searched.
+Rerun [ingest.py](../ingest.py) with
+the same `--data-dir` to rebuild it. The index contains the extracted text.
 
-# Direct NASA search
-nasa_search = NASADocumentSearch(db_path="./custom_db")
-result = nasa_search.search_documents("Mars missions")
+## Follow a generated answer
 
-# Direct MCP operations
-mcp = MCPClient()
-tools = mcp.get_sync_tools()
-```
+`--ai` uses `AI_PROVIDER` (default `openai`). `--provider ollama` or
+`--provider openai` selects a provider directly. The session caches its model
+client and starts each question with a fresh graph state.
 
-## Architecture Benefits
+1. **Route.** Empty evidence goes to `no_evidence` and ends without constructing
+   a model. Otherwise the graph runs `generate`, then `verify`.
+2. **Generate.** LangChain's `init_chat_model` selects the adapter. One call
+   requests the Pydantic `Answer` schema. System instructions stay separate
+   from the question and numbered evidence titles and text. The CLI can send
+   custom PDF excerpts to the selected provider. Graph invocation disables
+   LangSmith tracing.
+3. **Verify.** The application rejects incomplete or unparseable responses.
+   Each of at most four points needs a valid one-based source ID, a statement
+   and at least three consecutive supporting words from the cited text.
+   A failed check rejects the entire answer. An empty points list reports
+   insufficient evidence. The renderer assigns reference numbers and derives
+   links and pages locally. Matching a phrase cannot establish that the
+   conclusion follows from it. Check the original pages.
 
-- **🧩 Modular**: Each component has a single responsibility
-- **🔄 Reusable**: Components can be used independently or together
-- **🛡️ Robust**: Proper error handling and graceful degradation
-- **⚙️ Configurable**: Environment-driven configuration
-- **🧪 Testable**: Clean interfaces enable easy testing
-- **📦 Maintainable**: Clear separation of concerns
+Ollama accepts a local endpoint, excludes cloud tags and strips authorization
+headers. The client disables proxies from the environment and HTTP redirects.
+OpenAI uses the Responses API with `store=False` and automatic retries disabled.
+Provider errors stay with the selected provider. A failed local request cannot
+trigger an OpenAI call.
 
-## File Structure
-```
-common/
-├── __init__.py          # Package exports
-├── config.py            # Configuration management
-├── nasa_search.py       # NASA document search
-├── mcp_client.py        # MCP server integration  
-├── agent_factory.py     # Agent creation
-├── thinking_spinner.py  # UI components
-└── README.md           # This documentation
-``` 
+## Keep MCP separate
+
+`--mcp` selects a separate CLI path that excludes AI and PDF search. The
+[server](../mcp_filesystem.py) snapshots visible Markdown files from the
+configured public directory at startup. Restart it after edits. The four
+tools list directories, search file names, read pages and report file metadata.
+The model receives neither tool permissions nor results. HTTP is unauthenticated
+and bound to loopback. Keep private material outside the served directory.
+
+## Extend the demo
+
+- **Add a reviewed note.** Follow [the bundle conventions](../CLAUDE.md),
+  link the note from the index and a related concept, and update the log.
+  Add a distinctive term for every cited page to `ANCHORS` in
+  [verify_sources.py](../tests/verify_sources.py). Register a new official
+  edition in `URLS` and `SHA256` in [fetch_nasa_data.py](../fetch_nasa_data.py)
+  after checking the original. Add a representative question to
+  [test_search.py](../tests/test_search.py). Run `make check` and `make verify-sources`.
+- **Add a model provider.** Add its LangChain integration with `uv add` and
+  include both dependency files in the change. Update `PROVIDERS`, config
+  loading, validation, CLI labels and [the environment example](../.env.example).
+  Choose the adapter explicitly in `_model()` and map its completion and
+  failure signals in `generate`. Keep the shared schema and verification
+  rules. Cover configuration in [test_cli.py](../tests/test_cli.py) and use
+  in-memory HTTP responses in [test_answers.py](../tests/test_answers.py).
+  Keep [live provider checks](../tests/verify_providers.py) opt-in.
