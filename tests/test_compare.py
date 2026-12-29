@@ -31,7 +31,11 @@ def offline(tmp_path, monkeypatch):
         monkeypatch.setenv(f"{name.upper()}_MODEL", model)
     pdf = [Evidence(title, text, ARTEMIS, (page,)) for title, page, text in EXCERPTS]
     monkeypatch.setattr(compare, "cubesat_evidence", lambda directory: pdf)
-    response = httpx.Response(200, request=httpx.Request("POST", "http://local"))
+    response = httpx.Response(
+        200,
+        request=httpx.Request("POST", "http://local"),
+        json={"done": True, "done_reason": "length", "message": {"content": "1"}},
+    )
     preflight = Mock(return_value=response)
     monkeypatch.setattr(httpx, "post", preflight)
     monkeypatch.setattr(subprocess, "run", Mock(side_effect=AssertionError("Unexpected CLI call")))
@@ -54,12 +58,14 @@ def answer(command):
 
 
 def test_full_demo_pairs_only_public_notes_and_reports_in_order(offline, monkeypatch, capsys):
+    monkeypatch.setattr(compare, "perf_counter", iter([1.5, 21.75]).__next__)
     Path("data").mkdir()
     Path("data/private.pdf").write_bytes(b"Private material")
     calls = []
     rendezvous = Barrier(2, timeout=5)
 
     def run(command, *, env, timeout, **kwargs):
+        assert offline.call_count == 2  # Both preflight and warm-up precede the first pair.
         provider = command[command.index("--provider") + 1]
         assert command[command.index("--model") + 1] == MODELS[provider]
         if provider == "ollama":
@@ -73,17 +79,25 @@ def test_full_demo_pairs_only_public_notes_and_reports_in_order(offline, monkeyp
 
     monkeypatch.setattr(subprocess, "run", run)
     assert compare.main([]) == 0
-    offline.assert_called_once()
-    args, kwargs = offline.call_args
-    assert args == ("http://localhost:11223/api/show",)
-    assert kwargs["json"] == {"model": MODELS["ollama"]}
-    assert not kwargs["trust_env"] and not kwargs["follow_redirects"]
-    assert "secret" not in str(kwargs)
+    check, warmup = offline.call_args_list
+    assert check.args == ("http://localhost:11223/api/show",)
+    assert check.kwargs["json"] == {"model": MODELS["ollama"]}
+    assert warmup.args == ("http://localhost:11223/api/chat",)
+    body = warmup.kwargs["json"]
+    assert body["model"] == MODELS["ollama"] and body["options"]["num_predict"] == 1
+    assert body["stream"] is False and body["keep_alive"] == "5m"
+    assert len(body["messages"]) == 1
+    assert not any(q.text in str(body) for q in demo.QUESTIONS)
+    for request in (check, warmup):
+        assert not request.kwargs["trust_env"] and not request.kwargs["follow_redirects"]
+        assert "secret" not in str(request.kwargs)
     assert len(calls) == 8
     for i, q in enumerate(demo.QUESTIONS):
         assert set(calls[i * 2 : i * 2 + 2]) == {(p, q.text) for p in MODELS}
     report = compare.REPORT.read_text()
     for output in (capsys.readouterr().out, report):
+        assert "Ollama warm-up · 20.25 s" in output
+        assert output.count("(4/4)") == 2
         assert output.index(MODELS["ollama"]) < output.index(MODELS["openai"])
         assert "secret" not in output
         assert "heat shield" in output and "lunar delivery" in output
@@ -108,6 +122,30 @@ def test_unavailable_ollama_preserves_previous_run_and_costs_nothing(offline):
     assert compare.main([]) == 1
     subprocess.run.assert_not_called()
     assert compare.REPORT.read_text() == "previous run"
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        httpx.ReadTimeout("test-secret"),
+        httpx.Response(503, text="test-secret"),
+        httpx.Response(200, text="invalid JSON"),
+        httpx.Response(200, json={"done": False}),
+        httpx.Response(200, json={"done": True, "error": "test-secret"}),
+        httpx.Response(200, json={"done": True, "message": {"content": ""}}),
+    ],
+)
+def test_failed_warmup_stops_before_billing_and_preserves_report(offline, failure, capsys):
+    if isinstance(failure, httpx.Response):
+        failure.request = httpx.Request("POST", "http://local/api/chat")
+    offline.side_effect = [offline.return_value, failure]
+    compare.REPORT.parent.mkdir()
+    compare.REPORT.write_text("previous run")
+    assert compare.main([]) == 1
+    subprocess.run.assert_not_called()
+    assert compare.REPORT.read_text() == "previous run"
+    error = capsys.readouterr().err
+    assert "warm-up" in error and "test-secret" not in error
 
 
 def test_partial_failure_is_visible_and_does_not_discard_other_answers(monkeypatch, capsys):

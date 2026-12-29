@@ -110,14 +110,15 @@ search works. Diagnose the failing component below.
 - **No comparison starts** — Both providers must be configured. Run
   `ollama list`, check the exact local model name and verify the OpenAI key
   is available. The runner also checks the Artemis I PDF and needs a
-  writable `reports/` directory. A failed preflight leaves the previous
+  writable `reports/` directory.
+- **Ollama warm-up is slow or fails** — A large model can take time to load.
+  Check `ollama ps` or try a smaller installed model. If preflight or warm-up
+  fails, the runner stops before calling OpenAI and leaves the previous
   report in place. Check its timestamp.
 - **A result says “Review”** — Inspect the question and citation in
   `reports/comparison.html`. For a failed CLI call, run that question
   separately with the affected provider using the [notes-only example](README.md#openai)
   to see the CLI diagnostic. Retrying OpenAI can incur charges.
-- **The first answer is slower** — Loading a local model may take time.
-  The report includes that delay in the observed CLI time.
 
 ### Docker and MCP
 

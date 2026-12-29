@@ -78,7 +78,9 @@ def _answer(result: Result) -> str:
     </article>"""
 
 
-def render_report(started: datetime, rounds: list[Round], pdf: list[Evidence]) -> str:
+def render_report(
+    started: datetime, rounds: list[Round], pdf: list[Evidence], warmup_seconds: float
+) -> str:
     """Render a complete run without scripts, external styles or provider configuration."""
     sections = []
     for question, pair in rounds:
@@ -110,7 +112,8 @@ def render_report(started: datetime, rounds: list[Round], pdf: list[Evidence]) -
 <title>NASA Q&amp;A · Ollama and OpenAI</title><style>{css}</style></head>
 <body><header id="top"><small>NASA document Q&amp;A &nbsp; / &nbsp; {started:%d %b %Y · %H:%M %z}</small>
 <h1>Ollama and OpenAI</h1>
-<p>{escape(summary(rounds))}</p>{status}</header>
+<p>{escape(summary(rounds))}</p>
+<small>Ollama warm-up · {warmup_seconds:.2f} s · Excluded from averages</small>{status}</header>
 <nav aria-label="Demo steps">{nav}</nav>
 <main>{content}</main>
 <footer>Paired requests use the same reviewed notes. Times include CLI startup and

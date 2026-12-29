@@ -81,6 +81,10 @@ and timed CLI calls live in [demo.py](demo.py). The opt-in
 [provider tests](../tests/verify_providers.py) use those same cases. Keep
 changes to their prompts in sync with the walkthrough.
 
+After preflight, the runner sends one neutral prompt to Ollama before
+starting any timed process. Keep this warm-up outside the shared question
+list so it never reaches OpenAI or contributes to either mean.
+
 Each pair starts two fresh processes with explicit model names and the same
 empty data directory. Only the public notes participate in generation.
 [demo_pdf.py](demo_pdf.py) checks the two CubeSat excerpts separately.

@@ -29,7 +29,9 @@ def test_html_escapes_transcripts_and_only_links_to_catalog_pages():
         Result("ollama", "local", 1, f"<script>example</script> [1]\n\n[1] {SOURCE.citation()}"),
         Result("openai", "<img>", 2, "Example\n\n[1] bad  javascript:alert(1)#page=1"),
     ]
-    page = render_report(datetime.now(UTC), [(QUESTIONS[0], pair)], [SOURCE])
+    page = render_report(datetime.now(UTC), [(QUESTIONS[0], pair)], [SOURCE], warmup_seconds=21.4)
+    assert "Ollama warm-up · 21.40 s · Excluded from averages" in page
+    assert "Ollama 1.00 s (1/1)" in page and "OpenAI 2.00 s (1/1)" in page
     assert "<script>" not in page and "<img>" not in page
     assert "&lt;script&gt;" in page and "&lt;img&gt;" in page
     assert 'href="javascript:' not in page

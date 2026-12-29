@@ -160,6 +160,12 @@ configuration and local model before starting the paired questions. It downloads
 the Artemis I press kit if missing and verifies its checksum for the CubeSat
 step. No indexing or other PDF downloads are required.
 
+After these checks, the runner warms up Ollama with one local chat request.
+It uses a neutral prompt unrelated to the demo and limits the reply to one
+token. The terminal and HTML report show the warm-up time separately. It
+doesn’t count toward the four questions or either provider’s average.
+OpenAI receives only the timed questions.
+
 Each round launches both providers together with the same question and
 reviewed notes. Each CLI process uses an empty PDF directory, keeping custom
 PDFs out of the model requests. Only the shared CubeSat step reads the
