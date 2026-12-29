@@ -26,6 +26,10 @@ before you download a single PDF.
 supply a detail a note left out. To make excerpts available, the program
 first needs to prepare the files. This step is called **ingestion**.
 
+The default index lets SQLite match words. [The PDF lab](lab.md#6-build-a-persistent-pdf-index)
+adds a second table with vectors for short passages. Both start with the
+same page records, so you can compare searches without switching documents.
+
 ## Follow three pages through ingestion
 
 Imagine a three-page PDF. The first page says *Moon*, the second is

@@ -8,7 +8,7 @@ For a guided exercise, [trace the CubeSat search and build a smaller Q&A app](..
 
 For an introduction to the code, [read a Python search one line at a time](../docs/learn/python.md).
 
-Start at [main.py](../main.py). It loads the reviewed notes once per session,
+Start at [main.py](../main.py). By default it loads the reviewed notes once per session,
 searches locally for each question and prints the matches directly unless the
 caller explicitly enables generation. The same search supplies both providers.
 
@@ -36,6 +36,9 @@ count from the PDF cover. A link opens the first page in the cited set.
 | --- | --- |
 | [nasa_search.py](nasa_search.py) | `load_bundle()` follows the [knowledge index](../knowledge/index.md), validates metadata and matches each PDF name to its official URL. `search()` ranks notes and returns up to four `Evidence` objects. |
 | [pdf_index.py](pdf_index.py) | `build_index()` extracts page text into SQLite FTS5 and replaces the index atomically. `search_pages()` opens the index read-only and checks its source fingerprints. |
+| [pdf_vectors.py](pdf_vectors.py) | `build_vectors()` adds overlapping page chunks and the local model fingerprint before the atomic replacement. `rank_pdf()` reads an existing index and embeds the question. |
+| [vectors.py](vectors.py) | `VectorStore` keeps note chunks in memory. Both stores use `rank_rows()` for identifier checks and cosine similarity. |
+| [agent.py](agent.py) | `find_note()` chooses whether to request a second MCP tool using the filename search result. |
 | [config.py](config.py) | `AppConfig.load()` resolves provider and model overrides in order of precedence from CLI flags, shell variables, `.env` and defaults. `validate_ai()` checks the selected provider. |
 | [answers.py](answers.py) | `build_session()` compiles the LangGraph workflow. `_model()` selects a LangChain integration. `render()` validates each point and constructs citations. |
 | [mcp_client.py](mcp_client.py) | `call_tool()` runs one explicitly requested read-only tool over local Streamable HTTP. |

@@ -69,9 +69,12 @@ uv run --locked python main.py --agent zzz
 Restore the hint. Stop terminal A with Ctrl+C and repeat the second command
 to see why the server matters. The remaining steps work with that server off.
 
-This agent has a two-call budget. A language model could choose actions in
-a more complex agent. Here you can inspect every choice, and the chat model
-has no tool access.
+**Who chooses the action?** In the direct MCP command, you do. In
+`--agent`, Python’s `if` statements do. That makes this a **rule-based
+agent** with a two-call limit. A **model-driven agent** would give a model
+the available tools and the observation, then ask it which action to take
+or whether to stop. This app keeps the model out of that decision. Its
+optional chat model only writes from evidence the program has selected.
 
 ## 3. Turn text into numbers
 
@@ -185,7 +188,9 @@ quote, inspect the retrieved text by running with just `--embed ollama`.
 Can we point to **one exact page** instead of the page list for a note?
 Start with a fictional two-page manual, then use NASA's PDFs. You can
 start here after [setup](../../README.md#first-run) with Ollama running.
-These commands use local all-minilm and need no API key.
+Open the [Ollama app](https://ollama.com/download) or run `ollama serve`
+in another terminal. The first pull needs internet access for about 45 MB.
+This part needs no API key, chat model, NASA download or MCP server.
 
 ```sh
 ollama pull all-minilm
@@ -211,6 +216,20 @@ command reads the PDF itself. Trace what happens before anyone asks a question.
    filename and physical page. SQLite holds both this `chunks` table and
    the FTS5 word index in `data/practice/.nasa-pages.sqlite3`. A successful
    build replaces the file in one step. A failed build leaves the old one intact.
+
+**Why overlap?** Picture a cut just after “RFMG is a fuel” and before
+“gauge used to measure”. The next chunk can repeat those last words,
+giving the search model the complete phrase. Compare two actual
+neighbouring passages on CLPS page 12 after step 8. In our run one ended
+with “RFMG is a fuel gauge” and another included the same phrase plus the
+explanation about propellant. Overlap costs extra space and can return
+two hits for one fact.
+
+**Why keep the numbers?** Each run of `ingest.py` computes the document
+vectors once. When you later run `main.py`, the app checks the model’s
+fingerprint because two models can use different meanings for the same
+coordinates. Reusing the saved vectors makes a new question much cheaper
+than embedding the entire manual again.
 
 **See for yourself.** Run a fresh Python process. This reads the saved
 vectors without running the model. Expect two rows of 384 numbers each.
@@ -246,6 +265,10 @@ The first question shares no important words with the answer. It was held
 out of ingestion. [rank_pdf](../../common/pdf_vectors.py) checks the PDF
 fingerprints and model identity, embeds only the new question and compares
 it with every saved vector using the cosine calculation from step 3.
+The code scales lists to length one, multiplies corresponding numbers and
+adds the products. Compare [1, 0] with [1, 0] to get 1, or with [0, 1] to
+get 0. Our manual run scored about 0.23 for the blankets sentence, just
+above the 0.20 cutoff. The score measures direction, not certainty.
 `--pdf` excludes notes. Omit `--rankings` for vectors alone, or omit both
 `--rankings` and `--embed ollama` for word search alone. A missing vector
 index gives an error. Try rebuilding and checking that there are still two rows.

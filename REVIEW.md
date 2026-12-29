@@ -27,6 +27,10 @@ actual leak. See [Docker’s build secrets guidance](https://docs.docker.com/bui
 
 ## Why this design fits the demo
 
+> This section records the earlier word-search design. The subsequent
+> [PDF lab](docs/learn/lab.md#6-build-a-persistent-pdf-index) keeps that
+> baseline and adds optional local embeddings and persistent SQLite vectors.
+
 A short, cross-linked [knowledge bundle](knowledge/index.md) can cover the main
 questions in the room. It keeps the evidence reviewable and lets the demo run
 without network access after setup. Local full-text search provides additional

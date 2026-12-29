@@ -1,37 +1,33 @@
 # NASA document Q&A
 
-![A CubeSat in orbit above the Moon and the pages of an open book.](docs/art/orbit.jpg)
+**[Open the tutorial site](https://learn.douglasriches.com/)** · [First run](#first-run) · [Python lab](docs/learn/lab.md) · [How it works](common/README.md)
 
-**How many CubeSats did NASA plan to deploy on Artemis I?** Ask a question
-and read the passage that answers it. Check the original page, then decide
-whether a model would help you summarise it.
+![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
+
+**Which instrument measures fuel in a spacecraft tank?** Follow the question
+from a Python command to the Radio Frequency Mass Gauge on
+[page 12 of NASA’s CLPS press kit](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12).
+Then check whether a generated answer says more than that page supports.
 
 ## Start here
 
-**Python lab** · [Find the fuel gauge](docs/learn/lab.md). Run a small
-agent, call real MCP tools and compare word search with local vector RAG.
-Start without a model, then use Ollama for the embedding and writing steps.
-[Build a PDF vector index](docs/learn/lab.md#6-build-a-persistent-pdf-index)
-and trace the answer back to a single NASA page.
+| I want to… | Start with |
+| --- | --- |
+| Learn before installing anything | [The illustrated field guide](https://learn.douglasriches.com/) |
+| Run my first Python search | [Part 1 · Find and check an answer](docs/tutorial.md) |
+| Build a smaller app | [Part 2 · Write a library assistant](docs/tutorial-build.md) |
+| Call a tool and follow an agent’s decisions | [The read-only MCP lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action) |
+| Compare two ways to search a PDF | [The two-page experiment](#one-pdf-two-searches) |
 
-- **New to coding or AI?** Start with the [illustrated field guide](docs/learn/README.md)
-  or [search the web edition](https://learn.douglasriches.com/).
-  Try a question on paper, then learn how to run your first command.
-- **Ready to use the app?** [Part 1](docs/tutorial.md) shows how to find a
-  missing fact and check a citation.
-- **Want to build one?** [Part 2](docs/tutorial-build.md) follows the code
-  and builds a library Q&A program in five steps.
-
-The core lessons need no model or API key. For an offline copy, run
-`make guide` with uv and Make installed, then open `reports/field-guide.html`.
+The website is the published edition. For the lessons in this checkout,
+run `make guide` after setup and open `reports/field-guide.html`.
+The first build downloads the guide tools.
 
 ## Get the code
 
-[Using Windows? Follow the Windows setup page.](docs/learn/windows.md)
-
-Use a terminal with Git on macOS or Linux. If you already have this revision, start at
-[First run](#first-run). Otherwise, clone the project and run the remaining
-commands from the repository root.
+On macOS or Linux, use Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+[Windows setup](docs/learn/windows.md) covers browser and Ubuntu options. If you already
+have the project, open the folder containing `main.py` and skip the clone.
 
 ```sh
 git clone https://github.com/driches/ai-hackathon-demo.git
@@ -40,90 +36,109 @@ cd ai-hackathon-demo
 
 ## First run
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Make.
-The project uses Python 3.12 or newer. CI covers 3.12 through 3.15. uv can
-[install a compatible Python](https://docs.astral.sh/uv/guides/install-python/)
-during setup. On a Mac with Homebrew, `brew install uv` installs uv.
-If Make is missing, use the Xcode Command Line Tools on macOS or your
-distribution's `make` package on Linux. You can also replace `make setup`
-with `uv sync --locked` and run the Python commands directly.
-
 ```sh
-make setup
+uv sync --locked
 uv run --locked python main.py "What were the planned objectives of Artemis I?"
 ```
 
-Expect a note titled **Artemis I mission objectives**. It covers Orion’s heat
-shield, operations through recovery and retrieval after splashdown. The citation
-should include [Artemis I press kit, PDF pages 3, 10 and 11](https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/img/Artemis%20I_Press%20Kit.pdf#page=3).
-Count from the cover, even when the printed page number differs.
+The first command downloads locked packages and, if needed, Python 3.12 or
+newer. With Make installed, `make setup` does the same job. The second
+command needs no model, PDF download, server or API key. Look for **Artemis I
+mission objectives**, Orion’s heat shield and PDF pages 3, 10 and 11.
+Try `make run` for more questions. Type `quit` to stop.
 
-Setup creates `.venv/` from `uv.lock`. The first question works without a key,
-model, PDF download or server. To work offline after setup, run
-`.venv/bin/python main.py` directly.
+## How the app is designed
 
-```sh
-make run
+The default search starts with ten reviewed Markdown notes and can add
+matching PDF excerpts. Use `--pdf` to search just the originals. Every
+retrieval path keeps the source attached to the text.
+
+```mermaid
+flowchart LR
+    accTitle: Three routes from a question to evidence
+    accDescr: Default search uses notes and optional indexed pages. PDF search uses pages only. Vector search uses note or PDF chunks. Each route returns evidence that can be inspected or sent for generation.
+    A["Default search"] --> D["Notes + optional pages"]
+    B["PDF word search"] --> E["SQLite FTS5 pages"]
+    C["Vector search"] --> F["Note or PDF chunks"]
+    D --> G["Evidence + sources"]
+    E --> G
+    F --> G
+    G --> H["Read passages"]
+    G --> I["Optional chat model"]
+    classDef focus fill:#d6ebe5,color:#10293c,stroke:#12646b
+    class G focus
 ```
 
-At `Ask >`, try **How does NASA manage technical risk?** Each question stands
-alone. Type `q`, `quit` or `exit` to finish. A question on the command line
-runs once. Piped input runs one question per line.
+**Tools are a separate exercise.** With `--mcp`, you name one tool.
+With `--agent`, Python searches filenames and reads a note only when the
+match is unique. The [decision rule](common/agent.py) makes at most two
+calls. The chat model has no tool permissions. A model-driven agent would
+let a model choose an action after observing a result.
+
+## One PDF, two searches
+
+Start [Ollama](https://ollama.com/download) locally. Download all-minilm
+once (about 45 MB). The example creates a fictional manual on your computer.
+Skip the second command if you already have `data/practice/manual.pdf`.
 
 ```sh
-printf 'What did RFMG measure?\nHow does validation differ from verification?\n' | make run
+ollama pull all-minilm
+uv run --locked python examples/make_lab_pdf.py
+uv run --locked python ingest.py --data-dir data/practice --embed ollama
+uv run --locked python main.py --pdf --data-dir data/practice --embed ollama --rankings "How can trekkers avoid freezing?"
 ```
 
-## Choose what to try
+| Same question, same manual | What came back in our run |
+| --- | --- |
+| Word search | No matching evidence |
+| Vector search | “The emergency shelter contains blankets to keep hikers warm.” · **manual.pdf, page 2** |
 
-| What you want | Run after setup | What you need |
-| --- | --- | --- |
-| Find a reviewed answer | `make run` | Just the checkout |
-| Search all three NASA PDFs | `make verify-sources` once, then `uv run --locked python main.py --pdf` | Internet for the initial download |
-| Generate a local briefing | `make run-ollama` | A running Ollama server and an installed local model |
-| Generate an OpenAI briefing | `AI_PROVIDER=openai make run-ai` | An API key and billable API access |
-| Compare both models side by side | `make compare` | Both providers configured, up to four billable OpenAI requests |
+Try `XR-7` instead. Both searches should point to page 1. The comparison
+prints evidence without calling a chat model. [Inspect the stored numbers](docs/learn/lab.md#6-build-a-persistent-pdf-index).
 
-**Presenting the demo?** Follow the [five-minute walkthrough](docs/demo.md).
-For a container-only install, use [Docker Compose](docs/integrations.md#docker-compose).
+## From PDF to cited answer
+
+```mermaid
+flowchart TD
+    accTitle: Local PDF retrieval and optional answer generation
+    accDescr: Ingestion embeds overlapping passages and saves their page numbers. Cosine ranking compares a question vector with stored vectors. The selected text feeds a draft whose quotes and source numbers are checked before citations are added.
+    P["PDF pages"] --> S["Split with overlap"]
+    S --> V["Embed passages"]
+    V --> DB["SQLite · text, page, file, vector"]
+    Q["Question"] --> T["Embed question"]
+    DB --> R["Rank by cosine similarity"]
+    T --> R
+    R --> K["Up to four passages"]
+    K -->|Optional| W["Draft from question + text"]
+    W --> C["Check quotes and cite pages"]
+    classDef focus fill:#d6ebe5,color:#10293c,stroke:#12646b
+    class DB,K focus
+```
+
+This is **retrieval-augmented generation (RAG)** when the writer uses
+the retrieved text to answer. The embedding model finds similar passages.
+A separate chat model writes the draft. The app checks source numbers and
+copied quotes. **You check the claim.**
+
+[Run the NASA example](docs/learn/lab.md#8-retrieve-a-nasa-page-then-generate)
+to retrieve page 12 before asking a local writer to explain it. The first
+run downloads three PDFs. A chat model may need several GB. Rebuild with
+`ingest.py --embed ollama` after any word-only rebuild, including
+`make verify-sources`. [Trace the implementation](common/README.md) or
+[inspect the design review](REVIEW.md#why-this-design-fits-the-demo).
 
 ## Choose a model
 
-**Ollama.** Start [Ollama](https://ollama.com/download) and run `ollama list`.
-Choose an installed local model with structured JSON support. The tested Mac
-uses `qwen3.8:27b-mlx`. Substitute your exact model name if it differs.
-
-```sh
-OLLAMA_MODEL=qwen3.8:27b-mlx make run-ollama
-```
-
-**OpenAI.** Set `OPENAI_API_KEY` in your environment or a private `.env`
-using the [configuration guide](docs/README.md#openai). This sends your
-question and selected evidence to OpenAI and can incur charges.
-
-```sh
-uv run --locked python main.py --provider openai "What does NASA buy under CLPS?"
-```
-
-`make run-ai` uses `AI_PROVIDER`, which defaults to `openai`. Set
-`AI_PROVIDER=ollama` to make Ollama your preferred generator. Plain `make run`
-always searches locally. An Ollama failure never triggers an OpenAI request.
+Local generation requires an installed Ollama chat model with structured
+output support. [Choose a model and configure it](docs/README.md#ollama).
+OpenAI generation sends the question and selected text to a paid service.
+`make run-ai` defaults to OpenAI. The local lessons require no cloud key.
 
 ## Run the side-by-side demo
 
-After [configuring both providers](docs/README.md#compare-ollama-and-openai),
-run the following command from the project root. **Each run can make four
-billable OpenAI requests**, even with `AI_PROVIDER=ollama`.
-
-```sh
-make compare
-```
-
-The demo warms up Ollama automatically before timing the first question.
-Compare answers, citations and response times in the terminal.
-Open `reports/comparison.html` in a browser to present the same run without
-calling either model again. The [walkthrough](docs/demo.md) includes a
-shared CubeSat PDF check and a question the sources cannot answer.
+[The presenter walkthrough](docs/demo.md) compares Ollama and OpenAI.
+**`make compare` can make four billable OpenAI requests.** Use
+`--rankings` for the local retrieval comparison above.
 
 ## Verify the installation
 

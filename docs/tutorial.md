@@ -10,8 +10,8 @@ test how much confidence to put in a citation.
 **Retrieval-augmented generation (RAG)** means finding relevant material
 *before* asking a language model to write an answer. This project lets you
 stop after retrieval and inspect the passages the model would use. You can do
-every exercise except the [live briefing](#5-try-a-live-briefing-optional)
-without installing a model or setting an API key.
+the main exercises without an API key or model. The local vector experiment
+and [live briefing](#5-try-a-live-briefing-optional) are optional.
 
 [Set up](#1-set-up-the-project) · [Search notes](#2-ask-two-questions) ·
 [Index PDFs](#3-find-the-missing-fact) · [Test citations](#4-test-a-citation-yourself) ·
@@ -178,9 +178,64 @@ With the three NASA PDFs, page 20 moves to second place. The page says
 result, the answer would disappear. This is why it helps to test several
 phrasings of the same question.
 
-Some RAG systems also search by meaning using *embeddings*, numerical
-representations of text. This project uses word and identifier matches.
-Adding a PDF updates what the program can find without training a model.
+The default search uses words and identifiers. There’s a second way to
+look for evidence. Imagine a walker asks how to avoid *freezing*. A manual
+might only say that *blankets keep hikers warm*. A model can learn that
+these ideas are related. We can use that relationship to rank passages
+even when the important words differ.
+
+**Optional experiment.** Start [Ollama](https://ollama.com/download).
+The first command downloads a small embedding model (about 45 MB).
+The next creates a fictional two-page PDF. Skip that command if you
+already made the manual. The last two commands build and query its index.
+They run locally without a key or a chat model.
+
+```sh
+ollama pull all-minilm
+uv run --locked python examples/make_lab_pdf.py
+uv run --locked python ingest.py --data-dir data/practice --embed ollama
+uv run --locked python main.py --pdf --data-dir data/practice --embed ollama --rankings "How can trekkers avoid freezing?"
+```
+
+```mermaid
+flowchart LR
+    accTitle: The same question and manual searched two ways
+    accDescr: For the freezing question the word search missed. The local vector search retrieved the sentence about blankets on page 2 of the same manual.
+    A["Avoid freezing?"] --> B["Match words"]
+    A --> C["Compare vectors"]
+    B --> D["No match"]
+    C --> E["Blankets · page 2"]
+    classDef focus fill:#d6ebe5,color:#10293c,stroke:#12646b
+    class E focus
+```
+
+Open `data/practice/manual.pdf` and find the sentence yourself. Both
+methods searched the same file. **Only the search method changed.**
+Try `XR-7` in place of the question to see where a precise code helps.
+
+Here’s how to follow the data in [the Python lab](learn/lab.md#6-build-a-persistent-pdf-index).
+
+1. **Read a page.** Extract selectable text while keeping the filename
+   and page number. Counting blank pages keeps the number aligned with
+   the PDF viewer.
+2. **Cut a long page into passages.** A small passage can focus on one
+   topic. Neighbours share a little text so a cut is less likely to
+   separate a device from what it does. Each short practice page fits
+   in one passage.
+3. **Save the work.** An *embedding* is a list of numbers produced by
+   a trained model. SQLite saves each list beside its text and page.
+   Close Python and the file remains. Adding documents changes the
+   collection without retraining the model.
+4. **Compare directions.** The same model embeds the question. Cosine
+   similarity scores how closely its list points in the same direction
+   as each stored list. Higher scores move passages up the list. A
+   similar passage can still answer the wrong question.
+5. **Decide whether to write.** The comparison stops at retrieval.
+   [Add a chat model](learn/lab.md#8-retrieve-a-nasa-page-then-generate)
+   to send the selected passages with the question. The writer returns
+   a draft, source numbers and quotes. Python checks the references and
+   builds citations from the saved page information. You decide whether
+   the quotes actually justify the claims.
 
 To explore interactively, run `make run`. Enter a complete question at
 `Ask >` and type `quit` to finish. Each question starts fresh, so include the
