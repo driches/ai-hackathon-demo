@@ -6,8 +6,8 @@
 question from a NASA press kit to a cited sentence. Then build a smaller
 version that searches a library handbook.
 
-You can start reading without installing anything. The exercises use a Mac
-or Linux computer. The core lessons work without an AI account.
+You can start reading without installing anything. The core lessons work
+without an AI account. **[Using Windows? Start here.](windows.md)**
 
 ## Try a question on paper
 

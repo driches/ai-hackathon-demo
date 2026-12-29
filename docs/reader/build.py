@@ -80,6 +80,7 @@ CONTENTS = {
         ("errors", "Troubleshooting", "docs/troubleshooting.md"),
         ("code", "Developer guide", "common/README.md"),
         ("tests", "Test guide", "tests/README.md"),
+        ("windows", "Windows setup", "docs/learn/windows.md"),
     ],
 }
 PAGES = [page for group in CONTENTS.values() for page in group]

@@ -23,7 +23,7 @@ for (const table of document.querySelectorAll("table")) {
   table.replaceWith(wrap);
   wrap.append(table);
 }
-const formats = {sh:"Terminal", python:"Python", json:"JSON", dotenv:".env", text:"Output"};
+const formats = {sh:"Terminal", powershell:"PowerShell", python:"Python", json:"JSON", dotenv:".env", text:"Output"};
 for (const code of document.querySelectorAll("pre > code")) {
   const pre = code.parentElement;
   const box = document.createElement("div");
