@@ -3,6 +3,13 @@
 **Audience question** — How can we tell which parts of an AI briefing the
 documents support?
 
+For a coding session after the demo, [trace the search and build a small
+Q&A app](tutorial-build.md). The exercises work without a model. Before
+presenting, run `make guide` and open `reports/field-guide.html` to show
+the illustrated lessons without Wi-Fi. Enlarge the diagram in
+[the ranking lesson](learn/retrieval.md) to show how changing one word
+can move the same page down the list.
+
 ## Run the comparison
 
 After [setup](../README.md#first-run), [configure both providers](README.md#compare-ollama-and-openai).

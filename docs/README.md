@@ -1,8 +1,17 @@
 # Using NASA document Q&A
 
-[Install and run](../README.md) · [Presenter walkthrough](demo.md) ·
-[Docker and MCP](integrations.md) · [Tests](../tests/README.md) ·
-[Troubleshooting](troubleshooting.md)
+Start with the [illustrated field guide](learn/README.md) if you're new
+to coding or AI. For hands-on practice, [use the app](tutorial.md) or
+[build your own](tutorial-build.md).
+
+[Ask a question](#ask-a-question) · [Choose a model](#configure-a-provider) ·
+[Compare models](#compare-ollama-and-openai) · [NASA PDFs](#search-the-nasa-pdfs) ·
+[Your PDFs](#search-your-own-pdfs) · [Topics](#browse-the-ten-reviewed-notes)
+
+Prefer a browser? Run `make guide` and open `reports/field-guide.html`.
+Filter the contents by chapter title, select a diagram to enlarge it or
+use **Copy** above a code example. The guide renders its Mermaid diagrams
+locally. You can read the lessons offline after the first build.
 
 Run all commands from the project root. Use the same shell for commands that
 share variables. The examples assume macOS or Linux and a completed `make setup`.
@@ -53,6 +62,9 @@ options. Ctrl+C returns 130. The interactive prompt can recover from a failed
 question.
 
 ## Configure a provider
+
+> **Before you connect** · [What does the model see?](learn/models.md)
+> explains which information leaves the app and when a call can cost money.
 
 Search works with no configuration. For generated briefings, choose either
 provider below. To save settings, copy the [example](../.env.example) once
@@ -140,7 +152,8 @@ authorized to share.
 LangChain selects the adapter. LangGraph sends up to four pieces of evidence
 through the same generation and verification steps for both providers.
 An empty search skips the model call. Each point must reference an available
-source and include a matching phrase of at least three words. The application
+source. The prompt asks for at least three consecutive words. The text check
+can accept partial words at the ends of the quote. The application
 adds the page labels and links. The phrase can come from a reviewed summary,
 so compare important claims with the PDF itself. See the
 [developer guide](../common/README.md) for the exact checks.
@@ -183,6 +196,9 @@ See the [presenter's guide](demo.md#run-the-comparison) for timing and
 interpretation.
 
 ## Search the NASA PDFs
+
+See [how pages become searchable](learn/documents.md) and
+[how the app ranks results](learn/retrieval.md).
 
 ```sh
 make verify-sources
@@ -246,3 +262,10 @@ bundle. These links open the individual files on GitHub.
 
 See the [change log](../knowledge/log.md) and
 [maintenance instructions](../CLAUDE.md) to revise a note.
+
+
+## More help
+
+[Installation](../README.md#first-run) · [Presenter walkthrough](demo.md) ·
+[Docker and MCP](integrations.md) · [Tests](../tests/README.md) ·
+[Troubleshooting](troubleshooting.md)

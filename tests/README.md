@@ -1,5 +1,7 @@
 # Verify NASA document Q&A
 
+For a gentle introduction, [score three searches and run one test](../docs/learn/testing.md).
+
 Run commands from the repository root on macOS or Linux. See the
 [setup guide](../README.md) for Python 3.12–3.15, uv and Make. The first
 install downloads dependencies. The routine checks need no API keys, installed
@@ -20,6 +22,7 @@ A failed check returns a nonzero exit code.
 | `make lint` | Check the lockfile, Ruff lint and formatting, and installed package compatibility. |
 | `make test` | Run all `test_*.py` files. The LangChain adapters and LangGraph workflow run with simulated HTTP responses. |
 | `make check` or `make debug` | Run lint and the full offline suite. |
+| `make guide` | Rebuild the browser guide, render the Mermaid diagrams and check local links and chapter anchors. The first run may download the guide tools. |
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
 | `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits and errors. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
@@ -28,6 +31,12 @@ A failed check returns a nonzero exit code.
 | `make test-live` | Run four **billable OpenAI** questions, even if `AI_PROVIDER=ollama`. |
 | `make compare` | Present the [side-by-side demo](../docs/demo.md#run-the-comparison) with both live providers and a local PDF check. Up to four **billable OpenAI** requests. |
 | `make verify-all` | Run `check`, `verify-sources`, `docker-test`, `test-ollama` and `test-live`. Includes both live providers and OpenAI charges. |
+
+The guide has its own [dependency lock](../docs/reader/build.py.lock).
+After changing the dependencies at the top of [the builder](../docs/reader/build.py),
+run `uv lock --script docs/reader/build.py` and rebuild with `make guide`.
+Open `reports/field-guide.html` and check the diagrams against the examples.
+CI builds the guide on Python 3.15.
 
 For real PDF checks, keep custom documents outside `data/`. Ingestion processes
 all PDFs there. With the three pinned editions, expect 353 searchable pages out
@@ -47,10 +56,17 @@ permissions unchanged.
 
 ```sh
 uv run --locked python -m pytest -q tests/test_cli.py tests/test_bundle.py
+uv run --locked python -m pytest -q tests/test_loan_desk.py
 uv run --locked python -m pytest -q tests/test_fetch.py
 uv run --locked python -m pytest -q tests/test_compare.py tests/test_demo_pdf.py tests/test_demo_report.py
 uv run --locked python -m pytest -vv -x tests/test_answers.py::test_local_failure_never_uses_openai
 ```
+
+The [Part 2 tutorial tests](test_loan_desk.py) run the
+[library example](../docs/tutorial-build.md) with the sample handbook and
+simulated Ollama responses. They check line numbers, evidence selection,
+abstention and rejection of invalid citations without starting a model.
+They also check that the five code blocks assemble into the reference program.
 
 Use `-x` to stop at the first failure and `-vv` to see individual cases. Ordinary
 pytest discovery excludes the two `verify_*.py` files. Use their Make targets

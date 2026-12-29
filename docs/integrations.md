@@ -8,6 +8,8 @@ Markdown notes with explicit tool calls. Ordinary Q&A needs neither integration.
 
 ## Docker Compose
 
+[See which files a container can read](learn/docker.md) before building one.
+
 [Install Docker with Compose v2](https://docs.docker.com/compose/install/),
 start the engine, and [check out the code](../README.md#get-the-code). The
 following commands run in a macOS or Linux shell from the project root.
@@ -96,6 +98,8 @@ Pass other overrides explicitly with `-e` before `demo`. A Docker administrator
 can inspect a running container's environment. Use a trusted engine.
 
 ## Model Context Protocol
+
+[Follow a request between two terminals](learn/mcp.md) to learn how the tools work.
 
 The [MCP server](../mcp_filesystem.py) exposes a read-only snapshot of
 `knowledge/` made at startup. The CLI's `--mcp` mode prints JSON and exits.

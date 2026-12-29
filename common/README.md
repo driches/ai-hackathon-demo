@@ -2,8 +2,11 @@
 
 Use the [project README](../README.md) for setup and the [test guide](../tests/README.md)
 for verification. Run the examples below from the repository root after `make setup`.
+For a guided exercise, [trace the CubeSat search and build a smaller Q&A app](../docs/tutorial-build.md).
 
 ## Trace a search
+
+For an introduction to the code, [read a Python search one line at a time](../docs/learn/python.md).
 
 Start at [main.py](../main.py). It loads the reviewed notes once per session,
 searches locally for each question and prints the matches directly unless the
@@ -61,7 +64,9 @@ client and starts each question with a fresh graph state.
    LangSmith tracing.
 3. **Verify.** The application rejects incomplete or unparseable responses.
    Each of at most four points needs a valid one-based source ID, a statement
-   and at least three consecutive supporting words from the cited text.
+   and a supporting quote. After normalising whitespace, the renderer checks
+   that the quote has at least three whitespace-separated parts and occurs
+   in the source text. It does not check word boundaries.
    A failed check rejects the entire answer. An empty points list reports
    insufficient evidence. The renderer assigns reference numbers and derives
    links and pages locally. Matching a phrase cannot establish that the

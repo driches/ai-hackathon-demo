@@ -3,6 +3,8 @@
 [Quick start](../README.md) · [Provider and PDF settings](README.md) ·
 [Docker and MCP](integrations.md) · [Test guide](../tests/README.md)
 
+New here? [Check which prompt is listening](learn/terminal.md#where-do-i-type) or jump to [a small diagnostic](#start-with-a-small-check).
+
 ## Upgrade from the February demo
 
 1. Preserve your original PDFs, any local code changes and your private

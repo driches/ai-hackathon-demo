@@ -38,6 +38,9 @@ jobs:
         run: make check
         env:
           UV_OFFLINE: "1"
+      - name: Build the offline guide and render Mermaid diagrams
+        if: matrix.python == '3.15'
+        run: make guide
       - name: Build and test the Docker image
         if: matrix.python == '3.15'
         run: make docker-test
