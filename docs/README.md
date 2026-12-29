@@ -27,8 +27,10 @@ owner-only checkout permissions and skip the host Python setup.
 with `make mcp-http` running to search and open one note by filename.
 Use `--embed ollama` to search reviewed notes with all-minilm. Add
 `--rankings` to see the word baseline or `--provider ollama` to generate
-from the chunks. Vector mode excludes PDF indexes and requires an explicit
-provider for generation.
+from the chunks. For [PDF vectors](learn/lab.md#6-build-a-persistent-pdf-index),
+run `uv run --locked python ingest.py --embed ollama` first, then combine
+`--pdf --embed ollama` in main.py. Vector generation requires an explicit
+provider. Rebuilding without `--embed ollama` removes stored vectors.
 
 ## Ask a question
 
@@ -61,8 +63,8 @@ the matching text directly.
 | CLI option | Effect |
 | --- | --- |
 | `--agent TOPIC` | Ask the local MCP server to find a filename and read it if unique. Use alone. |
-| `--embed ollama` | Search chunks of reviewed notes with local all-minilm. For generation, select `--provider` explicitly. |
-| `--rankings` | Compare word and vector retrieval on the notes. Requires `--embed ollama` without generation. |
+| `--embed ollama` | Search chunks of reviewed notes or, with `--pdf`, indexed PDFs with local all-minilm. For generation, select `--provider` explicitly. |
+| `--rankings` | Compare word and vector retrieval on the same collection. Requires `--embed ollama` without generation. |
 | `--pdf` | Search the page index only. Requires ingestion. |
 | `--data-dir PATH` | Choose the PDF and index folder (default `data/`). Reviewed notes remain eligible unless you also pass `--pdf`. |
 | `--ai` | Generate a briefing with the configured provider. The default is OpenAI and may incur charges. |

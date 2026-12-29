@@ -39,10 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--agent", metavar="TOPIC", help="find one note via local MCP")
     parser.add_argument(
-        "--embed", choices=["ollama"], help="rank note chunks with local all-minilm"
+        "--embed", choices=["ollama"], help="rank note or PDF chunks with local all-minilm"
     )
     parser.add_argument(
-        "--rankings", action="store_true", help="compare lexical and vector note results"
+        "--rankings", action="store_true", help="compare lexical and vector results"
     )
     parser.add_argument("--pdf", action="store_true", help="search indexed PDF pages directly")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
@@ -54,8 +54,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--mcp cannot be combined with --pdf, --ai or --provider")
     if args.embed and args.ai and not args.provider:
         parser.error("choose --provider explicitly for vector RAG")
-    if args.embed and (args.pdf or args.mcp is not None):
-        parser.error("--embed searches reviewed notes only")
+    if args.embed and args.mcp is not None:
+        parser.error("--embed cannot be combined with --mcp")
     if args.rankings and (not args.embed or use_ai):
         parser.error("--rankings requires --embed ollama without generation")
     if args.agent is not None and (
@@ -89,23 +89,33 @@ def main(argv: list[str] | None = None) -> int:
             mode_name = f"{provider_name} · {config.model}"
         notes = [] if args.pdf else load_bundle()
 
-        store = None
+        rank = None
         if args.embed:
-            from common.vectors import VectorStore
+            if args.pdf:
+                from functools import partial
 
-            store = VectorStore(notes)
+                from common.pdf_vectors import rank_pdf
+
+                rank = partial(rank_pdf, args.data_dir)
+            else:
+                from common.vectors import VectorStore
+
+                rank = VectorStore(notes).rank
             mode_name += " · Ollama embeddings"
 
         def ask(question: str) -> None:
-            if store is None:
+            if rank is None:
                 sources = search(question, notes, args.data_dir, pdf_only=args.pdf)
             else:
-                ranked = store.rank(question)
+                ranked = rank(question)
                 sources = [source for _, source in ranked]
                 if args.rankings:
-                    baseline = search(question, notes, args.data_dir, notes_only=True)
-                    display(f"{question}\nWord matches (whole notes)")
-                    display(local_answer(baseline))
+                    baseline = search(
+                        question, notes, args.data_dir, notes_only=not args.pdf, pdf_only=args.pdf
+                    )
+                    label = "PDF pages" if args.pdf else "whole notes"
+                    display(f"{question}\nWord matches ({label})")
+                    display(local_answer(baseline) if baseline else "No matching evidence.")
                     display("Vector matches (chunks)")
                     for score, source in ranked:
                         display(f"{score:.3f}  {local_answer([source])}")

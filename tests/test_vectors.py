@@ -83,7 +83,7 @@ def test_no_keyword_fallback_or_implicit_generation(monkeypatch, capsys):
     assert main.main(["--embed", "ollama", "Artemis I"]) == 1
     output = capsys.readouterr()
     assert not output.out and "ollama pull" in output.err and "private" not in output.err
-    for flag in ["--ai", "--pdf", "--agent", "--mcp"]:
+    for flag in ["--ai", "--agent", "--mcp"]:
         with pytest.raises(SystemExit):
             main.main(["--embed", "ollama", flag, "Artemis"])
     monkeypatch.setenv("OLLAMA_BASE_URL", "https://example.com")

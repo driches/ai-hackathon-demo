@@ -31,6 +31,19 @@ It prints the first rank containing the target phrase for each method and
 checks both fuel paraphrases, two mission questions, a camera question and
 an absent identifier. No chat model or paid service is involved.
 
+For [PDF retrieval](../docs/learn/lab.md#6-build-a-persistent-pdf-index),
+keep Ollama running. Build the NASA vectors **after** source verification.
+
+```sh
+make verify-sources
+uv run --locked python ingest.py --embed ollama
+uv run --locked python -m pytest -qs tests/verify_pdf_vectors.py
+```
+
+This also creates a temporary two-page manual, rebuilds it twice and
+compares identical queries on each index. The offline suite checks failed
+replacement, stale files, model changes, missing vectors and scans.
+
 ## Choose a check
 
 | Command | Coverage |

@@ -6,7 +6,7 @@ model can explain its job.
 
 Start in the project folder after [setup](../../README.md#first-run).
 Steps 1–2 need no model. Use macOS, Linux or WSL for the MCP server.
-Steps 3–5 use [Ollama](https://ollama.com/) on your computer. Downloads
+Steps 3–8 use [Ollama](https://ollama.com/) on your computer. Downloads
 need internet access and disk space. No API key or hosted chat is needed.
 You can also work through the results below on paper.
 
@@ -179,3 +179,116 @@ The [answer workflow](workflow.md) checks a source number and a copied quote,
 then builds the citation. You still need to check the claim. Does a plan
 prove the device worked in flight? If the model cannot supply a valid
 quote, inspect the retrieved text by running with just `--embed ollama`.
+
+## 6. Build a persistent PDF index
+
+Can we point to **one exact page** instead of the page list for a note?
+Start with a fictional two-page manual, then use NASA's PDFs. You can
+start here after [setup](../../README.md#first-run) with Ollama running.
+These commands use local all-minilm and need no API key.
+
+```sh
+ollama pull all-minilm
+uv run --locked python examples/make_lab_pdf.py
+uv run --locked python ingest.py --data-dir data/practice --embed ollama
+```
+
+Open `data/practice/manual.pdf`. Which page might help a cold walker?
+The [example script](../../examples/make_lab_pdf.py) writes only the two
+passages. Skip that script if the file already exists. The second Python
+command reads the PDF itself. Trace what happens before anyone asks a question.
+
+1. **Extract.** [The index builder](../../common/pdf_index.py) reads each
+   page with pypdf. Start counting at 1 from the cover. Skip empty pages
+   without shifting the page numbers. A document with no selectable text
+   stops the build. Use optical character recognition (OCR) on a copy first.
+2. **Split.** [passages](../../common/pdf_vectors.py) takes up to 220
+   characters at a time and tries to cut between words. Reuse up to 40
+   characters so a phrase near the cut can appear together. Never cross a
+   page boundary. Short chunks help all-minilm handle dense punctuation.
+3. **Embed and store.** Send batches of up to 32 passages to local Ollama.
+   Save each vector as a list of numbers in JSON alongside its text,
+   filename and physical page. SQLite holds both this `chunks` table and
+   the FTS5 word index in `data/practice/.nasa-pages.sqlite3`. A successful
+   build replaces the file in one step. A failed build leaves the old one intact.
+
+**See for yourself.** Run a fresh Python process. This reads the saved
+vectors without running the model. Expect two rows of 384 numbers each.
+
+```sh
+uv run --locked python - <<'PY'
+import json
+from pathlib import Path
+from common.pdf_index import open_index
+
+with open_index(Path("data/practice")) as db:
+    for name, page, text, vector in db.execute("SELECT * FROM chunks"):
+        print(name, page, text, len(json.loads(vector)))
+PY
+```
+
+## 7. Ask a question the index has never seen
+
+```sh
+uv run --locked python main.py --pdf --data-dir data/practice --embed ollama --rankings
+```
+
+Type each question at the prompt. Finish with `quit`. Compare your first
+matching page with our local run.
+
+| Question | FTS5 | Vector search |
+| --- | --- | --- |
+| How can trekkers avoid freezing? | Miss | Page 2, blankets |
+| XR-7 | Page 1, solar panel | Page 1, solar panel |
+| Where do penguins breed? | No result | No result |
+
+The first question shares no important words with the answer. It was held
+out of ingestion. [rank_pdf](../../common/pdf_vectors.py) checks the PDF
+fingerprints and model identity, embeds only the new question and compares
+it with every saved vector using the cosine calculation from step 3.
+`--pdf` excludes notes. Omit `--rankings` for vectors alone, or omit both
+`--rankings` and `--embed ollama` for word search alone. A missing vector
+index gives an error. Try rebuilding and checking that there are still two rows.
+
+## 8. Retrieve a NASA page, then generate
+
+Run these commands in order. The first downloads and checks the original
+PDFs and builds a word index. The second adds vector search by rebuilding
+both indexes. Allow time for several thousand chunks. The practice folder
+is ignored because ingestion only reads PDFs at the top level.
+
+```sh
+make verify-sources
+uv run --locked python ingest.py --embed ollama
+uv run --locked python main.py --pdf --embed ollama --rankings "Which device checks remaining fuel?"
+```
+
+We got 5,104 chunks from 353 text-bearing pages out of 354. Word search
+returned nothing. The first vector hit pointed to CLPS page 12. The third
+contained “RFMG is a fuel gauge”. Check the text yourself on
+[physical page 12](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12).
+Several chunks can come from one page. Try “RFMG” and “IM-999 landing site”.
+Both methods found page 12 for the abbreviation and rejected the absent
+mission. Now try the penguin question again. On the larger collection the
+vectors found passages about the lunar South Pole. **Similarity alone
+doesn't establish an answer.**
+
+Ask a more specific question. Inspect the evidence first, then repeat the
+same question with a local chat model from `ollama list` in place of
+`YOUR_CHAT_MODEL`.
+
+```sh
+uv run --locked python main.py --pdf --embed ollama "Which instrument measures how much fuel is left in a spacecraft tank?"
+uv run --locked python main.py --pdf --embed ollama --provider ollama --model YOUR_CHAT_MODEL "Which instrument measures how much fuel is left in a spacecraft tank?"
+```
+
+The second command sends the question and selected PDF chunks to the writer.
+The app checks the quote and builds the citation from the stored filename
+and page. Look for **Radio Frequency Mass Gauge** and **clps_press_kit.pdf ·
+PDF page 12**. Read the page before accepting the answer.
+
+Keep the PDF originals and index together. Rebuild with `--embed ollama`
+after changing the files or embedding model. Plain `make ingest` and
+`make verify-sources` replace the index with a word-only version.
+Treat the index as a readable copy of the documents. Use trusted PDFs
+and a local Ollama server. [Repeat the checks](../../tests/README.md#vector-lab).

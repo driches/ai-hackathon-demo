@@ -11,6 +11,8 @@ whether a model would help you summarise it.
 **Python lab** · [Find the fuel gauge](docs/learn/lab.md). Run a small
 agent, call real MCP tools and compare word search with local vector RAG.
 Start without a model, then use Ollama for the embedding and writing steps.
+[Build a PDF vector index](docs/learn/lab.md#6-build-a-persistent-pdf-index)
+and trace the answer back to a single NASA page.
 
 - **New to coding or AI?** Start with the [illustrated field guide](docs/learn/README.md)
   or [search the web edition](https://learn.douglasriches.com/).

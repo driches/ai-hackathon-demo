@@ -56,18 +56,21 @@ def embed(url: str, texts: list[str]) -> list[Vector]:
         ) from None
 
 
+def embedding_url():
+    config = AppConfig.load(provider="ollama", model=MODEL)
+    config.validate_ai()
+    return config.ollama_base_url
+
+
 class VectorStore:
     def __init__(self, notes: list[Note]):
-        config = AppConfig.load(provider="ollama", model=MODEL)
-        config.validate_ai()
-        self.url = config.ollama_base_url
+        self.url = embedding_url()
         self.notes = notes
         self.rows: list[tuple[Evidence, Vector]] = []
 
     def rank(self, question: str) -> list[tuple[float, Evidence]]:
         if not question.strip() or len(question) > 2000:
             raise ValueError("Ask a question of 1 to 2,000 characters.")
-        identifiers = {word for word in terms(question) if IDENTIFIER.fullmatch(word)}
         query = embed(self.url, [question])[0]
         if not self.rows:
             passages = chunks(self.notes)
@@ -76,14 +79,19 @@ class VectorStore:
                 raise RuntimeError("Inconsistent embedding dimensions.")
             self.rows = list(zip(passages, vectors, strict=True))
 
-        hits = []
-        for passage, vector in self.rows:
-            if len(query) != len(vector):
-                raise RuntimeError("Embedding dimensions changed. Restart the session.")
-            if not identifiers.issubset(terms(passage.title + " " + passage.text)):
-                continue
-            # Both vectors have length one, so their dot product is cosine similarity.
-            score = math.sumprod(query, vector)
-            if score >= MIN_SCORE:
-                hits.append((score, passage))
-        return sorted(hits, key=lambda hit: hit[0], reverse=True)[:4]
+        return rank_rows(question, query, self.rows)
+
+
+def rank_rows(question, query, rows):
+    identifiers = {word for word in terms(question) if IDENTIFIER.fullmatch(word)}
+    hits = []
+    for passage, vector in rows:
+        if len(query) != len(vector):
+            raise RuntimeError("Embedding dimensions changed. Restart the session.")
+        if identifiers and not identifiers.issubset(terms(passage.title + " " + passage.text)):
+            continue
+        # Both vectors have length one, so their dot product is cosine similarity.
+        score = math.sumprod(query, vector)
+        if score >= MIN_SCORE:
+            hits.append((score, passage))
+    return sorted(hits, key=lambda hit: hit[0], reverse=True)[:4]
