@@ -30,6 +30,14 @@ Files such as a contributor README belong outside `knowledge/`. Every Markdown
 file there other than the index and log is treated as a concept. Keep the
 [GitHub topic list](docs/README.md#browse-the-ten-reviewed-notes) in sync.
 
+## Changing retrieval
+
+Before adding embeddings or a vector store, show a representative question
+where the current search across reviewed notes and SQLite FTS5 misses
+supporting evidence. Measure the improvement on the same questions and
+documents, for example by comparing how often the top four results include
+the passage that answers the question.
+
 ## Verify changes
 
 1. For a new NASA edition, inspect the original, confirm its SHA-256 digest
