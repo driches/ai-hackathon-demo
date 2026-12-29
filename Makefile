@@ -1,7 +1,7 @@
 RUN = uv run --locked
 PYTHON = $(RUN) python
 
-.PHONY: help setup run run-no-mcp run-ai run-ollama fetch-data ingest test lint check debug \
+.PHONY: help setup run run-no-mcp run-ai run-ollama compare fetch-data ingest test lint check debug \
         verify-sources test-retrieval test-live test-ollama verify-all mcp-start mcp-http mcp-test \
         docker-build docker-interactive docker-test clean
 
@@ -10,6 +10,7 @@ help:
 	@echo 'make run                  Explore reviewed notes locally'
 	@echo 'make run-ai               Use AI_PROVIDER (OpenAI is billable)'
 	@echo 'make run-ollama           Use a local Ollama model'
+	@echo 'make compare              Compare Ollama and OpenAI (four billable OpenAI requests)'
 	@echo 'make fetch-data ingest    Download NASA PDFs and build the local page index'
 	@echo 'make check                Check formatting, dependencies and offline tests'
 	@echo 'make verify-sources       Fetch, index and verify real PDF evidence'
@@ -33,6 +34,9 @@ run-ollama:
 
 run-ai:
 	$(PYTHON) main.py --ai
+
+compare:
+	$(PYTHON) compare.py
 
 fetch-data:
 	$(PYTHON) fetch_nasa_data.py

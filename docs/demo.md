@@ -3,11 +3,42 @@
 **Audience question** — How can we tell which parts of an AI briefing the
 documents support?
 
-Use one terminal in the [project root](../README.md) and a PDF viewer. The
-walkthrough uses public material. The local search and Ollama steps need no
-OpenAI account.
+## Run the comparison
 
-## Rehearse before presenting
+After [setup](../README.md#first-run), [configure both providers](README.md#compare-ollama-and-openai).
+Keep Ollama running and close any editor displaying credentials. From the
+project root, run this once. **It makes up to four billable OpenAI requests.**
+
+```sh
+make compare
+```
+
+Watch the terminal or open `reports/comparison.html` after the run. Reopen
+the saved report to present without a network connection or further charges.
+The next completed run replaces it. The command downloads the Artemis I
+press kit if needed.
+
+| Minute | What to compare |
+| --- | --- |
+| 1 · Artemis I | Did both models distinguish the three primary objectives from additional tests? Check pages 3, 10 and 11. |
+| 2 · CubeSats | Check the shared PDF excerpts for the planned 10 CubeSats and about 25 pounds each. This step uses no model. |
+| 3 · CLPS | Look for lunar delivery services and check the citations against pages 4, 7 and 9. |
+| 4 · Temperature | Both should decline to give an actual measured peak. The app supplies the standard insufficient-evidence wording. |
+| 5 · Technical risk | Which answer explains when to act on risk? Check the handbook on pages 149, 152 and 153. |
+
+The runner starts both CLI processes together for each question and waits
+for the pair before the next round. Timings include CLI startup, generation
+and citation checks. Loading a local model can slow the first answer. The
+mean time for each provider describes this run only. Use the page links to
+judge accuracy separately from speed.
+
+## Present manually
+
+For a local demo without an OpenAI account, follow the steps below with
+Ollama. Use one terminal in the project root and a PDF viewer. The manual
+steps also let you pause between questions and take suggestions.
+
+### Rehearse before presenting
 
 ```sh
 make setup
@@ -15,18 +46,15 @@ make check
 make verify-sources
 ```
 
-Expect 87 offline tests, 353 indexed pages and two source tests to pass on
-the December revision. Open `data/artemis_i_press_kit.pdf` to physical page 20.
+Expect the offline suite to pass, 353 pages to be indexed and two source
+tests to pass. Open `data/artemis_i_press_kit.pdf` to physical page 20.
 Keep it open in case the venue has no internet.
 
-For the generated briefing, [configure Ollama](README.md#ollama) and run
-`make test-ollama` to load the model and check the Artemis objectives, CLPS,
-technical risk and the unsupported temperature question.
-If you choose [OpenAI](README.md#openai), `make test-live` runs the same four
-questions and incurs API charges. The [test guide](../tests/README.md) covers
-the combined rehearsal. Close any editor displaying your credentials.
+For the generated briefing, [configure Ollama](README.md#ollama) or
+[OpenAI](README.md#openai). The [test guide](../tests/README.md) covers
+optional live checks. Each OpenAI test run incurs additional charges.
 
-## Minute 1 — Start with a question
+### Minute 1 — Start with a question
 
 ```sh
 .venv/bin/python main.py "What were the planned objectives of Artemis I?"
@@ -37,7 +65,7 @@ operations from countdown through recovery, and retrieving Orion after
 splashdown. Point to **PDF pages 3, 10 and 11**. Explain that the text is a
 [reviewed summary](../knowledge/artemis-i.md) that anyone can inspect.
 
-## Minute 2 — Check a number against the original
+### Minute 2 — Check a number against the original
 
 ```sh
 .venv/bin/python main.py --pdf "How much do CubeSats weigh?"
@@ -51,7 +79,7 @@ all CubeSats. The document describes the ones selected for this mission.
 For a follow-up, run `.venv/bin/python main.py "How many CubeSats?"` and
 check the planned deployment of **10** against Artemis I page 11.
 
-## Minute 3 — Generate a briefing
+### Minute 3 — Generate a briefing
 
 Use the same shell for the last three steps. The temporary directory keeps
 the evidence limited to the public notes. Leave `PROVIDER=ollama` for a local
@@ -69,7 +97,7 @@ Look for **lunar delivery services** and a numbered reference to
 checks each point's source ID and supporting phrase before the CLI prints it.
 Ask a volunteer to check that the wording actually follows from the source.
 
-## Minute 4 — Ask for a fact the sources lack
+### Minute 4 — Ask for a fact the sources lack
 
 ```sh
 .venv/bin/python main.py --provider "$PROVIDER" --data-dir "$NOTES_ONLY" "What was the exact, measured peak temperature on the actual Artemis I flight?"
@@ -81,7 +109,7 @@ A measured result would need a post-flight report. If the model offers a
 number, flag it as unsupported and show the original note. A phrase match
 alone cannot prove a claim.
 
-## Minute 5 — Let the audience try
+### Minute 5 — Let the audience try
 
 ```sh
 rmdir "$NOTES_ONLY"

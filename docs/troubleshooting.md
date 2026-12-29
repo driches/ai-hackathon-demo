@@ -105,6 +105,20 @@ search works. Diagnose the failing component below.
 | Insufficient evidence | Inspect the same question without `--ai` or `--provider`. The source may lack the requested fact. |
 | Invalid, incomplete or unverifiable answer | Check the source text directly. The model may have returned an invalid structure, a bad reference or a phrase missing from the evidence. Try a shorter question or a model that supports structured output. |
 
+### Side-by-side demo
+
+- **No comparison starts** — Both providers must be configured. Run
+  `ollama list`, check the exact local model name and verify the OpenAI key
+  is available. The runner also checks the Artemis I PDF and needs a
+  writable `reports/` directory. A failed preflight leaves the previous
+  report in place. Check its timestamp.
+- **A result says “Review”** — Inspect the question and citation in
+  `reports/comparison.html`. For a failed CLI call, run that question
+  separately with the affected provider using the [notes-only example](README.md#openai)
+  to see the CLI diagnostic. Retrying OpenAI can incur charges.
+- **The first answer is slower** — Loading a local model may take time.
+  The report includes that delay in the observed CLI time.
+
 ### Docker and MCP
 
 - **Docker cannot see the PDFs** — Check that the PDFs and hidden

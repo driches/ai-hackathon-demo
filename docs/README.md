@@ -81,7 +81,8 @@ then `.env`, then the defaults. Restart a running session after edits.
    model below. Downloads can be several gigabytes. The demo never pulls weights.
 3. In `.env`, set `AI_PROVIDER=ollama` and `OLLAMA_MODEL` to the exact name
    from the list. The example below uses the model tested on Apple silicon.
-   Other machines may need a different tag. Leave the OpenAI key blank.
+   Other machines may need a different tag. For Ollama alone, leave the
+   OpenAI key blank.
 
 ```dotenv
 AI_PROVIDER=ollama
@@ -141,6 +142,37 @@ source and include a matching phrase of at least three words. The application
 adds the page labels and links. The phrase can come from a reviewed summary,
 so compare important claims with the PDF itself. See the
 [developer guide](../common/README.md) for the exact checks.
+
+## Compare Ollama and OpenAI
+
+Start [Ollama](#ollama), set `OLLAMA_MODEL` to a tag from `ollama list` and
+set [your OpenAI key](#openai) in the shell or private `.env`. The comparison
+uses both providers regardless of `AI_PROVIDER`. It honours `OLLAMA_BASE_URL`,
+`OPENAI_MODEL` and `OPENAI_REASONING_EFFORT`. **Allow for up to four billable
+OpenAI requests per run.**
+
+```sh
+make compare
+```
+
+Without Make, use `uv run --locked python compare.py`. The runner checks the
+configuration and local model before starting the paired questions. It downloads
+the Artemis I press kit if missing and verifies its checksum for the CubeSat
+step. No indexing or other PDF downloads are required.
+
+Each round launches both providers together with the same question and
+reviewed notes. Each CLI process uses an empty PDF directory, keeping custom
+PDFs out of the model requests. Only the shared CubeSat step reads the
+original PDF locally. It makes no model requests.
+
+Read the answers and citations in the terminal or open `reports/comparison.html`
+in a browser. Narrow terminals stack the two answers. The report is self-contained
+and requires no server. Copy it before another run if you want to keep it.
+If a provider fails or a response misses the expected citation, key terms
+or abstention, the command flags the result for review and exits nonzero.
+The averages exclude failed calls with no response.
+See the [presenter's guide](demo.md#run-the-comparison) for timing and
+interpretation.
 
 ## Search the NASA PDFs
 

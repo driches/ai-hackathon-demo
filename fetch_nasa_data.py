@@ -68,17 +68,22 @@ def _download(client: httpx2.Client, url: str, destination: Path) -> int:
         return pages
 
 
+def ensure_source(path: Path) -> int:
+    """Verify one catalog entry, downloading it only if absent."""
+    url = URLS[path.name]
+    if path.exists() or path.is_symlink():
+        return verify_source(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with httpx2.Client(timeout=httpx2.Timeout(60, connect=10)) as client:
+        return _download(client, url, path)
+
+
 def download_nasa_documents(data_dir: Path = Path("data")) -> None:
     """Download missing documents, checking existing files without changing them."""
-    data_dir.mkdir(parents=True, exist_ok=True)
-    with httpx2.Client(timeout=httpx2.Timeout(60, connect=10)) as client:
-        for name, url in URLS.items():
-            path = data_dir / name
-            if path.exists() or path.is_symlink():
-                pages = verify_source(path)
-            else:
-                pages = _download(client, url, path)
-            print(f"Verified {path} ({pages} pages)")
+    for name in URLS:
+        path = data_dir / name
+        pages = ensure_source(path)
+        print(f"Verified {path} ({pages} pages)")
 
 
 def main(argv: list[str] | None = None) -> int:

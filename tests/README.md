@@ -10,8 +10,8 @@ make setup
 UV_OFFLINE=1 make check
 ```
 
-Expect a clean dependency and formatting report, then `87 passed` on the
-December 2026 revision. A failed check returns a nonzero exit code.
+Expect a clean dependency and formatting report followed by passing tests.
+A failed check returns a nonzero exit code.
 
 ## Choose a check
 
@@ -26,6 +26,7 @@ December 2026 revision. A failed check returns a nonzero exit code.
 | `make docker-test` | Build and run with Docker Compose v2. Check a citation, non-root execution, absence of an OpenAI key and env files, and the no-evidence path without contacting Ollama. |
 | `make test-ollama` | Run four live CLI questions against the chosen local Ollama model. |
 | `make test-live` | Run four **billable OpenAI** questions, even if `AI_PROVIDER=ollama`. |
+| `make compare` | Present the [side-by-side demo](../docs/demo.md#run-the-comparison) with both live providers and a local PDF check. Up to four **billable OpenAI** requests. |
 | `make verify-all` | Run `check`, `verify-sources`, `docker-test`, `test-ollama` and `test-live`. Includes both live providers and OpenAI charges. |
 
 For real PDF checks, keep custom documents outside `data/`. Ingestion processes
@@ -40,6 +41,7 @@ The [review record](../REVIEW.md) explains the evidence and limits.
 ```sh
 uv run --locked python -m pytest -q tests/test_cli.py tests/test_bundle.py
 uv run --locked python -m pytest -q tests/test_fetch.py
+uv run --locked python -m pytest -q tests/test_compare.py tests/test_demo_pdf.py tests/test_demo_report.py
 uv run --locked python -m pytest -vv -x tests/test_answers.py::test_local_failure_never_uses_openai
 ```
 
@@ -56,6 +58,27 @@ to prepare the index or select a provider.
   subprocesses and binding an ephemeral port on `127.0.0.1`.
 - **Docker failure** — Check `docker version` and `docker compose version`.
   Run `make docker-build` alone to isolate image and dependency downloads.
+
+## Check the side-by-side demo
+
+`make check` includes [comparison tests](test_compare.py),
+[CubeSat PDF tests](test_demo_pdf.py) and [report tests](test_demo_report.py)
+that run offline. The live `make compare` command is separate from CI
+and `make verify-all`. Running
+both live commands can incur eight OpenAI requests in total.
+
+For a live rehearsal, [configure both providers](../docs/README.md#compare-ollama-and-openai)
+and run `make compare` once. Check the terminal and `reports/comparison.html`
+for both model names, per-question times, mean times and page references.
+Expect an insufficient-evidence response only for the measured temperature.
+Check the two shared CubeSat excerpts against the Artemis I press kit.
+
+If a provider fails or an answer misses the live test expectations, the command
+shows the available results, flags the affected question and exits with a
+nonzero status. A keyword mismatch may be a paraphrase. Inspect the citation
+before judging the answer. Each CLI call has a 180-second limit with no retry.
+Check the [provider settings](../docs/troubleshooting.md#generated-answers)
+before running the comparison again.
 
 ## Verify live answers
 
@@ -83,7 +106,7 @@ requests targeting `main` and pushes to `main`. Each Ubuntu job installs the
 locked environment and runs `make check` with uv offline on one Python version
 from 3.12 through 3.15. The 3.15 job also runs `make docker-test`.
 
-Once the workflow is on the default branch, select **Actions → NASA demo
-checks → Run workflow** to include `make verify-sources` in the 3.15 job.
+Select **Actions → NASA demo checks → Run workflow** to include
+`make verify-sources` in the 3.15 job.
 No workflow runs the live model tests or downloads model weights. Run
 `make verify-all` locally before a demo that needs both providers.

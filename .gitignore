@@ -3,6 +3,7 @@
 !.env.example
 .venv*/
 data/
+reports/
 chroma_db/
 __pycache__/
 *.py[cod]
