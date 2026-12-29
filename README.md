@@ -95,7 +95,8 @@ billable OpenAI requests**, even with `AI_PROVIDER=ollama`.
 make compare
 ```
 
-Compare the actual answers, citations and elapsed times in the terminal.
+The demo warms up Ollama automatically before timing the first question.
+Compare answers, citations and response times in the terminal.
 Open `reports/comparison.html` in a browser to present the same run without
 calling either model again. The [walkthrough](docs/demo.md) includes a
 shared CubeSat PDF check and a question the sources cannot answer.

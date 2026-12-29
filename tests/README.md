@@ -64,12 +64,13 @@ to prepare the index or select a provider.
 `make check` includes [comparison tests](test_compare.py),
 [CubeSat PDF tests](test_demo_pdf.py) and [report tests](test_demo_report.py)
 that run offline. The live `make compare` command is separate from CI
-and `make verify-all`. Running
-both live commands can incur eight OpenAI requests in total.
+and `make verify-all`. Running both live commands can incur eight OpenAI
+requests in total.
 
 For a live rehearsal, [configure both providers](../docs/README.md#compare-ollama-and-openai)
 and run `make compare` once. Check the terminal and `reports/comparison.html`
-for both model names, per-question times, mean times and page references.
+for a separate Ollama warm-up time, both model names and page references.
+On a successful run, each mean should include exactly four timed answers.
 Expect an insufficient-evidence response only for the measured temperature.
 Check the two shared CubeSat excerpts against the Artemis I press kit.
 

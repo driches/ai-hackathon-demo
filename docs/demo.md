@@ -26,11 +26,10 @@ press kit if needed.
 | 4 · Temperature | Both should decline to give an actual measured peak. The app supplies the standard insufficient-evidence wording. |
 | 5 · Technical risk | Which answer explains when to act on risk? Check the handbook on pages 149, 152 and 153. |
 
-The runner starts both CLI processes together for each question and waits
-for the pair before the next round. Timings include CLI startup, generation
-and citation checks. Loading a local model can slow the first answer. The
-mean time for each provider describes this run only. Use the page links to
-judge accuracy separately from speed.
+Ollama loads the model during a separate warm-up before the first question.
+For each timed question, both CLI processes start together. The elapsed times
+include CLI startup, retrieval, generation and citation checks. Compare the
+means for this run and use the page links to judge accuracy separately.
 
 ## Present manually
 
