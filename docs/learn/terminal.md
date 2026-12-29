@@ -8,6 +8,8 @@ won't need an AI account, a model or the original PDFs.
 
 ## Where do I type?
 
+[On Windows, use the separate setup page](windows.md).
+
 Open the **Terminal** app on macOS or Linux. Inside that window, a program
 called the **shell** waits for instructions. The little bit of text next to
 the cursor is a **prompt**. It tells you who's listening.

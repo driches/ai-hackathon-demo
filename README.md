@@ -21,6 +21,8 @@ The core lessons need no model or API key. For an offline copy, run
 
 ## Get the code
 
+[Using Windows? Follow the Windows setup page.](docs/learn/windows.md)
+
 Use a terminal with Git on macOS or Linux. If you already have this revision, start at
 [First run](#first-run). Otherwise, clone the project and run the remaining
 commands from the repository root.
