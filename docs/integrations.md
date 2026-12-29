@@ -33,6 +33,11 @@ uses UID 10001 by default, a read-only root filesystem, no Linux capabilities
 and no published ports. The image excludes `.env`, host PDFs and indexes.
 Keep credentials out of builds.
 
+Cloning with `umask 077` is supported. Inside the image, the build makes
+the Python files and notes read-only (`0444`) and their directories
+traversable (`0555`). This works for UID 10001 and for the user you specify
+with `--user`. Host files and bind mounts retain their own permissions.
+
 ### Add PDFs
 
 If `make verify-sources` already ran on the host, skip to the read-only search

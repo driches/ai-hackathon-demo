@@ -111,6 +111,17 @@ This runs the offline tests, including both provider adapters with simulated
 responses and real loopback MCP sessions. [GitHub Actions](.github/workflows/ci.yml)
 runs these checks on pull requests to `main` and pushes to `main`.
 
+With Docker running and [Compose v2 installed](docs/integrations.md#docker-compose),
+you can check the container separately without API keys or a local model.
+
+```sh
+make docker-test
+```
+
+This also tests a checkout with owner-only files (`umask 077`). The build
+sets permissions inside the image so the non-root user can read the scripts
+and notes. Keep your checkout and `.env` private.
+
 For a complete rehearsal, `make verify-all` also checks the NASA sources,
 Docker and both live providers. **It makes four billable OpenAI requests**
 and needs an installed Ollama model. See the [test guide](tests/README.md)
