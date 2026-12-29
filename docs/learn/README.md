@@ -33,6 +33,9 @@ writing step is called **retrieval-augmented generation**, or **RAG**.
 
 ## Choose a starting point
 
+- **I want to try agents and RAG.** [Find the fuel gauge](lab.md) with
+  Python, MCP and local embeddings.
+
 - **I've never run code.** [Open a terminal and ask your first question](terminal.md).
   Learn which commands to type and what a successful run looks like.
 - **I want to understand AI first.** [See what a language model receives](models.md).

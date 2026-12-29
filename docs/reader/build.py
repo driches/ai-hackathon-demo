@@ -69,6 +69,7 @@ CONTENTS = {
         ("mcp", "MCP tools", "docs/learn/mcp.md"),
     ],
     "Hands-on tutorials": [
+        ("lab", "Agents, MCP & vector RAG", "docs/learn/lab.md"),
         ("use", "Use the NASA app", "docs/tutorial.md"),
         ("build", "Build a library app", "docs/tutorial-build.md"),
     ],
