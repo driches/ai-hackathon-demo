@@ -122,6 +122,9 @@ search works. Diagnose the failing component below.
 
 ### Docker and MCP
 
+- **Permission denied on `/app/main.py`** — Rebuild an older image with
+  `docker compose build demo`, then run `make docker-test`. The current
+  image supports owner-only checkouts. Leave your host permissions intact.
 - **Docker cannot see the PDFs** — Check that the PDFs and hidden
   `.nasa-pages.sqlite3` file are together in the [bind mount](integrations.md#add-pdfs).
   Run `ls -la data` on the host. Keep the mount writable for ingestion and

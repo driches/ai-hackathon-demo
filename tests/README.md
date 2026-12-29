@@ -23,7 +23,7 @@ A failed check returns a nonzero exit code.
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
 | `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits and errors. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
-| `make docker-test` | Build and run with Docker Compose v2. Check a citation, non-root execution, absence of an OpenAI key and env files, and the no-evidence path without contacting Ollama. |
+| `make docker-test` | Check a citation, non-root execution, absence of an OpenAI key and env files, and the no-evidence path with Compose v2. Also test an owner-only checkout. No model calls. |
 | `make test-ollama` | Run four live CLI questions against the chosen local Ollama model. |
 | `make test-live` | Run four **billable OpenAI** questions, even if `AI_PROVIDER=ollama`. |
 | `make compare` | Present the [side-by-side demo](../docs/demo.md#run-the-comparison) with both live providers and a local PDF check. Up to four **billable OpenAI** requests. |
@@ -35,6 +35,13 @@ of 354. The second page of the CLPS kit is blank. The tests compare 26 physical
 page references with the PDFs and index, then check six searches, including
 the page with the planned CubeSat count even when a note matches every term.
 The [review record](../REVIEW.md) explains the evidence and limits.
+
+The [Docker permissions regression](docker_permissions.sh) runs as part of
+`make docker-test`. It builds a temporary image from copies of the scripts
+and notes with mode `0600`. Expect an Artemis I citation from the default
+user and a successful read check as UID 12345. Both containers run with a
+read-only filesystem and networking disabled. The test leaves checkout
+permissions unchanged.
 
 ## Run one test or investigate a failure
 

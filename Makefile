@@ -92,6 +92,7 @@ docker-test: docker-build
 		'from pathlib import Path; import os; assert os.getuid() != 0 and not os.getenv("OPENAI_API_KEY") and not list(Path("/app").glob(".env*"))'
 	@answer=$$(docker compose run --rm -T demo --provider ollama "quasizygomatic") && \
 		printf '%s\n' "$$answer" | grep -F 'enough evidence'
+	sh tests/docker_permissions.sh
 
 clean:
 	rm -rf .pytest_cache .ruff_cache __pycache__ common/__pycache__ tests/__pycache__

@@ -6,6 +6,8 @@
 
 Run all commands from the project root. Use the same shell for commands that
 share variables. The examples assume macOS or Linux and a completed `make setup`.
+For a [Docker-only install](integrations.md#docker-compose), you can keep
+owner-only checkout permissions and skip the host Python setup.
 
 ## Ask a question
 

@@ -11,5 +11,7 @@ COPY --from=dependencies /app/.venv /app/.venv
 COPY common/*.py ./common/
 COPY knowledge/*.md ./knowledge/
 COPY main.py fetch_nasa_data.py ingest.py mcp_filesystem.py ./
+# Files copied from a private checkout can be root-only. Allow reads by any runtime UID.
+RUN chmod 0555 common knowledge && chmod 0444 *.py common/*.py knowledge/*.md
 USER 10001:10001
 ENTRYPOINT ["python", "main.py"]

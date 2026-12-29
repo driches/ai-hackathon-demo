@@ -49,6 +49,10 @@ Expect the offline suite to pass, 353 pages to be indexed and two source
 tests to pass. Open `data/artemis_i_press_kit.pdf` to physical page 20.
 Keep it open in case the venue has no internet.
 
+If you plan to present the [containerized CLI](integrations.md#docker-compose),
+run `make docker-test` beforehand. It checks the non-root user can read the
+demo files even when the checkout is private.
+
 For the generated briefing, [configure Ollama](README.md#ollama) or
 [OpenAI](README.md#openai). The [test guide](../tests/README.md) covers
 optional live checks. Each OpenAI test run incurs additional charges.
