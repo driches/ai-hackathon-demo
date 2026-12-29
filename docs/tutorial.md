@@ -19,6 +19,8 @@ without installing a model or setting an API key.
 
 ## 1. Set up the project
 
+**[Windows setup](learn/windows.md)** takes you straight to step 2.
+
 > **First time typing a command?** [Start with the terminal](learn/terminal.md).
 > It shows you where to type, what you should see and how to get back.
 

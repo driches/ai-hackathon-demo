@@ -122,8 +122,8 @@ def main():
         if path.name != "index.html" or name.count("/") > 1 or page.canonicals != [ORIGIN + route]:
             raise SystemExit(f"Invalid page path or canonical URL in {name}")
     chapters = set(pages) - {"/404.html"}
-    if len(chapters) != 20 or "/" not in chapters:
-        raise SystemExit("Expected 20 chapters including the home page")
+    if len(chapters) != 21 or not {"/", "/windows/"} <= chapters:
+        raise SystemExit("Expected 21 chapters including the home and Windows setup pages")
     for route, page in pages.items():
         for link in page.links:
             check_target(route, link, pages)

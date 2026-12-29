@@ -17,6 +17,7 @@ Filter the contents by chapter title, select a diagram to enlarge it or
 use **Copy** above a code example. The guide renders its Mermaid diagrams
 locally. You can read the lessons offline after the first build.
 
+[Windows setup](learn/windows.md) is on a separate page.
 Run all commands from the project root. Use the same shell for commands that
 share variables. The examples assume macOS or Linux and a completed `make setup`.
 For a [Docker-only install](integrations.md#docker-compose), you can keep

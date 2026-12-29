@@ -2,6 +2,7 @@
 
 For a gentle introduction, [score three searches and run one test](../docs/learn/testing.md).
 
+On Windows, start with [the Windows setup page](../docs/learn/windows.md).
 Run commands from the repository root on macOS or Linux. See the
 [setup guide](../README.md) for Python 3.12–3.15, uv and Make. The first
 install downloads dependencies. The routine checks need no API keys, installed
