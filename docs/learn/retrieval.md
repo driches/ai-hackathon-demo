@@ -73,7 +73,8 @@ then look for nearby lists of numbers, or *vectors*. A **vector index**
 helps do that search efficiently. Nearby passages can express related ideas
 with different words. They can also describe the wrong mission.
 
-This project currently uses word matching and reviewed notes. To evaluate a
+The default search uses word matching. [Try the vector lab](lab.md)
+to compare both methods on the same reviewed notes. To evaluate a
 change, write down the correct passages for several questions first. Check
 whether an alternative finds evidence the current method misses, using the
 same files and the same questions.

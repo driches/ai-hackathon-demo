@@ -12,6 +12,7 @@ import pytest
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters
 
+import main
 from common.mcp_client import TOOL_NAMES, call_tool
 from mcp_filesystem import MAX_CHARS, create_server, snapshot
 
@@ -139,7 +140,7 @@ def test_unknown_tool_and_server_unavailable():
             call_tool(url, "list_directory", {})
 
 
-def test_streamable_http(bundle, monkeypatch):
+def test_streamable_http(bundle, monkeypatch, capsys):
     with socket.socket() as reserved:
         reserved.bind(("127.0.0.1", 0))
         port = reserved.getsockname()[1]
@@ -166,6 +167,12 @@ def test_streamable_http(bundle, monkeypatch):
                 pytest.fail("MCP server did not start")
             monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
             monkeypatch.setenv("NO_PROXY", "")
+            monkeypatch.setenv("MCP_SERVER_URL", url)
+            assert main.main(["--mcp", "search_files", '{"directory":".","pattern":"art"}']) == 0
+            assert "missions/artemis.md" in capsys.readouterr().out
+            for topic, expected in [("art", "Orion"), (".md", "Narrow"), ("zzz", "shorter")]:
+                assert main.main(["--agent", topic]) == 0
+                assert expected in capsys.readouterr().out
             page = call_tool(url + "/", "read_file", {"file_path": "missions/artemis.md"})
             assert page["content"] == "Orion"
             with pytest.raises(RuntimeError, match="bundle path"):

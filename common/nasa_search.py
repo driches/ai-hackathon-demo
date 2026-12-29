@@ -92,7 +92,12 @@ def _matches(wanted: set[str], text: str, *, pdf: bool = False) -> set[str]:
 
 
 def search(
-    question: str, notes: list[Note], directory: Path, *, pdf_only: bool = False
+    question: str,
+    notes: list[Note],
+    directory: Path,
+    *,
+    pdf_only: bool = False,
+    notes_only: bool = False,
 ) -> list[Evidence]:
     """Return at most four pieces of evidence, ordered by relevance."""
     if not question.strip() or len(question) > 2000:
@@ -112,7 +117,7 @@ def search(
             ranked.append((score, matched, note.source))
     ranked.sort(key=lambda row: row[0], reverse=True)
     matches = [source for score, _, source in ranked if score >= ranked[0][0] * 0.65][:3]
-    if query:
+    if query and not notes_only:
         # A heading such as "IM-1" must not satisfy a question about "IM-2".
         pages = []
         for file, number, text in search_pages(directory, query, 8):

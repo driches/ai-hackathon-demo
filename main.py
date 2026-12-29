@@ -37,6 +37,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--mcp", metavar="TOOL", help="run one local MCP tool with optional JSON arguments"
     )
+    parser.add_argument("--agent", metavar="TOPIC", help="find one note via local MCP")
+    parser.add_argument(
+        "--embed", choices=["ollama"], help="rank note chunks with local all-minilm"
+    )
+    parser.add_argument(
+        "--rankings", action="store_true", help="compare lexical and vector note results"
+    )
     parser.add_argument("--pdf", action="store_true", help="search indexed PDF pages directly")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     args = parser.parse_args(argv)
@@ -45,7 +52,22 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--model requires --ai or --provider")
     if args.mcp is not None and (args.pdf or use_ai):
         parser.error("--mcp cannot be combined with --pdf, --ai or --provider")
+    if args.embed and args.ai and not args.provider:
+        parser.error("choose --provider explicitly for vector RAG")
+    if args.embed and (args.pdf or args.mcp is not None):
+        parser.error("--embed searches reviewed notes only")
+    if args.rankings and (not args.embed or use_ai):
+        parser.error("--rankings requires --embed ollama without generation")
+    if args.agent is not None and (
+        args.question is not None or args.mcp is not None or args.pdf or use_ai or args.embed
+    ):
+        parser.error("use --agent TOPIC on its own")
     try:
+        if args.agent is not None:
+            from common.agent import find_note
+
+            display(find_note(AppConfig.load().mcp_url, args.agent))
+            return 0
         if args.mcp is not None:
             from common.mcp_client import call_tool
 
@@ -67,8 +89,29 @@ def main(argv: list[str] | None = None) -> int:
             mode_name = f"{provider_name} · {config.model}"
         notes = [] if args.pdf else load_bundle()
 
+        store = None
+        if args.embed:
+            from common.vectors import VectorStore
+
+            store = VectorStore(notes)
+            mode_name += " · Ollama embeddings"
+
         def ask(question: str) -> None:
-            sources = search(question, notes, args.data_dir, pdf_only=args.pdf)
+            if store is None:
+                sources = search(question, notes, args.data_dir, pdf_only=args.pdf)
+            else:
+                ranked = store.rank(question)
+                sources = [source for _, source in ranked]
+                if args.rankings:
+                    baseline = search(question, notes, args.data_dir, notes_only=True)
+                    display(f"{question}\nWord matches (whole notes)")
+                    display(local_answer(baseline))
+                    display("Vector matches (chunks)")
+                    for score, source in ranked:
+                        display(f"{score:.3f}  {local_answer([source])}")
+                    if not ranked:
+                        display("No matching evidence.")
+                    return
             if generate is not None:
                 display(generate(question, sources))
             else:

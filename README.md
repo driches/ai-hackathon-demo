@@ -8,6 +8,10 @@ whether a model would help you summarise it.
 
 ## Start here
 
+**Python lab** · [Find the fuel gauge](docs/learn/lab.md). Run a small
+agent, call real MCP tools and compare word search with local vector RAG.
+Start without a model, then use Ollama for the embedding and writing steps.
+
 - **New to coding or AI?** Start with the [illustrated field guide](docs/learn/README.md)
   or [search the web edition](https://learn.douglasriches.com/).
   Try a question on paper, then learn how to run your first command.

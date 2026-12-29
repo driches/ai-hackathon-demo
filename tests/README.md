@@ -16,6 +16,21 @@ UV_OFFLINE=1 make check
 Expect a clean dependency and formatting report followed by passing tests.
 A failed check returns a nonzero exit code.
 
+## Vector lab
+
+`make check` uses tiny artificial vectors to test the maths, reuse and
+error paths offline. It also runs the CLI against a real local MCP server.
+For the [fuel gauge lab](../docs/learn/lab.md), start Ollama and run
+`ollama pull all-minilm` once. Then run the real embedding check locally.
+
+```sh
+uv run --locked python -m pytest -qs tests/verify_vectors.py
+```
+
+It prints the first rank containing the target phrase for each method and
+checks both fuel paraphrases, two mission questions, a camera question and
+an absent identifier. No chat model or paid service is involved.
+
 ## Choose a check
 
 | Command | Coverage |
