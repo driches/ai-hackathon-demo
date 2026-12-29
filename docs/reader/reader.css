@@ -1,0 +1,135 @@
+:root {
+  --ink: #10293c;
+  --teal: #12646b;
+  --rust: #ad3c1e;
+  --rule: #d6d6c9;
+  --paper: #fffdf7;
+  --night: #0b293a;
+  --rail: 286px;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  --display: Georgia, "Times New Roman", serif;
+  font: 17px/1.64 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {box-sizing: border-box}
+body, h1, h2, h3, p, pre, blockquote {margin: 0}
+button, input {font: inherit; color: inherit}
+button, summary {cursor: pointer}
+button {border: 0; background: transparent}
+:focus-visible:not(article) {outline: 3px solid #ed743d; outline-offset: 3px}
+[hidden] {display: none !important}
+a {color: var(--teal); text-decoration-thickness: 1px; text-underline-offset: .17em}
+a:hover {color: var(--rust)}
+aside {
+  position: fixed; inset: 0 auto 0 0; z-index: 2; width: var(--rail);
+  background: var(--night); color: #fff9eb; display: flex; flex-direction: column;
+}
+header {padding: 26px 18px; border-bottom: 1px solid #395361}
+.brand {display: flex; align-items: center; gap: 11px; font-weight: 650; letter-spacing: -.025em}
+.brand svg {width: 44px; flex: none}
+.brand small, .folio, footer small, nav h2, .bar {
+  font: bold 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .095em;
+}
+.brand small {display: block; color: #b4cec9; font-size: 10px}
+aside a {color: inherit; text-decoration: none}
+#menu {display: none}
+nav {padding: 20px 16px 44px; overflow: auto; scrollbar-color: #536f7d transparent}
+nav input {
+  border: 1px solid #53707d; color-scheme: dark; background: #143445;
+  padding: 8px 12px; width: 100%; border-radius: 5px; font-size: 15px;
+}
+nav input::placeholder {color: #c1d1d8}
+nav section {margin-top: 23px}
+nav h2 {color: #ffac7d; margin: 0 8px 7px}
+nav a {display: block; padding: 7px 11px; color: #dae6ea; line-height: 1.47; font-size: 15px}
+aside a:hover {color: white}
+nav a:hover {background: #193e51}
+nav a[aria-current] {color: white; background: #20485b; box-shadow: inset 3px 0 #ff8b51}
+main {margin-left: var(--rail); padding: 48px clamp(26px,5vw,94px) 64px}
+article {max-width: 800px; margin: auto; overflow-wrap: anywhere; outline: none}
+.folio {display: flex; align-items: center; gap: 12px; color: var(--rust); padding-bottom: 18px}
+.folio::after {content: ""; flex: 1; background: var(--rule); height: 1px}
+h1, article h2 {font-family: var(--display); font-weight: 500; text-wrap: balance}
+h1 {font-size: clamp(2.6rem,4.4vw,3.8rem); line-height: 1.04; letter-spacing: -.047em; margin-bottom: 24px}
+h1 + p, .cover + p {font-size: 1.12rem; line-height: 1.56}
+article h2 {font-size: 1.92rem; letter-spacing: -.033em; line-height: 1.14; margin: 45px 0 16px}
+h3 {font-size: 1.21rem; line-height: 1.25; margin: 32px 0 12px; letter-spacing: -.02em}
+h1, h2, h3, article {scroll-margin-block-start: 24px}
+p, ul, ol {margin: 0 0 17px}
+li {padding-left: 4px; margin-bottom: 9px}
+ol, ul {padding-left: 1.5em}
+li::marker {font-weight: bold; color: var(--rust)}
+.cover {margin: 22px 0 26px}
+img {display: block; width: 100%}
+.art {aspect-ratio: 5/2; object-fit: cover}
+.figure {display: block; padding: 0; width: 100%; cursor: zoom-in; margin: 24px auto; position: relative}
+.figure::after {content: "⤢"; position: absolute; right: 4px; bottom: 4px; font-size: 19px; color: var(--teal)}
+blockquote, details {margin: 20px 0; padding: 16px 22px; background: #f5f2e9; border-left: 3px solid var(--rust)}
+blockquote > :last-child, details > :last-child {margin-bottom: 0}
+blockquote + blockquote {border-color: var(--teal)}
+details {border-color: var(--teal); background: #e9f2ef}
+summary {font-weight: 650; color: var(--teal)}
+details[open] summary {margin-bottom: 12px}
+.table {overflow: auto; margin: 22px auto}
+table {border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.5; overflow-wrap: normal}
+td, th {text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); padding: 10px 12px}
+th {background: #ebeee9; border-top: 2px solid var(--teal)}
+code {font: .88em/1.55 var(--mono)}
+:not(pre) > code {padding: .1em .23em; background: #eeede5; color: #78351e; border-radius: 3px}
+a > code {color: inherit}
+pre {padding: 14px 19px 18px; overflow: auto; font-size: .94rem}
+.snippet {background: #102e40; color: #f4f5ed; margin: 20px 0; border-radius: 6px; overflow: hidden}
+.bar {display: flex; align-items: center; justify-content: space-between; padding: 1px 12px 1px 18px; border-bottom: 1px solid #375363; color: #b8d8d9}
+.bar button {font: 600 13px/2.6 system-ui; color: #fff5d8; padding: 0 8px}
+.bar button:hover {text-decoration: underline}
+pre :is(.s,.s1,.s2,.sa,.se,.sb,.sd) {color: #f9ce8d}
+pre :is(.k,.kn,.kc,.kd,.o,.ow) {color: #ffa882}
+pre :is(.nf,.nc,.nb,.nv,.mi,.nt) {color: #92ded4}
+pre :is(.c,.c1) {color: #b6c5cc}
+footer {display: flex; justify-content: space-between; gap: 18px; border-top: 1px solid var(--rule); margin-top: 48px; padding-top: 20px}
+footer a {font-weight: 650; text-decoration: none}
+footer a:last-child {text-align: right; margin-left: auto}
+footer small {display: block; color: var(--rust); margin-bottom: 4px}
+dialog {width: min(96vw, 1190px); padding: 0; border: 0; background: #f6f3eb; color: var(--ink)}
+dialog::backdrop {background: #031722da}
+dialog button {display: block; margin-left: auto; padding: 10px 20px; font-weight: bold}
+dialog small {display: none}
+dialog div {overflow: auto}
+dialog img {min-width: 800px}
+@media (prefers-reduced-motion:no-preference) {
+  article {animation: arrive .23s ease-out}
+  @keyframes arrive {from {opacity: .45; transform: translateY(5px)}}
+  nav a, footer a {transition: color .2s, background-color .2s}
+  .brand svg {transition: transform .32s ease-out}
+  .brand:hover svg {transform: rotate(-14deg)}
+}
+@media (max-width: 900px) {
+  aside {inset: 0 0 auto; width: auto; max-height: 90dvh; box-shadow: 0 2px 8px #10293c24}
+  header {display: flex; align-items: center; justify-content: space-between; padding: 10px 16px}
+  .brand {font-size: 15px}
+  .brand small {font-size: 9px}
+  .brand svg {width: 34px}
+  #menu {display: block; color: #fff; border: 1px solid #72909b; border-radius: 4px; font-size: 14px; padding: 7px 10px}
+  aside:not(.open) nav {display: none}
+  main {margin: 0; padding: 94px 5vw 40px}
+  h1, h2, h3, article {scroll-margin-block-start: 92px}
+  h1 {font-size: clamp(2.15rem,7.2vw,3.4rem)}
+  article h2 {font-size: 1.66rem}
+  h1 + p, .cover + p {font-size: 1.02rem}
+  .folio {font-size: 10px}
+  td, th {min-width: 7.7em}
+  .figure {margin: 16px 0}
+  .figure::after {font-size: 14px; right: 1px; bottom: -1px}
+  .bar button {line-height: 3.1}
+  dialog small {float: left; display: block; padding: 12px; color: var(--teal)}
+  dialog img {min-width: 690px}
+}
+@media print {
+  aside, footer, .folio, .bar, .figure::after {display:none}
+  main {margin: 0; padding: 0}
+  .snippet, pre {color: black; background: white; white-space: pre-wrap}
+  pre span {color: black !important}
+  h1,h2,h3 {break-after: avoid}
+  img, tr {break-inside: avoid}
+}

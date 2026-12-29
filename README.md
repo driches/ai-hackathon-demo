@@ -1,20 +1,22 @@
 # NASA document Q&A
 
-Ask a question about Artemis I, commercial lunar deliveries or systems engineering.
-The CLI finds evidence locally and shows the PDF pages behind it. For a short
-briefing, choose **Ollama** on your computer or **OpenAI**. Both use LangChain
-and the same LangGraph citation checks.
+![A CubeSat in orbit above the Moon and the pages of an open book.](docs/art/orbit.jpg)
 
-| What you want | Run after setup | What you need |
-| --- | --- | --- |
-| Find a reviewed answer | `make run` | Just the checkout |
-| Search all three NASA PDFs | `make verify-sources` once, then `uv run --locked python main.py --pdf` | Internet for the initial download |
-| Generate a local briefing | `make run-ollama` | A running Ollama server and an installed local model |
-| Generate an OpenAI briefing | `AI_PROVIDER=openai make run-ai` | An API key and billable API access |
-| Compare both models side by side | `make compare` | Both providers configured, up to four billable OpenAI requests |
+**How many CubeSats did NASA plan to deploy on Artemis I?** Ask a question
+and read the passage that answers it. Check the original page, then decide
+whether a model would help you summarise it.
 
-**Presenting the demo?** Follow the [five-minute walkthrough](docs/demo.md).
-For a container-only install, use [Docker Compose](docs/integrations.md#docker-compose).
+## Start here
+
+- **New to coding or AI?** [Open the illustrated field guide](docs/learn/README.md).
+  Try a question on paper, then learn how to run your first command.
+- **Ready to use the app?** [Part 1](docs/tutorial.md) shows how to find a
+  missing fact and check a citation.
+- **Want to build one?** [Part 2](docs/tutorial-build.md) follows the code
+  and builds a library Q&A program in five steps.
+
+The core lessons need no model or API key. For a browser edition, run
+`make guide` with uv and Make installed, then open `reports/field-guide.html`.
 
 ## Get the code
 
@@ -62,6 +64,19 @@ runs once. Piped input runs one question per line.
 ```sh
 printf 'What did RFMG measure?\nHow does validation differ from verification?\n' | make run
 ```
+
+## Choose what to try
+
+| What you want | Run after setup | What you need |
+| --- | --- | --- |
+| Find a reviewed answer | `make run` | Just the checkout |
+| Search all three NASA PDFs | `make verify-sources` once, then `uv run --locked python main.py --pdf` | Internet for the initial download |
+| Generate a local briefing | `make run-ollama` | A running Ollama server and an installed local model |
+| Generate an OpenAI briefing | `AI_PROVIDER=openai make run-ai` | An API key and billable API access |
+| Compare both models side by side | `make compare` | Both providers configured, up to four billable OpenAI requests |
+
+**Presenting the demo?** Follow the [five-minute walkthrough](docs/demo.md).
+For a container-only install, use [Docker Compose](docs/integrations.md#docker-compose).
 
 ## Choose a model
 
@@ -131,6 +146,8 @@ for individual checks.
 
 | Task | Guide |
 | --- | --- |
+| Understand the systems one at a time | [Illustrated field guide](docs/learn/README.md) |
+| Learn how retrieval and generation work, then write your own program | [Part 1 · Use the app](docs/tutorial.md) · [Part 2 · Build one](docs/tutorial-build.md) |
 | Present the demo, including a question the evidence cannot answer | [Presenter walkthrough](docs/demo.md) |
 | Configure providers, use the CLI, search the original PDFs or index your own | [User guide](docs/README.md) |
 | Build a container or connect the four read-only MCP tools | [Docker and MCP](docs/integrations.md) |

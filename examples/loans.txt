@@ -1,0 +1,5 @@
+Every telescope comes with a star chart.
+The camera loan period is seven days.
+
+The telescope loan period is fourteen days.
+Return all equipment to the front desk.

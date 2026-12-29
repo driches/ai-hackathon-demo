@@ -2,8 +2,11 @@
 
 Use the [project README](../README.md) for setup and the [test guide](../tests/README.md)
 for verification. Run the examples below from the repository root after `make setup`.
+For a guided exercise, [trace the CubeSat search and build a smaller Q&A app](../docs/tutorial-build.md).
 
 ## Trace a search
+
+For an introduction to the code, [read a Python search one line at a time](../docs/learn/python.md).
 
 Start at [main.py](../main.py). It loads the reviewed notes once per session,
 searches locally for each question and prints the matches directly unless the

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 332" width="820" height="332" role="img" aria-labelledby="title desc" fill="#10293c" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">Which part of a terminal line do I type?</title>
+  <desc id="desc">The computer prints each prompt. At the dollar sign, type make run. At Ask greater than, type How many CubeSats? Then at the next Ask prompt type quit. The dollar sign returns. Press Return after each entry.</desc>
+  <rect width="820" height="332" fill="#f6f3eb"/>
+  <g font-family="Menlo, Consolas, monospace" font-size="18" font-weight="bold" letter-spacing="1.6">
+    <text x="40" y="40">PROMPT</text>
+    <text x="150" y="40">YOU TYPE</text>
+    <text x="542" y="40">WHAT HAPPENS</text>
+  </g>
+  <path d="M32 56H127M148 56H472M542 56H788" stroke="#10293c" stroke-width="2"/>
+  <rect x="32" y="71" width="440" height="193" rx="5" fill="#10293c"/>
+  <g font-family="Menlo, Consolas, monospace" font-size="22">
+    <g text-anchor="end" fill="#ffac7d" font-weight="bold">
+      <text x="126" y="106">$</text>
+      <text x="126" y="152">Ask &gt;</text>
+      <text x="126" y="198">Ask &gt;</text>
+      <text x="126" y="244">$</text>
+    </g>
+    <g fill="#fffdf7">
+      <text x="150" y="106">make run</text>
+      <text x="150" y="152">How many CubeSats?</text>
+      <text x="150" y="198">quit</text>
+    </g>
+  </g>
+  <rect x="150" y="225" width="12" height="22" fill="#c8e3dc"/>
+  <path d="M444 99H523M444 145H523M444 191H523M444 237H523" stroke="#748994" stroke-width="2"/>
+  <g fill="#c8e3dc">
+    <circle cx="444" cy="99" r="4"/>
+    <circle cx="444" cy="145" r="4"/>
+    <circle cx="444" cy="191" r="4"/>
+    <circle cx="444" cy="237" r="4"/>
+  </g>
+  <g font-size="20">
+    <text x="542" y="106"><tspan font-weight="bold" fill="#176a71">Shell</tspan> starts the app</text>
+    <text x="542" y="152"><tspan font-weight="bold" fill="#a8371c">App</tspan> searches the notes</text>
+    <text x="542" y="198"><tspan font-weight="bold" fill="#a8371c">App</tspan> closes</text>
+    <text x="542" y="244"><tspan font-weight="bold" fill="#176a71">Shell</tspan> is ready again</text>
+  </g>
+  <path d="M32 281H788" stroke="#9daaad"/>
+  <text x="410" y="313" font-size="21" text-anchor="middle">The computer prints each prompt. Press Return after each entry.</text>
+</svg>

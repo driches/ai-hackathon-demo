@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 312" width="820" height="312" role="img" aria-labelledby="title desc" fill="#10293c" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">Three numbers for the same CubeSat excerpt</title>
+  <desc id="desc">For the question How heavy were the CubeSats, the second search result has source ID 2. It comes from PDF page 20. When the answer cites it first, the app gives it reference number 1.</desc>
+  <rect width="820" height="312" fill="#f6f3eb"/>
+  <g font-family="Menlo, Consolas, monospace" font-size="18" font-weight="bold" letter-spacing="1.6" text-anchor="middle">
+    <text x="144" y="40">SOURCE ID</text>
+    <text x="410" y="40">PDF PAGE</text>
+    <text x="676" y="40">REFERENCE</text>
+  </g>
+  <path d="M32 56H256M298 56H522M564 56H788" stroke="#10293c" stroke-width="2"/>
+  <g fill="none" stroke="#10293c" stroke-width="3.5">
+    <path d="M234 141H318M305 128L318 141 305 154"/>
+    <path d="M502 141H586M573 128L586 141 573 154"/>
+  </g>
+  <circle cx="144" cy="141" r="52" fill="#176a71"/>
+  <g fill="none" stroke="#176a71" stroke-width="2.5">
+    <circle cx="144" cy="141" r="59"/>
+    <path d="M144 74V89M144 193V208M77 141H92M196 141H211"/>
+  </g>
+  <g stroke="#10293c" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M357 202V80H434L463 109V202Z" fill="#fffdf7"/>
+    <path d="M434 80V109H463" fill="#edd0be"/>
+  </g>
+  <path d="M377 177H443" stroke="#c64a28" stroke-width="4"/>
+  <path d="M643 101H625V181H643M709 101H727V181H709" fill="none" stroke="#10293c" stroke-width="6"/>
+  <g text-anchor="middle" font-size="62" font-weight="bold">
+    <text x="144" y="163" fill="#fffdf7">2</text>
+    <text x="410" y="162" font-size="54" fill="#a8371c">20</text>
+    <text x="676" y="163">1</text>
+  </g>
+  <g text-anchor="middle" font-weight="bold" font-size="21">
+    <text x="144" y="239">Second search result</text>
+    <text x="410" y="239">Original location</text>
+    <text x="676" y="239">First source cited</text>
+  </g>
+  <path d="M32 263H788" stroke="#9daaad"/>
+  <text x="410" y="293" text-anchor="middle" font-size="21">For “How heavy were the CubeSats?”, the answer cites page 20 first.</text>
+</svg>
