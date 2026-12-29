@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 .venv*/
+.wrangler/
 data/
 reports/
 chroma_db/

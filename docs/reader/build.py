@@ -2,10 +2,14 @@
 # requires-python = ">=3.12"
 # dependencies = ["markdown-it-py==4.0.0", "mmdr==0.4.3", "pygments==2.19.2"]
 # ///
-"""Build an offline reader from the same Markdown pages used on GitHub."""
+"""Build the offline reader or a crawlable site from the same Markdown pages."""
 
+import argparse
 import base64
+import json
 import re
+import subprocess
+import textwrap
 from html import escape
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -20,6 +24,9 @@ from pygments.lexers import BashLexer, JsonLexer, PythonLexer
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUTPUT = ROOT / "reports" / "field-guide.html"
+SITE = ROOT / "reports" / "site"
+ORIGIN = "https://learn.douglasriches.com"
+REPO = "https://github.com/driches/ai-hackathon-demo"
 
 # Apply the reader's palette locally. GitHub can use its own light or dark theme.
 THEME = """---
@@ -79,7 +86,11 @@ PAGES = [page for group in CONTENTS.values() for page in group]
 ROUTES = {ROOT / path: key for key, _, path in PAGES}
 
 
-def link(page: Path, href: str) -> str:
+def route(key: str) -> str:
+    return "/" if key == "welcome" else f"/{key}/"
+
+
+def link(page: Path, href: str, revision: str) -> str:
     target = urlsplit(href)
     if target.scheme or target.netloc:
         return href
@@ -87,17 +98,21 @@ def link(page: Path, href: str) -> str:
     if not file.is_file():
         raise ValueError(f"Missing link in {page.name}: {href}")
     if file in ROUTES:
-        anchor = "--" + target.fragment if target.fragment else ""
-        return "#" + ROUTES[file] + anchor
-    # Links to the checkout's source files stay relative to reports/.
-    return "../" + file.relative_to(ROOT).as_posix()
+        key = ROUTES[file]
+        if target.fragment:
+            return (route(key) if revision else "") + f"#{key}--{target.fragment}"
+        return route(key) if revision else "#" + key
+    prefix = f"{REPO}/blob/{revision}/" if revision else "../"
+    return prefix + file.relative_to(ROOT).as_posix()
 
 
-def picture(page: Path, src: str) -> str:
+def picture(page: Path, src: str, revision: str) -> str:
     path = (page.parent / src).resolve()
     path.relative_to(ROOT / "docs/art")
     if path.suffix != ".jpg":
         raise ValueError(f"Use a Mermaid block for diagrams in {page.name}")
+    if revision:
+        return f"/art/{path.name}"
     return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()
 
 
@@ -121,7 +136,7 @@ def colour(code, language, _attrs):
     return highlight(code, lexer(), HtmlFormatter(nowrap=True)) if lexer else escape(code)
 
 
-def chapter(index: int) -> str:
+def chapter(index: int, revision: str = "") -> tuple[str, list[dict[str, str]]]:
     key, label, name = PAGES[index]
     page = ROOT / name
     text = page.read_text(encoding="utf-8")
@@ -130,45 +145,81 @@ def chapter(index: int) -> str:
     text = re.sub(r"\n(?:\*\*Next\*\* · |\[Next · )[^\n]+\s*$", "", text)
     md = MarkdownIt("commonmark", {"html": False, "highlight": colour}).enable("table")
     tokens = md.parse(text)
+    sections = []
     for i, token in enumerate(tokens):
         if token.type == "fence" and token.info.strip() == "mermaid":
+            if revision:
+                sections[-1]["text"] += (
+                    " " + token.content.split("accDescr:", 1)[-1].splitlines()[0]
+                )
             token.type = "html_block"
             token.content = diagram(token.content)
         if token.type == "heading_open":
-            title = tokens[i + 1].content.lower()
-            slug = re.sub(r"[^\w -]", "", title).replace(" ", "-")
+            title = tokens[i + 1].content
+            slug = re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
             token.attrSet("id", f"{key}--{slug}")
+            url = route(key) if token.tag == "h1" else route(key) + f"#{key}--{slug}"
+            sections.append({"title": label, "heading": title, "url": url, "text": ""})
+        elif revision and token.type == "inline" and tokens[i - 1].type != "heading_open":
+            sections[-1]["text"] += " " + "".join(
+                " " if t.type == "softbreak" else t.content
+                for t in token.children
+                if t.type in {"text", "softbreak", "code_inline"}
+            )
+        elif revision and token.type == "fence":
+            sections[-1]["text"] += " " + token.content
         for child in token.children or []:
             if child.type == "link_open":
-                child.attrSet("href", link(page, child.attrGet("href")))
+                child.attrSet("href", link(page, child.attrGet("href"), revision))
             if child.type == "image":
                 src = child.attrGet("src")
                 child.attrSet("class", "art")
-                child.attrSet("src", picture(page, src))
+                child.attrSet("src", picture(page, src, revision))
 
     body = md.renderer.render(tokens, md.options, {})
     pager = []
     for step, prefix in ((-1, "← Previous"), (1, "Next →")):
         if 0 <= index + step < len(PAGES):
             dest, title, _ = PAGES[index + step]
-            pager.append(f'<a href="#{dest}"><small>{prefix}</small>{escape(title)}</a>')
-    return (
+            url = route(dest) if revision else "#" + dest
+            pager.append(f'<a href="{url}"><small>{prefix}</small>{escape(title)}</a>')
+    content = (
         f'<article id="{key}" tabindex="-1" aria-label="{escape(label)}">'
         f'<div class="folio">NASA document Q&amp;A <span>/</span> {index + 1:02}</div>'
         f"{body}<footer>{''.join(pager)}</footer></article>"
     )
+    return content, sections
+
+
+def navigation(active: str = "") -> str:
+    menu = []
+    for group, pages in CONTENTS.items():
+        links = []
+        for key, label, _ in pages:
+            url = route(key) if active else "#" + key
+            current = ' aria-current="page"' if key == active else ""
+            links.append(f'<a href="{url}"{current}>{escape(label)}</a>')
+        menu.append(f"<section><h2>{group}</h2>{''.join(links)}</section>")
+    return "".join(menu)
+
+
+def read(name: str) -> str:
+    return (HERE / name).read_text(encoding="utf-8")
 
 
 def build():
-    menu = []
-    for group, pages in CONTENTS.items():
-        links = "".join(f'<a href="#{key}">{escape(label)}</a>' for key, label, _ in pages)
-        menu.append(f"<section><h2>{group}</h2>{links}</section>")
-    chapters = "".join(chapter(i) for i in range(len(PAGES)))
-    html = (HERE / "reader.html").read_text(encoding="utf-8")
-    html = html.replace("/*styles*/", (HERE / "reader.css").read_text(encoding="utf-8"))
-    html = html.replace("/*script*/", (HERE / "reader.js").read_text(encoding="utf-8"))
-    html = html.replace("<!--menu-->", "".join(menu)).replace("<!--chapters-->", chapters)
+    html = read("reader.html").format(
+        head="<title>NASA document Q&amp;A · Field guide</title><style>"
+        + read("reader.css")
+        + "</style>",
+        home="#welcome",
+        icon=read("planet.svg"),
+        search='<input type="search" aria-label="Filter chapter titles" placeholder="Find a chapter">',
+        menu=navigation(),
+        credit="",
+        chapters="".join(chapter(i)[0] for i in range(len(PAGES))),
+        scripts="<script>" + read("reader.js") + read("offline.js") + "</script>",
+    )
     ids = set(re.findall(r' id="([^"]+)"', html))
     missing = set(re.findall(r' href="#([^"]+)"', html)) - ids
     if missing:
@@ -178,5 +229,79 @@ def build():
     print(f"Built {len(PAGES)} pages. Open {OUTPUT}")
 
 
+def website():
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    template = read("reader.html")
+    search = []
+    pages = {}
+    for i, (key, _, _) in enumerate(PAGES):
+        content, sections = chapter(i, revision)
+        for section in sections:
+            section["text"] = " ".join(section["text"].split())
+        search.extend(sections)
+        title = escape(sections[0]["heading"]) + " · NASA document Q&amp;A"
+        description = escape(textwrap.shorten(sections[0]["text"], 170, placeholder="…"))
+        url = ORIGIN + route(key)
+        head = f"""<title>{title}</title>
+  <meta name="description" content="{description}">
+  <link rel="canonical" href="{url}">
+  <link rel="icon" href="/planet.svg" type="image/svg+xml">
+  <meta property="og:url" content="{url}">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{title}">
+  <meta property="og:description" content="{description}">
+  <meta property="og:image" content="{ORIGIN}/art/orbit.jpg">
+  <link rel="stylesheet" href="/reader.css">"""
+        pages[route(key).lstrip("/") + "index.html"] = template.format(
+            head=head,
+            home="/",
+            icon=read("planet.svg"),
+            search='<input hidden type="search" aria-label="Search the guide" '
+            'placeholder="Search the guide"><div id="results" hidden></div>',
+            menu=navigation(key),
+            credit="<section><h2>About this guide</h2>"
+            '<a href="https://douglasriches.com/">Douglas Riches ↗</a>'
+            f'<a href="{REPO}">Source on GitHub ↗</a></section>',
+            chapters=content,
+            scripts='<script src="/reader.js"></script><script src="/search.js"></script>',
+        )
+
+    pages["search.json"] = json.dumps(search, ensure_ascii=False)
+    pages["reader.css"] = read("reader.css") + "\n" + read("search.css")
+    pages["reader.js"] = read("reader.js")
+    pages["search.js"] = read("search.js")
+    pages["robots.txt"] = f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n"
+    urls = "".join(f"<url><loc>{ORIGIN}{route(key)}</loc></url>" for key, _, _ in PAGES)
+    pages["sitemap.xml"] = (
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+    )
+    pages["404.html"] = """<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · NASA document Q&amp;A</title><link rel="stylesheet" href="/reader.css">
+<article><h1>Page not found</h1><a href="/">Return to the field guide</a></article></html>"""
+    pages["_headers"] = read("_headers")
+    pages["planet.svg"] = read("planet.svg")
+
+    # A deploy must never include a local report, env file or an old, removed page.
+    files = {name: body.encode() for name, body in pages.items()}
+    for image in ("orbit.jpg", "library.jpg", "model.jpg"):
+        files["art/" + image] = (ROOT / "docs/art" / image).read_bytes()
+    if SITE.is_symlink():
+        raise ValueError(f"Unexpected symlink: {SITE}")
+    for path in SITE.rglob("*"):
+        if path.is_symlink() or (path.is_file() and path.relative_to(SITE).as_posix() not in files):
+            raise ValueError(f"Unexpected file in site output: {path}")
+    for name, data in files.items():
+        path = SITE / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    print(f"Built {len(PAGES)} pages and {len(search)} searchable sections in {SITE}")
+
+
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--site", action="store_true", help="Build the public web edition")
+    if parser.parse_args().site:
+        website()
+    else:
+        build()

@@ -1,0 +1,17 @@
+nav {scroll-padding-top: 64px}
+nav input[type=search] {
+  position: sticky; top: 0; font-size: 16px;
+  box-shadow: 0 -20px var(--night), 0 6px var(--night);
+}
+#empty {margin: 20px 8px; color: #dae6ea; font-size: 15px}
+#results {margin-top: 23px; overflow-wrap: anywhere}
+#results a {padding-block: 13px}
+#results a + a {border-top: 1px solid #395361}
+#results small, #results strong, #results span {display: block}
+#results small {
+  color: #b4cec9; font: bold 11px/1.5 var(--mono);
+  text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px;
+}
+#results strong {color: #fff9eb; line-height: 1.35}
+#results span {font-size: 14px; margin-top: 5px}
+#results mark {background: #f4e5c5; color: var(--night); border-radius: 2px}

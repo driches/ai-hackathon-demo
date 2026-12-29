@@ -8,14 +8,15 @@ whether a model would help you summarise it.
 
 ## Start here
 
-- **New to coding or AI?** [Open the illustrated field guide](docs/learn/README.md).
+- **New to coding or AI?** Start with the [illustrated field guide](docs/learn/README.md)
+  or [search the web edition](https://learn.douglasriches.com/).
   Try a question on paper, then learn how to run your first command.
 - **Ready to use the app?** [Part 1](docs/tutorial.md) shows how to find a
   missing fact and check a citation.
 - **Want to build one?** [Part 2](docs/tutorial-build.md) follows the code
   and builds a library Q&A program in five steps.
 
-The core lessons need no model or API key. For a browser edition, run
+The core lessons need no model or API key. For an offline copy, run
 `make guide` with uv and Make installed, then open `reports/field-guide.html`.
 
 ## Get the code

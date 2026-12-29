@@ -129,6 +129,18 @@ dialog img {min-width: 800px}
   dialog small {float: left; display: block; padding: 12px; color: var(--teal)}
   dialog img {min-width: 690px}
 }
+@media (scripting: none) {
+  table {display: block; overflow: auto}
+  .plate {margin-block: 22px}
+  pre {background: #102e40; color: #f4f5ed}
+  #menu, nav input {display: none}
+  @media (max-width: 900px) {
+    body {display: flex; flex-direction: column-reverse}
+    aside {position: static; max-height: none}
+    aside:not(.open) nav {display: block}
+    main {padding-top: 28px}
+  }
+}
 @media print {
   aside, footer, .folio, .bar, .figure::after {display:none}
   main {margin: 0; padding: 0}
