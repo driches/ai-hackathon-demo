@@ -73,6 +73,21 @@ OpenAI uses the Responses API with `store=False` and automatic retries disabled.
 Provider errors stay with the selected provider. A failed local request cannot
 trigger an OpenAI call.
 
+## Reproduce the paired demo
+
+[`make compare`](../docs/demo.md#run-the-comparison) launches
+[compare.py](../compare.py). The four prompts, citation and keyword checks,
+and timed CLI calls live in [demo.py](demo.py). The opt-in
+[provider tests](../tests/verify_providers.py) use those same cases. Keep
+changes to their prompts in sync with the walkthrough.
+
+Each pair starts two fresh processes with explicit model names and the same
+empty data directory. Only the public notes participate in generation.
+[demo_pdf.py](demo_pdf.py) checks the two CubeSat excerpts separately.
+[demo_report.py](demo_report.py) formats the resulting transcripts, escapes
+model text and links only to known NASA PDF pages. The browser needs no API
+key or server. Generated reports stay outside Git.
+
 ## Keep MCP separate
 
 `--mcp` selects a separate CLI path that excludes AI and PDF search. The

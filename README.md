@@ -11,6 +11,7 @@ and the same LangGraph citation checks.
 | Search all three NASA PDFs | `make verify-sources` once, then `uv run --locked python main.py --pdf` | Internet for the initial download |
 | Generate a local briefing | `make run-ollama` | A running Ollama server and an installed local model |
 | Generate an OpenAI briefing | `AI_PROVIDER=openai make run-ai` | An API key and billable API access |
+| Compare both models side by side | `make compare` | Both providers configured, up to four billable OpenAI requests |
 
 **Presenting the demo?** Follow the [five-minute walkthrough](docs/demo.md).
 For a container-only install, use [Docker Compose](docs/integrations.md#docker-compose).
@@ -24,16 +25,6 @@ commands from the repository root.
 ```sh
 git clone https://github.com/driches/ai-hackathon-demo.git
 cd ai-hackathon-demo
-```
-
-**Reviewing [PR #3](https://github.com/driches/ai-hackathon-demo/pull/3) before
-merge?** In a fresh clone, run these two commands to try the proposed version.
-They put you on the PR commit in detached HEAD mode. Skip this step when
-`main` already contains the update.
-
-```sh
-git fetch origin pull/3/head
-git switch --detach FETCH_HEAD
 ```
 
 ## First run
@@ -93,6 +84,21 @@ uv run --locked python main.py --provider openai "What does NASA buy under CLPS?
 `make run-ai` uses `AI_PROVIDER`, which defaults to `openai`. Set
 `AI_PROVIDER=ollama` to make Ollama your preferred generator. Plain `make run`
 always searches locally. An Ollama failure never triggers an OpenAI request.
+
+## Run the side-by-side demo
+
+After [configuring both providers](docs/README.md#compare-ollama-and-openai),
+run the following command from the project root. **Each run can make four
+billable OpenAI requests**, even with `AI_PROVIDER=ollama`.
+
+```sh
+make compare
+```
+
+Compare the actual answers, citations and elapsed times in the terminal.
+Open `reports/comparison.html` in a browser to present the same run without
+calling either model again. The [walkthrough](docs/demo.md) includes a
+shared CubeSat PDF check and a question the sources cannot answer.
 
 ## Verify the installation
 
