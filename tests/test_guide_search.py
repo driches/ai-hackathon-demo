@@ -1,0 +1,66 @@
+"""Exercise the search validator without building the guide or contacting the website."""
+
+import pytest
+
+from docs.reader.check_site import Page, check_search
+
+
+@pytest.fixture
+def guide(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(
+        """<nav><h2>Contents</h2></nav>
+        <article aria-label="Workflow">
+          <h1 id="workflow--answers">Answers &amp; sources</h1>
+          <p>Check the <strong>evidence</strong>.</p>
+          <h2 id="workflow--checks">Checks</h2>
+          <h3 id="workflow--code">Code</h3>
+          <img class="plate" alt="Follow a source.">
+          <pre><code><span>source_id</span><span>:</span> int</code></pre>
+          <footer>Next chapter</footer>
+        </article>""",
+        encoding="utf-8",
+    )
+    entries = [
+        ("/workflow/", "Answers & sources", "Check the evidence."),
+        ("/workflow/#workflow--checks", "Checks", ""),
+        ("/workflow/#workflow--code", "Code", "Follow a source. source_id: int"),
+    ]
+    return {"/workflow/": Page(page)}, [
+        {"title": "Workflow", "url": url, "heading": heading, "text": text}
+        for url, heading, text in entries
+    ]
+
+
+def test_accepts_empty_parent_heading_and_highlighted_code(guide):
+    pages, entries = guide
+    check_search(pages, entries)
+
+
+def test_rejects_chapter_only_index(guide):
+    pages, entries = guide
+    with pytest.raises(SystemExit, match="Missing search targets"):
+        check_search(pages, entries[:1])
+
+
+def test_rejects_empty_index_bodies(guide):
+    pages, entries = guide
+    with pytest.raises(SystemExit, match="Search text"):
+        check_search(pages, [dict(entry, text="") for entry in entries])
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error"),
+    [
+        ("url", "/workflow/#workflow--checks", "duplicate search target"),
+        ("url", "/workflow/#workflow--missing", "Unknown"),
+        ("title", "", "Search title"),
+        ("heading", "Outdated", "Search heading"),
+        ("text", "Follow a source.", "Search text"),
+    ],
+)
+def test_rejects_corrupt_section_entry(guide, field, value, error):
+    pages, entries = guide
+    entries[-1][field] = value
+    with pytest.raises(SystemExit, match=error):
+        check_search(pages, entries)
