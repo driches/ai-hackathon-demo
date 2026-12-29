@@ -192,3 +192,29 @@ def test_ollama_unavailable(monkeypatch):
     mock_ollama(monkeypatch, refuse)
     with pytest.raises(RuntimeError, match="ollama serve"):
         build_session(LOCAL)("question", [SOURCE])
+
+
+def test_vector_rag_cli_only_sends_selected_chunk(monkeypatch, capsys):
+    import main
+    from common import vectors
+
+    def embed(url, texts):
+        return [[1, 0] if "fuel" in t or "gauge propellant" in t else [0, 1] for t in texts]
+
+    def respond(request):
+        user = json.loads(request.content)["messages"][1]
+        [chunk] = json.loads(user["content"])["evidence"]
+        quote = "RFMG would gauge propellant"
+        assert quote in chunk["text"] and "SCALPSS" not in chunk["text"]
+        point = Point(statement="RFMG was the planned gauge.", source_id=1, quote=quote)
+        return ollama_reply(Answer(points=[point]).model_dump_json())
+
+    mock_ollama(monkeypatch, respond)
+    monkeypatch.setenv("OLLAMA_BASE_URL", LOCAL.ollama_base_url)
+    monkeypatch.setattr(vectors, "embed", embed)
+    args = ["--embed", "ollama", "--provider", "ollama", "--model", LOCAL.model]
+    assert main.main([*args, "Which device checks remaining fuel?"]) == 0
+    result = capsys.readouterr().out
+    assert "planned gauge. [1]" in result and "clps_press_kit.pdf · PDF pages 10, 11, 12" in result
+    assert main.main([*args, "IM-2 fuel"]) == 0
+    assert INSUFFICIENT in capsys.readouterr().out

@@ -3,7 +3,7 @@
 import hashlib
 import re
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -46,7 +46,7 @@ def _extract(db: sqlite3.Connection, path: Path) -> tuple[int, int]:
         return count, len(document.pages)
 
 
-def build_index(directory: Path) -> tuple[int, int]:
+def build_index(directory: Path, *, vectors: bool = False) -> tuple[int, int]:
     """Publish one complete snapshot, preserving the previous index on any failure."""
     sources = _sources(directory)
     if not sources:
@@ -69,6 +69,10 @@ def build_index(directory: Path) -> tuple[int, int]:
                     raise ValueError(f"Could not index {name}. {exc}") from exc
                 indexed += count
                 total += pages
+            if vectors:
+                from common.pdf_vectors import build_vectors
+
+                build_vectors(db)
         if sources != _sources(directory):
             raise ValueError("PDFs changed during ingestion. Run 'make ingest' again.")
         target.replace(directory / INDEX)
@@ -80,12 +84,8 @@ def search_pages(directory: Path, terms: list[str], limit: int) -> list[tuple[st
     path = directory / INDEX
     if not terms or not path.exists():
         return []
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(f"Invalid page index at {path}")
     expression = " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
-    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as db:
-        if dict(db.execute("SELECT name, digest FROM sources")) != _sources(directory):
-            raise ValueError("PDFs changed since indexing. Run 'make ingest' again.")
+    with open_index(directory) as db:
         results = db.execute(
             "SELECT filename, number, body, snippet(pages, 2, '', '', '', 60) FROM pages "
             "WHERE pages MATCH ? ORDER BY rank, filename, number LIMIT ?",
@@ -103,3 +103,18 @@ def _excerpt(text: str, hit: str) -> str:
     end = len(text) - len(right[-1]) if len(right) > 32 else len(text)
     end = min(end, start + 2400)
     return ("… " if start else "") + text[start:end].strip() + (" …" if end < len(text) else "")
+
+
+@contextmanager
+def open_index(directory: Path):
+    path = directory / INDEX
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(
+            "Missing or invalid PDF index. Run ingest.py first (include --embed ollama for vectors)."
+        )
+    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as db:
+        if dict(db.execute("SELECT name, digest FROM sources")) != _sources(directory):
+            raise ValueError(
+                "PDFs changed since indexing. Rebuild with ingest.py (include --embed ollama for vectors)."
+            )
+        yield db

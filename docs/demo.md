@@ -12,6 +12,15 @@ Enlarge the diagram in
 [the ranking lesson](learn/retrieval.md) to show how changing one word
 can move the same page down the list.
 
+## Teach it hands-on
+
+For a first Python session, use [the fuel gauge lab](learn/lab.md).
+Pause after the first search and ask the student to predict what the agent
+will open. Then compare the two fuel questions and the IM-1 result.
+Then [build the two-page PDF index](learn/lab.md#6-build-a-persistent-pdf-index).
+Ask about freezing and open the returned page before adding a chat model.
+The lab works independently of the paid comparison below.
+
 ## Run the comparison
 
 After [setup](../README.md#first-run), [configure both providers](README.md#compare-ollama-and-openai).
