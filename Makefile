@@ -28,7 +28,7 @@ setup:
 	./setup.sh
 
 guide:
-	uv run --script docs/reader/build.py
+	uv run --locked --script docs/reader/build.py
 
 run run-no-mcp:
 	$(PYTHON) main.py

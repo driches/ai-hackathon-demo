@@ -32,6 +32,12 @@ A failed check returns a nonzero exit code.
 | `make compare` | Present the [side-by-side demo](../docs/demo.md#run-the-comparison) with both live providers and a local PDF check. Up to four **billable OpenAI** requests. |
 | `make verify-all` | Run `check`, `verify-sources`, `docker-test`, `test-ollama` and `test-live`. Includes both live providers and OpenAI charges. |
 
+The guide has its own [dependency lock](../docs/reader/build.py.lock).
+After changing the dependencies at the top of [the builder](../docs/reader/build.py),
+run `uv lock --script docs/reader/build.py` and rebuild with `make guide`.
+Open `reports/field-guide.html` and check the diagrams against the examples.
+CI builds the guide on Python 3.15.
+
 For real PDF checks, keep custom documents outside `data/`. Ingestion processes
 all PDFs there. With the three pinned editions, expect 353 searchable pages out
 of 354. The second page of the CLPS kit is blank. The tests compare 26 physical
