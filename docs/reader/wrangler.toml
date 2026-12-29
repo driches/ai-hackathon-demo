@@ -1,0 +1,10 @@
+name = "douglasriches-document-qa"
+compatibility_date = "2026-10-30"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "learn.douglasriches.com", custom_domain = true }]
+
+[assets]
+directory = "../../reports/site"
+html_handling = "force-trailing-slash"
+not_found_handling = "404-page"

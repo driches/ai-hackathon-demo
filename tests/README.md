@@ -23,6 +23,7 @@ A failed check returns a nonzero exit code.
 | `make test` | Run all `test_*.py` files. The LangChain adapters and LangGraph workflow run with simulated HTTP responses. |
 | `make check` or `make debug` | Run lint and the full offline suite. |
 | `make guide` | Rebuild the browser guide, render the Mermaid diagrams and check local links and chapter anchors. The first run may download the guide tools. |
+| `make site` | Build the public chapters and validate links, section search results, canonical URLs and sitemap. Requires a Git checkout. |
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
 | `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits and errors. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
@@ -36,7 +37,20 @@ The guide has its own [dependency lock](../docs/reader/build.py.lock).
 After changing the dependencies at the top of [the builder](../docs/reader/build.py),
 run `uv lock --script docs/reader/build.py` and rebuild with `make guide`.
 Open `reports/field-guide.html` and check the diagrams against the examples.
-CI builds the guide on Python 3.15.
+CI builds both editions on Python 3.15.
+
+### Preview the searchable guide
+
+Run `make site`, then `.venv/bin/python -m http.server 8001 --bind 127.0.0.1 --directory reports/site`.
+Open `http://127.0.0.1:8001/` and search for `source_id`.
+Choose a result and check that the page opens at that section. Press
+Ctrl+C in the terminal to stop the preview.
+
+The hosted edition links to source files at the Git commit used for the
+build. From a clean, reviewed `main` checkout, the site maintainer can
+run `make site` and then `wrangler deploy --config docs/reader/wrangler.toml`
+with Cloudflare access for `learn.douglasriches.com`. The deployment
+directory is `reports/site/`. Keep other reports and local data outside it.
 
 For real PDF checks, keep custom documents outside `data/`. Ingestion processes
 all PDFs there. With the three pinned editions, expect 353 searchable pages out

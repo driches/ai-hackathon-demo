@@ -8,7 +8,9 @@ to coding or AI. For hands-on practice, [use the app](tutorial.md) or
 [Compare models](#compare-ollama-and-openai) · [NASA PDFs](#search-the-nasa-pdfs) ·
 [Your PDFs](#search-your-own-pdfs) · [Topics](#browse-the-ten-reviewed-notes)
 
-Prefer a browser? Run `make guide` and open `reports/field-guide.html`.
+The [web edition](https://learn.douglasriches.com/) searches all chapters,
+including the code examples. For a local copy, run `make guide` and open
+`reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or
 use **Copy** above a code example. The guide renders its Mermaid diagrams
 locally. You can read the lessons offline after the first build.

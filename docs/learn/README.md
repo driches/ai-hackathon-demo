@@ -69,7 +69,11 @@ new term crops up in the tutorials.
 [Command reference](../README.md) · [Troubleshooting](../troubleshooting.md) ·
 [Five-minute demo](../demo.md) · [Code reference](../../common/README.md)
 
-For a browser edition, run `make guide` from the repository root with
+Search the [web edition](https://learn.douglasriches.com/) for a phrase,
+command or function name. On a phone, open **Contents** to search.
+The search runs in your browser.
+
+For an offline copy, run `make guide` from the repository root with
 [uv and Make installed](terminal.md#get-the-project-onto-your-computer).
 The first build may download the formatting and diagram tools. Open
 `reports/field-guide.html` in a browser. You can read the chapters offline.

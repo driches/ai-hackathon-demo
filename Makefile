@@ -1,12 +1,13 @@
 RUN = uv run --locked
 PYTHON = $(RUN) python
 
-.PHONY: help setup guide run run-no-mcp run-ai run-ollama compare fetch-data ingest test lint check debug \
+.PHONY: help setup guide site run run-no-mcp run-ai run-ollama compare fetch-data ingest test lint check debug \
         verify-sources test-retrieval test-live test-ollama verify-all mcp-start mcp-http mcp-test \
         docker-build docker-interactive docker-test clean
 
 help:
 	@echo 'make guide                Build the illustrated offline HTML guide'
+	@echo 'make site                 Build and check the searchable website'
 	@echo 'make setup                Install the locked Python environment'
 	@echo 'make run                  Explore reviewed notes locally'
 	@echo 'make run-ai               Use AI_PROVIDER (OpenAI is billable)'
@@ -29,6 +30,10 @@ setup:
 
 guide:
 	uv run --locked --script docs/reader/build.py
+
+site:
+	uv run --locked --script docs/reader/build.py --site
+	$(PYTHON) docs/reader/check_site.py
 
 run run-no-mcp:
 	$(PYTHON) main.py
