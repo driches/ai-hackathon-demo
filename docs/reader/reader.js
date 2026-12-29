@@ -24,7 +24,21 @@ search.oninput = () => {
   document.querySelector("#empty").hidden = links.some(a => !a.hidden);
 };
 
+// Each history entry has its own reading position, even for repeat visits.
+const positions = new Map();
+let nextEntry = 0;
+history.scrollRestoration = "manual";
+window.addEventListener("scroll", () => {
+  const entry = history.state?.guideEntry;
+  if (entry !== undefined) positions.set(entry, window.scrollY);
+});
+
 function showPage() {
+  if (history.state?.guideEntry === undefined) {
+    history.replaceState({guideEntry: ++nextEntry}, "");
+  }
+  nextEntry = Math.max(nextEntry, history.state.guideEntry);
+  const saved = positions.get(history.state.guideEntry);
   const id = location.hash.slice(1) || "welcome";
   const target = document.getElementById(id);
   const current = target?.closest("article") || document.querySelector("#welcome");
@@ -40,12 +54,16 @@ function showPage() {
     } else a.removeAttribute("aria-current");
   }
   current.focus({preventScroll:true});
-  if (target && target !== current) target.scrollIntoView();
+  if (saved !== undefined) window.scrollTo(0, saved);
+  else if (target && target !== current) target.scrollIntoView();
   else window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", showPage);
 rail.addEventListener("click", event => {
-  if (event.target.closest("a")?.hash === location.hash) showPage();
+  if (event.target.closest("a")?.hash === location.hash) {
+    positions.delete(history.state.guideEntry);
+    showPage();
+  }
 });
 
 for (const table of document.querySelectorAll("table")) {

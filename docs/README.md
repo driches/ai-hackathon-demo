@@ -152,7 +152,8 @@ authorized to share.
 LangChain selects the adapter. LangGraph sends up to four pieces of evidence
 through the same generation and verification steps for both providers.
 An empty search skips the model call. Each point must reference an available
-source and include a matching phrase of at least three words. The application
+source. The prompt asks for at least three consecutive words. The text check
+can accept partial words at the ends of the quote. The application
 adds the page labels and links. The phrase can come from a reviewed summary,
 so compare important claims with the PDF itself. See the
 [developer guide](../common/README.md) for the exact checks.

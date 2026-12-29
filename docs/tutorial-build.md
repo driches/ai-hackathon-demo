@@ -294,7 +294,9 @@ def render(reply: Reply, hits: list[Passage]) -> str:
         raise ValueError("Unknown source.")
     source = hits[claim.source_id - 1]
     quote = claim.quote.strip()
-    if len(quote.split()) < 3 or quote not in source.text:
+    words = re.findall(r"\w+", quote)
+    phrase = rf"(?<!\w){re.escape(quote)}(?!\w)"
+    if len(words) < 3 or not re.search(phrase, source.text):
         raise ValueError("Unverified quote.")
     statement = " ".join(claim.statement.split())
     if not statement or "[" in statement or "]" in statement:
@@ -306,6 +308,12 @@ Pydantic turns a JSON response into the fields you declared. `StrictInt`
 requires an integer. `Claim | None` gives the model a way to decline.
 `render` handles a different question. Does this particular collection of
 passages contain the quoted words at the claimed position?
+
+The library app checks the ends of the quote, too. Try looking for
+`d is f` inside `period is fourteen days`. A simple text search finds it
+even though it cuts through two words. Here `re.escape` makes the quote
+literal, and the checks at either end of `phrase` keep the match from
+starting or ending inside a word.
 
 Check the bounds **before** subtracting one. Otherwise source 0 would become
 Python index `-1`, silently selecting the last passage. Try this test with a

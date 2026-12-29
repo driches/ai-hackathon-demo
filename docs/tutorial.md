@@ -212,8 +212,10 @@ PY
 | Same plan with an invented quote | Rejects | The quoted words are missing. |
 | Successful deployment with the real quote | Accepts | The claim goes beyond the evidence. Look for a flight report. |
 
-The checker requires a valid source number and at least three consecutive
-words copied from that source. The application supplies the page references.
+The app asks for a valid source number and at least three consecutive
+words copied from that source. Its text check counts space-separated pieces
+and looks for a matching substring. Partial words can slip through.
+The application supplies the page references.
 A quote can come from a reviewed summary. **Read the cited page and ask
 whether it supports the whole sentence**, especially its verbs, numbers and
 units.

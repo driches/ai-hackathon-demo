@@ -59,7 +59,9 @@ def render(reply: Reply, hits: list[Passage]) -> str:
         raise ValueError("Unknown source.")
     source = hits[claim.source_id - 1]
     quote = claim.quote.strip()
-    if len(quote.split()) < 3 or quote not in source.text:
+    words = re.findall(r"\w+", quote)
+    phrase = rf"(?<!\w){re.escape(quote)}(?!\w)"
+    if len(words) < 3 or not re.search(phrase, source.text):
         raise ValueError("Unverified quote.")
     statement = " ".join(claim.statement.split())
     if not statement or "[" in statement or "]" in statement:

@@ -76,6 +76,10 @@ def test_related_passages_can_leave_a_question_unanswered(monkeypatch):
         {"source_id": 3},
         {"source_id": 2},
         {"quote": "period is twenty days"},
+        {"quote": "d is f"},
+        {"quote": "riod is fourteen days"},
+        {"quote": "period is fourteen da"},
+        {"quote": "fourteen days."},
     ],
 )
 def test_rejects_bad_references_and_quotes(monkeypatch, change):

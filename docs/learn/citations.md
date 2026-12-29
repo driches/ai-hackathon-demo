@@ -29,8 +29,10 @@ passages after asking the model would break the connection. You can
 
 For each point, [the renderer](../../common/answers.py) checks that the
 source exists and the statement has no supplied citation labels or web
-links. The supporting quote needs at least three consecutive words in the
-selected text. If one point fails, the program rejects the entire draft.
+links. The app asks for at least three consecutive words from the selected
+text. The checker counts space-separated pieces and looks for the exact
+sequence of characters, so a quote can start or end inside a word.
+If one point fails, the program rejects the entire draft.
 
 Sometimes that text is a human-written summary. Open the original PDF
 when the distinction matters. The link in a citation with several pages
