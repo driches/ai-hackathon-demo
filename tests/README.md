@@ -23,7 +23,8 @@ A failed check returns a nonzero exit code.
 | `make test` | Run all `test_*.py` files. The LangChain adapters and LangGraph workflow run with simulated HTTP responses. |
 | `make check` or `make debug` | Run lint and the full offline suite. |
 | `make guide` | Rebuild the browser guide, render the Mermaid diagrams and check local links and chapter anchors. The first run may download the guide tools. |
-| `make site` | Build the public chapters and validate links, section search results, canonical URLs and sitemap. Requires a Git checkout. |
+| `make site` | Build the public chapters and compare every search entry with its rendered heading, text and code. Check links, canonical URLs and the sitemap. Requires a Git checkout. |
+| `make test-site` | Run `make site` and exercise keyboard search in a local headless Chrome browser. Requires Google Chrome. |
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
 | `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits and errors. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
@@ -43,8 +44,16 @@ CI builds both editions on Python 3.15.
 
 Run `make site`, then `.venv/bin/python -m http.server 8001 --bind 127.0.0.1 --directory reports/site`.
 Open `http://127.0.0.1:8001/` and search for `source_id`.
-Choose a result and check that the page opens at that section. Press
+Press Enter once and check that the page opens at the first matching section. Press
 Ctrl+C in the terminal to stop the preview.
+
+The [index tests](test_guide_search.py) run in `make check` without a browser.
+They cover missing sections, duplicate targets and lost code examples.
+The [browser test](verify_guide_search.py) in `make test-site` delays the
+first index response until after Enter. It checks navigation, cancellation
+and recovery after a failed request. It serves the built site on loopback
+and uses a [separate Playwright lockfile](verify_guide_search.py.lock).
+The first run may download these test dependencies.
 
 The hosted edition links to source files at the Git commit used for the
 build. From a clean, reviewed `main` checkout, the site maintainer can
@@ -142,7 +151,8 @@ use different wording. Check the facts before adjusting a keyword assertion.
 The [NASA demo checks workflow](../.github/workflows/ci.yml) runs on pull
 requests targeting `main` and pushes to `main`. Each Ubuntu job installs the
 locked environment and runs `make check` with uv offline on one Python version
-from 3.12 through 3.15. The 3.15 job also runs `make docker-test`.
+from 3.12 through 3.15. The 3.15 job also runs `make guide test-site`
+and `make docker-test`.
 
 Select **Actions → NASA demo checks → Run workflow** to include
 `make verify-sources` in the 3.15 job.

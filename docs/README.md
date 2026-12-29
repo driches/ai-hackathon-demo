@@ -9,8 +9,10 @@ to coding or AI. For hands-on practice, [use the app](tutorial.md) or
 [Your PDFs](#search-your-own-pdfs) · [Topics](#browse-the-ten-reviewed-notes)
 
 The [web edition](https://learn.douglasriches.com/) searches all chapters,
-including the code examples. For a local copy, run `make guide` and open
-`reports/field-guide.html`.
+including the code examples. Press Enter once to open the first result,
+even while the index loads. Edit the query or press Escape to cancel.
+
+For a local copy, run `make guide` and open `reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or
 use **Copy** above a code example. The guide renders its Mermaid diagrams
 locally. You can read the lessons offline after the first build.

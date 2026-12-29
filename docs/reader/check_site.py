@@ -9,6 +9,7 @@ from xml.etree import ElementTree
 
 SITE = Path(__file__).resolve().parents[2] / "reports" / "site"
 ORIGIN = "https://learn.douglasriches.com"
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
 
 class Page(HTMLParser):
@@ -17,6 +18,9 @@ class Page(HTMLParser):
         self.ids = set()
         self.links = []
         self.canonicals = []
+        self.sections = {}
+        self._title = None
+        self._section = None
         self.feed(path.read_text(encoding="utf-8"))
         self.close()
 
@@ -29,6 +33,59 @@ class Page(HTMLParser):
         for key in ("href", "src"):
             if key in values:
                 self.links.append(values[key] or "")
+
+        # Reconstruct the expected index from the rendered article, excluding navigation.
+        if tag == "article":
+            self._title = values.get("aria-label")
+        elif tag == "footer":
+            self._title = self._section = None
+        elif self._title and tag in HEADINGS:
+            if not values.get("id"):
+                raise SystemExit(f"Missing heading ID in {self._title}")
+            fragment = "" if tag == "h1" else "#" + values["id"]
+            if fragment in self.sections:
+                raise SystemExit(f"Duplicate heading in {self._title}: {values['id']}")
+            self._section = {"title": self._title, "heading": "", "text": ""}
+            self.sections[fragment] = self._section
+            self._field = "heading"
+        elif tag == "img" and values.get("class") == "plate":
+            self.handle_data(f" {values['alt']} ")
+
+    def handle_endtag(self, tag):
+        if tag in HEADINGS:
+            self._field = "text"
+        elif tag == "article":
+            self._title = self._section = None
+
+    def handle_data(self, data):
+        if self._section is not None:
+            # Syntax highlighting splits tokens across spans. Preserve adjacent characters.
+            self._section[self._field] += data
+
+
+def check_search(pages, results):
+    if not isinstance(results, list):
+        raise SystemExit("Expected an array in search.json")
+    expected = {}
+    for route, page in pages.items():
+        if route == "/404.html":
+            continue
+        if "" not in page.sections:
+            raise SystemExit(f"Missing chapter heading on {route}")
+        for fragment, fields in page.sections.items():
+            expected[route + fragment] = fields
+
+    for i, item in enumerate(results):
+        if not isinstance(item, dict) or not isinstance(item.get("url"), str):
+            raise SystemExit(f"Invalid search entry {i}")
+        url = item["url"]
+        if url not in expected:
+            raise SystemExit(f"Unknown or duplicate search target: {url}")
+        for field, content in expected.pop(url).items():
+            if item.get(field) != " ".join(content.split()):
+                raise SystemExit(f"Search {field} differs from rendered section: {url}")
+    if expected:
+        raise SystemExit(f"Missing search targets: {sorted(expected)}")
 
 
 def check_target(source, link, pages):
@@ -77,18 +134,7 @@ def main():
         raise SystemExit("Sitemap does not match the published chapters")
 
     results = json.loads((SITE / "search.json").read_text(encoding="utf-8"))
-    if not isinstance(results, list):
-        raise SystemExit("Expected an array in search.json")
-    indexed = set()
-    fields = ("title", "heading", "url", "text")
-    for i, item in enumerate(results):
-        if not isinstance(item, dict) or not all(isinstance(item.get(k), str) for k in fields):
-            raise SystemExit(f"Invalid search entry {i}")
-        link = item["url"]
-        check_target("search.json", link, pages)
-        indexed.add(link.split("#", 1)[0])
-    if indexed != chapters:
-        raise SystemExit(f"Search coverage differs from chapters: {indexed ^ chapters}")
+    check_search(pages, results)
     print(f"Checked {len(chapters)} chapters, links, sitemap and {len(results)} search entries.")
 
 

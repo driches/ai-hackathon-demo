@@ -38,9 +38,9 @@ jobs:
         run: make check
         env:
           UV_OFFLINE: "1"
-      - name: Build and check both guide editions
+      - name: Build both guide editions and test search in Chrome
         if: matrix.python == '3.15'
-        run: make guide site
+        run: make guide test-site
       - name: Build and test the Docker image
         if: matrix.python == '3.15'
         run: make docker-test

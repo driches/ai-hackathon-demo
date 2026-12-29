@@ -3,18 +3,21 @@
   const input = nav.querySelector("input[type=search]");
   const groups = nav.querySelectorAll(":scope > section");
   const results = nav.querySelector("#results");
-  const empty = nav.querySelector("#empty");
-  results.before(empty);
-  empty.setAttribute("role", "status");
+  const status = nav.querySelector("#empty");
+  results.before(status);
+  status.textContent = "";
+  status.hidden = false;
+  status.setAttribute("role", "status");
   input.setAttribute("aria-controls", "results");
   input.maxLength = 256;
   let index;
   let loading = false;
   let renderedQuery = "";
+  let pendingQuery = null;
 
-  function message(text) {
-    empty.hidden = !text;
-    empty.textContent = text;
+  function openFirstResult() {
+    if (loading) pendingQuery = input.value;
+    else results.querySelector("a")?.click();
   }
 
   async function load() {
@@ -32,14 +35,17 @@
       }
       index = entries;
     } catch {
-      if (input.value.trim()) message("Search unavailable. Edit your search to retry.");
+      pendingQuery = null;
+      if (input.value.trim()) status.textContent = "Search unavailable. Edit your search to retry.";
       for (const group of groups) group.hidden = false;
       return;
     } finally {
       loading = false;
     }
-    // The reader may have changed or cleared the query during the request.
+    // Honor Enter once, only if the reader is still waiting for this query.
+    const submitted = pendingQuery === input.value;
     update();
+    if (submitted) openFirstResult();
   }
 
   function highlighted(tag, text, pattern) {
@@ -70,16 +76,17 @@
   }
 
   function update() {
+    pendingQuery = null;
     renderedQuery = input.value;
     const query = input.value.trim().toLowerCase();
     nav.scrollTop = 0;
     results.replaceChildren();
     results.hidden = true;
-    message("");
+    status.textContent = "";
     for (const group of groups) group.hidden = Boolean(query);
     if (!query) return;
     if (!index) {
-      message("Loading search…");
+      status.textContent = "Loading search…";
       if (!loading) load();
       return;
     }
@@ -99,15 +106,14 @@
       hits.push({entry, score});
     }
     if (!hits.length) {
-      message("No results. Try fewer words or check the spelling.");
+      status.textContent = "No results. Try fewer words or check the spelling.";
       return;
     }
     hits.sort((a, b) => b.score - a.score);
     const escaped = terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     const pattern = new RegExp(escaped.join("|"), "gi");
-    const count = document.createElement("h2");
-    count.textContent = hits.length === 1 ? "1 result" : hits.length + " results";
-    results.append(count, ...hits.map(hit => result(hit.entry, pattern)));
+    status.textContent = hits.length === 1 ? "1 result" : hits.length + " results";
+    results.append(...hits.map(hit => result(hit.entry, pattern)));
     results.hidden = false;
   }
 
@@ -120,10 +126,12 @@
       update();
       input.focus();
     } else if (event.key === "Enter" && event.target === input) {
-      results.querySelector("a")?.click();
+      event.preventDefault();
+      openFirstResult();
     }
   });
   input.addEventListener("input", update);
+  input.addEventListener("blur", () => { pendingQuery = null; });
   // Back/Forward can restore form fields after pageshow without firing input.
   window.addEventListener("pageshow", () => requestAnimationFrame(() => {
     if (input.value !== renderedQuery) update();

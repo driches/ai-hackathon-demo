@@ -3,8 +3,8 @@ nav input[type=search] {
   position: sticky; top: 0; font-size: 16px;
   box-shadow: 0 -20px var(--night), 0 6px var(--night);
 }
-#empty {margin: 20px 8px; color: #dae6ea; font-size: 15px}
-#results {margin-top: 23px; overflow-wrap: anywhere}
+#empty:not(:empty) {margin: 20px 8px 7px; color: #ffac7d; font-size: 15px}
+#results {overflow-wrap: anywhere}
 #results a {padding-block: 13px}
 #results a + a {border-top: 1px solid #395361}
 #results small, #results strong, #results span {display: block}
