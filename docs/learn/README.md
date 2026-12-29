@@ -71,7 +71,10 @@ new term crops up in the tutorials.
 
 For a browser edition, run `make guide` from the repository root with
 [uv and Make installed](terminal.md#get-the-project-onto-your-computer).
-The first build may download the document formatter. Open
+The first build may download the formatting and diagram tools. Open
 `reports/field-guide.html` in a browser. You can read the chapters offline.
 Keep the file in place for links to the project's source code. Rebuild
-after editing the Markdown.
+after editing the Markdown. The diagrams are written in **Mermaid**, a
+way to describe a drawing with text. For example, `A --> B` draws an
+arrow from A to B. GitHub shows the drawing, and `make guide` renders
+the same text locally for offline reading.

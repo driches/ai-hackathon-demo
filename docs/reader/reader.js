@@ -110,7 +110,7 @@ for (const image of document.querySelectorAll(".plate")) {
     large.src = image.src;
     large.alt = image.alt;
     viewer.showModal();
-    large.parentElement.scrollLeft = 0;
+    large.parentElement.scrollTo(0, 0);
   };
 }
 for (const img of document.querySelectorAll(".art")) img.parentElement.classList.add("cover");

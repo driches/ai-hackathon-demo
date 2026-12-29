@@ -111,7 +111,15 @@ changes what the answer claims.
 
 ### What changed inside the program?
 
-![Search can display evidence directly or pass it to a model for a checked briefing. Empty results skip generation.](art/workflow.svg)
+```mermaid
+flowchart TD
+    accTitle: How the local search gains a second source of evidence
+    accDescr: Search can read reviewed notes right away. Ingestion adds a searchable index of PDF pages. PDF-only mode skips the notes.
+    P["NASA PDFs"] -->|Ingest| I["SQLite index"]
+    I -->|Page excerpts| S["Local search"]
+    N["Reviewed notes"] -->|Unless using --pdf| S
+    S --> R["Up to four results"]
+```
 
 - **Ingestion** prepares the collection. [The indexer](learn/documents.md)
   extracts selectable text and stores each nonempty page with its filename
@@ -128,7 +136,16 @@ changes what the answer claims.
 
 ### See the ranking change
 
-![The objectives note and page 20 trade places when the question changes from “weigh” to “heavy”.](art/ranking.svg)
+Follow the words that survive the search filter. Predict which source
+will come first for each question.
+
+```mermaid
+flowchart LR
+    accTitle: Which words will the program search for?
+    accDescr: The count question keeps only cubesats. The weight question keeps both cubesats and weigh.
+    A["How many CubeSats?"] --> B["cubesats"]
+    C["How much do CubeSats weigh?"] --> D["cubesats, weigh"]
+```
 
 New to Python? [Learn to read a loop](learn/python.md#watch-the-program-score-each-line)
 or follow the [word-matching example](learn/retrieval.md) without running code.

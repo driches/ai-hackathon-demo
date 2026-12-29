@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["markdown-it-py==4.0.0", "pygments==2.19.2"]
+# dependencies = ["markdown-it-py==4.0.0", "mmdr==0.4.3", "pygments==2.19.2"]
 # ///
 """Build an offline reader from the same Markdown pages used on GitHub."""
 
@@ -9,7 +9,9 @@ import re
 from html import escape
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
+import mmdr
 from markdown_it import MarkdownIt
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
@@ -18,6 +20,27 @@ from pygments.lexers import BashLexer, JsonLexer, PythonLexer
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUTPUT = ROOT / "reports" / "field-guide.html"
+
+# Apply the reader's palette locally. GitHub can use its own light or dark theme.
+THEME = """---
+config:
+  theme: base
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    primaryColor: '#fffdf7'
+    primaryTextColor: '#10293c'
+    primaryBorderColor: '#12646b'
+    lineColor: '#ad3c1e'
+    edgeLabelBackground: '#f6f3eb'
+    actorBkg: '#d6ebe5'
+    actorBorder: '#12646b'
+    actorTextColor: '#10293c'
+    signalColor: '#ad3c1e'
+    signalTextColor: '#10293c'
+  sequence:
+    mirrorActors: false
+---
+"""
 
 # The order here also sets the previous/next links.
 CONTENTS = {
@@ -73,8 +96,24 @@ def link(page: Path, href: str) -> str:
 def picture(page: Path, src: str) -> str:
     path = (page.parent / src).resolve()
     path.relative_to(ROOT / "docs/art")
-    mime = {".jpg": "jpeg", ".svg": "svg+xml"}[path.suffix]
-    return f"data:image/{mime};base64," + base64.b64encode(path.read_bytes()).decode()
+    if path.suffix != ".jpg":
+        raise ValueError(f"Use a Mermaid block for diagrams in {page.name}")
+    return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def diagram(source: str) -> str:
+    # Keep each diagram isolated as an image, with its own SVG IDs and styles.
+    svg = mmdr.render(THEME + source).svg()
+    root = ElementTree.fromstring(svg)
+    alt = root.findtext("{*}desc")
+    if not root.findtext("{*}title") or not alt:
+        raise ValueError(f"Mermaid diagram needs an accTitle and accDescr: {source}")
+    width = float(root.attrib["viewBox"].split()[2])
+    data = base64.b64encode(svg.encode()).decode()
+    return (
+        f'<img class="plate" alt="{escape(alt)}" style="max-width:{width * 1.25:g}px" '
+        f'src="data:image/svg+xml;base64,{data}">'
+    )
 
 
 def colour(code, language, _attrs):
@@ -92,6 +131,9 @@ def chapter(index: int) -> str:
     md = MarkdownIt("commonmark", {"html": False, "highlight": colour}).enable("table")
     tokens = md.parse(text)
     for i, token in enumerate(tokens):
+        if token.type == "fence" and token.info.strip() == "mermaid":
+            token.type = "html_block"
+            token.content = diagram(token.content)
         if token.type == "heading_open":
             title = tokens[i + 1].content.lower()
             slug = re.sub(r"[^\w -]", "", title).replace(" ", "-")
@@ -101,7 +143,7 @@ def chapter(index: int) -> str:
                 child.attrSet("href", link(page, child.attrGet("href")))
             if child.type == "image":
                 src = child.attrGet("src")
-                child.attrSet("class", "plate" if src.endswith(".svg") else "art")
+                child.attrSet("class", "art")
                 child.attrSet("src", picture(page, src))
 
     body = md.renderer.render(tokens, md.options, {})

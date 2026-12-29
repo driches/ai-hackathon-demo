@@ -12,7 +12,20 @@ Open the **Terminal** app on macOS or Linux. Inside that window, a program
 called the **shell** waits for instructions. The little bit of text next to
 the cursor is a **prompt**. It tells you who's listening.
 
-![At the shell, type make run. At Ask, type a question, then quit to return to the shell.](../art/terminal.svg)
+```mermaid
+sequenceDiagram
+    accTitle: Who receives what you type?
+    accDescr: The shell starts the app. Ask a question at the app prompt, then type quit to return to the shell.
+    participant You
+    participant T as Terminal
+    T-->>You: Shell prompt
+    You->>T: make run
+    T-->>You: App prompt · Ask >
+    You->>T: How many CubeSats?
+    T-->>You: Matches, then Ask >
+    You->>T: quit
+    T-->>You: Shell prompt
+```
 
 | Where you are | What belongs there |
 | --- | --- |

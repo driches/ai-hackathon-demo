@@ -10,8 +10,8 @@ to coding or AI. For hands-on practice, [use the app](tutorial.md) or
 
 Prefer a browser? Run `make guide` and open `reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or
-use **Copy** above a code example. You can read the lessons offline after
-the first build.
+use **Copy** above a code example. The guide renders its Mermaid diagrams
+locally. You can read the lessons offline after the first build.
 
 Run all commands from the project root. Use the same shell for commands that
 share variables. The examples assume macOS or Linux and a completed `make setup`.

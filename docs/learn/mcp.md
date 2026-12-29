@@ -27,7 +27,16 @@ Leave it running. The [server](../../mcp_filesystem.py) takes a **snapshot**
 of the public Markdown files in `knowledge/`. It keeps a copy in memory
 and waits for requests. Restart it to pick up later edits.
 
-![The client in terminal B sends a read_file request. The server in terminal A reads a snapshot and returns three lines directly to the client.](../art/mcp.svg)
+```mermaid
+sequenceDiagram
+    accTitle: One local MCP tool call
+    accDescr: The client in terminal B requests three lines. The server in terminal A reads its snapshot and returns the lines with a truncation flag.
+    participant B as Client in B
+    participant A as Server in A
+    B->>A: read_file<br/>file_path = artemis-i.md<br/>max_lines = 3
+    Note over A: Read the snapshot
+    A-->>B: Three lines<br/>truncated = true
+```
 
 The default address is `http://127.0.0.1:8000/mcp`.
 

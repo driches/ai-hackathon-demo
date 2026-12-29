@@ -28,7 +28,19 @@ first needs to prepare the files. This step is called **ingestion**.
 
 ## Follow three pages through ingestion
 
-![A three-page example has a blank second page. The search index keeps the text and original numbers of pages 1 and 3.](../art/indexing.svg)
+Imagine a three-page PDF. The first page says *Moon*, the second is
+blank and the third says *Mars*. Which page will a search for *Mars* cite?
+
+```mermaid
+flowchart LR
+    accTitle: Indexing a three-page example
+    accDescr: Pages 1 and 3 keep their numbers in the index. Blank page 2 produces no record.
+    A["Page 1 · Moon"] --> B["Index Moon on page 1"]
+    C["Page 2 · Blank"] -.-> D["Skip empty text"]
+    E["Page 3 · Mars"] --> F["Index Mars on page 3"]
+```
+
+The answer is **page 3**, even though the index has just two records.
 
 A **database** stores records that programs can look up. Here, SQLite
 keeps the database in one file, `data/.nasa-pages.sqlite3`. The initial dot

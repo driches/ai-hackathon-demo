@@ -22,7 +22,7 @@ A failed check returns a nonzero exit code.
 | `make lint` | Check the lockfile, Ruff lint and formatting, and installed package compatibility. |
 | `make test` | Run all `test_*.py` files. The LangChain adapters and LangGraph workflow run with simulated HTTP responses. |
 | `make check` or `make debug` | Run lint and the full offline suite. |
-| `make guide` | Rebuild the browser guide, checking local links and chapter anchors. The first run may download formatting tools. |
+| `make guide` | Rebuild the browser guide, render the Mermaid diagrams and check local links and chapter anchors. The first run may download the guide tools. |
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
 | `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits and errors. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |

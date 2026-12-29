@@ -24,7 +24,13 @@ scripts and reviewed notes into `/app`, and sets the starting command to
 `python main.py`. The [build rules](../../.dockerignore) exclude your
 private `.env` file and the contents of `data/`.
 
-![Docker copies reviewed notes into the image at build time. At run time a read-only mount can share the host's PDFs and index with the container.](../art/docker.svg)
+```mermaid
+flowchart TD
+    accTitle: Two ways files reach the container
+    accDescr: Docker copies the Markdown notes into the image during the build. The optional read-only mount exposes the data folder at run time.
+    N["knowledge/*.md"] -->|Copy at build time| I["/app/knowledge"]
+    D["data/"] -.->|Mount read-only| M["/app/data"]
+```
 
 [Docker Compose](../../docker-compose.yaml) gives this configuration a name,
 `demo`. If you have [Docker and Compose running](../integrations.md#docker-compose),

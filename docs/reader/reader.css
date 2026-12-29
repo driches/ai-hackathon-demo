@@ -63,7 +63,11 @@ li::marker {font-weight: bold; color: var(--rust)}
 .cover {margin: 22px 0 26px}
 img {display: block; width: 100%}
 .art {aspect-ratio: 5/2; object-fit: cover}
-.figure {display: block; padding: 0; width: 100%; cursor: zoom-in; margin: 24px auto; position: relative}
+.figure {
+  display: block; padding: 22px 8px; width: 100%; cursor: zoom-in; margin: 24px auto;
+  position: relative; background: #f6f3eb; border-block: 1px solid var(--rule);
+}
+.plate {margin: auto}
 .figure::after {content: "⤢"; position: absolute; right: 4px; bottom: 4px; font-size: 19px; color: var(--teal)}
 blockquote, details {margin: 20px 0; padding: 16px 22px; background: #f5f2e9; border-left: 3px solid var(--rust)}
 blockquote > :last-child, details > :last-child {margin-bottom: 0}
@@ -95,7 +99,7 @@ dialog {width: min(96vw, 1190px); padding: 0; border: 0; background: #f6f3eb; co
 dialog::backdrop {background: #031722da}
 dialog button {display: block; margin-left: auto; padding: 10px 20px; font-weight: bold}
 dialog small {display: none}
-dialog div {overflow: auto}
+dialog div {overflow: auto; max-height: 80dvh}
 dialog img {min-width: 800px}
 @media (prefers-reduced-motion:no-preference) {
   article {animation: arrive .23s ease-out}

@@ -38,6 +38,15 @@ supporting evidence. Measure the improvement on the same questions and
 documents, for example by comparing how often the top four results include
 the passage that answers the question.
 
+## Documentation diagrams
+
+Write diagrams of this repository's code, data and workflows in fenced
+`mermaid` blocks in Markdown. Include an `accTitle` and a one-line
+`accDescr` for readers using assistive technology. Keep raster illustrations
+for stable teaching concepts or decorative artwork. Check each arrow and
+label against the code or an example run, then inspect the diagrams in
+`reports/field-guide.html` after running `make guide`.
+
 ## Verify changes
 
 1. For a new NASA edition, inspect the original, confirm its SHA-256 digest

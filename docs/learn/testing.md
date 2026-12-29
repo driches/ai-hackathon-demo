@@ -39,6 +39,16 @@ four. The last search can return the [cost note](../../knowledge/artemis-cost.md
 It cites page 20, but its text leaves out the weight. The model sees only
 the selected passages.
 
+```mermaid
+flowchart TD
+    accTitle: Score the three searches for the CubeSat weight
+    accDescr: One question finds the weight first. Another finds it later in the top four. The third misses it, even though a note cites the page.
+    A["3 questions"] -->|Weight in first result| B["1 hit"]
+    A -->|Missing from first result| C["Check later results"]
+    C -->|Weight found| D["1 more hit"]
+    C -->|Weight absent| E["1 miss"]
+```
+
 The last question also leaves the satellite type unclear. Replace *small
 satellites* with *small CubeSats*. Page 20 should move to first place.
 For a fair comparison after changing the search code, rerun the original

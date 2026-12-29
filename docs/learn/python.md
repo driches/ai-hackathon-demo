@@ -53,6 +53,19 @@ Python counts positions in a list from zero. `book[2]` selects the third
 passage. The handbook's third line is blank, so the third passage came
 from physical line four.
 
+```mermaid
+flowchart LR
+    accTitle: From the handbook to the Python list
+    accDescr: The program skips blank line 3. Lines 1, 2, 4 and 5 occupy list positions 0, 1, 2 and 3.
+    A["Line 1 · Star chart"] --> B["book[0]"]
+    C["Line 2 · Camera loan"] --> D["book[1]"]
+    E["Line 3 · Blank"] -.-> F["Skip"]
+    G["Line 4 · Telescope loan"] --> H["book[2]"]
+    I["Line 5 · Returns"] --> J["book[3]"]
+    classDef selected fill:#d6ebe5,color:#10293c,stroke:#12646b
+    class G,H selected
+```
+
 Each passage keeps three named values together. Find `class Passage` in
 [the code](../../examples/loan_desk.py). A **class** describes a kind of
 object. Here, `@dataclass(frozen=True)` lets Python build these records for

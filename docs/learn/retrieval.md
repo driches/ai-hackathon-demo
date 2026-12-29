@@ -19,7 +19,15 @@ run both questions from the project root.
 .venv/bin/python main.py "How heavy were the CubeSats?"
 ```
 
-![With “weigh”, PDF page 20 ranks above the note. With “heavy”, the note ranks above the same page.](../art/ranking.svg)
+```mermaid
+flowchart TB
+    accTitle: Two wordings reverse the order of the same two results
+    accDescr: With weigh, PDF page 20 comes first. With heavy, the objectives note comes first and page 20 comes second.
+    A["CubeSats + weigh"] --> B["1 · PDF page 20"] --> C["2 · Objectives note"]
+    D["CubeSats + heavy"] --> E["1 · Objectives note"] --> F["2 · PDF page 20"]
+    classDef page fill:#d6ebe5,color:#10293c,stroke:#12646b
+    class B,F page
+```
 
 Both lists contain the answer. Read the sentence on
 [Artemis I page 20](https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/img/Artemis%20I_Press%20Kit.pdf#page=20).

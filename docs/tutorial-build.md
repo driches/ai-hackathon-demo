@@ -75,7 +75,19 @@ each cover one term. The code keeps the note first and appends the excerpt.
 
 ### Watch the source number change
 
-![When page 20 is returned second, its source ID is 2. It can still be the first reference in a briefing.](art/verification.svg)
+Follow the excerpt from PDF page 20 through both searches. The source ID
+changes with its rank. If the answer cites only that excerpt, the printed
+reference is `[1]` in both cases.
+
+```mermaid
+flowchart TD
+    accTitle: Two routes to the same reference
+    accDescr: Page 20 is source 1 for weigh and source 2 for heavy. In either answer it is the first and only reference.
+    A["CubeSats + weigh"] --> B["Page 20 · Source 1"]
+    C["CubeSats + heavy"] --> D["Page 20 · Source 2"]
+    B --> E["Reference 1 · Page 20"]
+    D --> E
+```
 
 If you skipped the download, run `make verify-sources` or
 [jump to the build](#2-start-a-new-program). This experiment supplies a

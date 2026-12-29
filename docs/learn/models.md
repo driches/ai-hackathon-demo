@@ -43,6 +43,21 @@ Here is a simplified version of the exchange in the
 >
 > **Source 2** · The camera loan period is seven days.
 
+When you enable the library app's Ollama option, the request has two
+messages. The source numbers belong to this question. The app keeps the
+original line numbers so it can print a citation later.
+
+```mermaid
+flowchart TD
+    accTitle: What the library app sends to Ollama for this question
+    accDescr: Instructions form one message. The question and two numbered passages form another. Ollama receives both messages.
+    I["Instructions"] --> S["System message"]
+    Q["Question"] --> U["User message"]
+    E["Sources 1 and 2"] --> U
+    S --> O["Local Ollama model"]
+    U --> O
+```
+
 The app asks for a statement, the number of the source and a supporting
 quote. It can use the number to find the original line even if the model
 never saw the filename.

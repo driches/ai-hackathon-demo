@@ -7,7 +7,16 @@ way to understand their jobs is to follow the information they pass along.
 Start with the [language model primer](models.md) if the words *model* or
 *prompt* are new.
 
-![The program searches first. Local search prints matches. Generation skips an empty result or asks a model and checks the draft.](../art/workflow.svg)
+```mermaid
+flowchart TD
+    accTitle: What happens after the local search?
+    accDescr: Local mode prints results. In AI mode, empty results skip the model. Otherwise generate requests a draft and verify checks it.
+    S["Search locally"] -->|Local mode| L["Show results or no matches"]
+    S -->|AI mode| Q{"Any sources?"}
+    Q -->|No| N["no_evidence"]
+    Q -->|Yes| G["generate"]
+    G -->|Parsed draft| V["verify"]
+```
 
 ## Who decides what runs next?
 

@@ -12,7 +12,13 @@ Ask **“How heavy were the CubeSats?”** With the NASA PDFs indexed, the
 [ranking experiment](retrieval.md) puts the reviewed note first and
 the useful page second. Imagine the model uses only that second passage.
 
-![Source 2 refers to the excerpt on physical page 20. The first citation printed in the answer is labelled 1.](../art/verification.svg)
+```mermaid
+flowchart TD
+    accTitle: One passage with three numbers
+    accDescr: Source 2 is the second search result, from PDF page 20. Citing it first gives it reference number 1.
+    S["Source 2"] -->|Came from| P["PDF page 20"]
+    S -->|Cited first| R["Reference 1"]
+```
 
 - **Source 2** identifies the second passage in this request. That number
   can change when you rephrase the question.
