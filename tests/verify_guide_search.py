@@ -291,6 +291,7 @@ async def check_source_links(page: Page, home: str) -> None:
     for label, fragment in (
         ("site deployment", "publish-the-site"),
         ("JavaScript Detections", "cloudflare-javascript-detections"),
+        ("restore the last verified version", "recover-a-failed-deployment"),
         ("beacon update instructions", "check-cloudflare-web-analytics"),
         ("separate investigation", "publish-the-site"),
     ):
