@@ -142,7 +142,12 @@ def link(page: Path, href: str, revision: str) -> str:
             return (route(key) if revision else "") + f"#{key}--{target.fragment}"
         return route(key) if revision else "#" + key
     prefix = f"{REPO}/blob/{revision}/" if revision else "../"
-    return prefix + file.relative_to(ROOT).as_posix()
+    path = prefix + file.relative_to(ROOT).as_posix()
+    if target.query:
+        path += "?" + target.query
+    if target.fragment:
+        path += "#" + target.fragment
+    return path
 
 
 def picture(page: Path, src: str, revision: str) -> str:
