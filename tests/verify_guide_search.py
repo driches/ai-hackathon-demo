@@ -18,6 +18,7 @@ from threading import Thread
 from playwright.async_api import Page, Route, async_playwright, expect
 
 SITE = Path(__file__).resolve().parents[1] / "reports" / "site"
+GUIDE = "ai-agents-document-tools-tutorial/"
 
 
 def policy() -> str:
@@ -162,7 +163,9 @@ async def check_search(page: Page, home: str) -> None:
     # Hold the real request until after the keypress, independent of machine speed.
     request = await submit_before_load()
     await request.continue_()
-    await expect(page).to_have_url(re.compile(r"/workflow/#workflow--"))
+    await expect(page).to_have_url(
+        re.compile(r"/ai-agents-document-tools-tutorial/workflow/#workflow--")
+    )
     await expect(page.locator(":target")).to_be_visible()
 
     # An edit cancels the submission even if the original term is retyped.
@@ -174,7 +177,9 @@ async def check_search(page: Page, home: str) -> None:
     await expect(first).to_contain_text("source_id")
     await expect(page).to_have_url(home)
     await search.press("Enter")
-    await expect(page).to_have_url(re.compile(r"/workflow/#workflow--"))
+    await expect(page).to_have_url(
+        re.compile(r"/ai-agents-document-tools-tutorial/workflow/#workflow--")
+    )
 
     request = await submit_before_load()
     await search.press("Escape")
@@ -213,11 +218,11 @@ async def check_routes(page: Page, home: str) -> None:
     await expect(page).to_have_title(title)
     await expect(page.locator("article h1")).to_have_text(title)
     await expect(page.locator("#welcome--what-youll-learn + ul a").first).to_have_attribute(
-        "href", "/lab/#lab--2-let-a-small-agent-choose-its-next-action"
+        "href", f"/{GUIDE}lab/#lab--2-let-a-small-agent-choose-its-next-action"
     )
     await expect(page.get_by_role("navigation")).to_be_visible()
     await page.locator("footer a").first.click()
-    await expect(page).to_have_url(home + "terminal/")
+    await expect(page).to_have_url(home + GUIDE + "terminal/")
     await page.locator("a.brand").click()
     await expect(page).to_have_url(home + "ai-agents-document-tools-tutorial/")
     await page.get_by_role("link", name="All tutorials", exact=True).click()
@@ -227,7 +232,7 @@ async def check_routes(page: Page, home: str) -> None:
         "use/#use--find-an-answer-in-nasa-documents",
         "lab/#lab--find-the-fuel-gauge",
     ):
-        await page.goto(home + bookmark)
+        await page.goto(home + GUIDE + bookmark)
         await expect(page.locator("h1:target")).to_be_in_viewport()
         if bookmark.startswith("setup/"):
             await expect(page.locator("h1")).to_have_text(title)
@@ -254,8 +259,15 @@ async def check_routes(page: Page, home: str) -> None:
             await expect(page.locator(":target")).to_be_in_viewport()
         await page.goto(home + "#tutorials")
         await expect(page.locator("#welcome")).to_be_hidden()
-        await page.goto(home + "lab/#lab--6-build-a-persistent-pdf-index")
+        await page.goto(home + GUIDE + "lab/#lab--6-build-a-persistent-pdf-index")
         await expect(page.locator(":target")).to_be_in_viewport()
+
+    await page.goto(home + GUIDE)
+    await page.get_by_role("link", name="Retrieval & ranking").click()
+    await expect(page).to_have_url(home + GUIDE + "retrieval/")
+    await expect(page.locator('link[rel="canonical"]')).to_have_attribute(
+        "href", "https://learn.douglasriches.com/" + GUIDE + "retrieval/"
+    )
 
 
 async def main():

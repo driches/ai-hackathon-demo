@@ -1,10 +1,12 @@
 # Tutorial URLs
 
 The same static build serves the [catalog](https://learn.douglasriches.com/)
-and [How AI Agents Use Tools and Find Answers](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Share
-`/ai-agents-document-tools-tutorial/` for the guide. Its chapters keep their original top-level addresses
-such as `/terminal/` and `/lab/`. The offline reader still starts at
-`#welcome`.
+and [How AI Agents Use Tools and Find Answers](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/).
+The guide and all of its chapters live under `/ai-agents-document-tools-tutorial/`,
+including `/ai-agents-document-tools-tutorial/terminal/` and
+`/ai-agents-document-tools-tutorial/lab/`. The guide's search index, scripts
+and illustrations are in the same folder. The catalog and guide share the
+site stylesheet and icon. The offline reader still starts at `#welcome`.
 
 Existing root links like `/#welcome--try-a-question-on-paper` must keep
 working. The catalog uses a separate template without the chapter sidebar,
@@ -24,15 +26,20 @@ to the canonical guide entry. Each page has its own canonical URL.
    list. Keep the guide's chapter order in `CONTENTS` separate.
 3. Include new pages in the sitemap and give each a matching canonical
    URL. For a new chapter tree, scope its navigation and search to its
-   own guide. Extend the one-level path check in [check_site.py](check_site.py)
+   own guide. Extend the path check in [check_site.py](check_site.py)
    for that prefix and check the new guide's search index separately.
    Keep the published paths in the regression check.
 4. Run `make guide test-site` from the repository root. Preview with
    `.venv/bin/python -m http.server 8001 --bind 127.0.0.1 --directory reports/site`.
    Check the catalog, each guide entry, back links and bookmarked headings.
 
-The build writes only to `reports/`. The existing hosting configuration
-serves the static site with trailing slashes. The Worker permanently redirects the former `/nasa/` entry to the canonical guide URL, preserving query parameters.
+The build writes only to `reports/`. The hosting configuration serves the
+static site with trailing slashes. The former root-level chapter URLs and
+`/nasa/` are no longer served.
+
+If a previous build left the old chapter files in `reports/site/`, the builder
+will report an unexpected file. Move that directory aside and run `make site`
+again to build the new layout. Review the old output before removing it.
 
 ## Publish the site
 
