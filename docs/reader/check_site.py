@@ -9,6 +9,7 @@ from xml.etree import ElementTree
 
 SITE = Path(__file__).resolve().parents[2] / "reports" / "site"
 ORIGIN = "https://learn.douglasriches.com"
+GUIDE_ROOT = "/ai-agents-document-tools-tutorial/"
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
 
@@ -123,30 +124,24 @@ def check_routes(pages):
         "terminal python documents retrieval models workflow citations testing "
         "docker mcp lab use build setup commands demo integrations errors code tests windows"
     )
-    required = {f"/{key}/" for key in keys.split()} | {"/ai-agents-document-tools-tutorial/"}
+    required = {f"{GUIDE_ROOT}{key}/" for key in keys.split()} | {GUIDE_ROOT}
     missing = (required | {"/"}) - pages.keys()
     if missing:
         raise SystemExit(f"Missing published routes: {sorted(missing)}")
+    legacy = {f"/{key}/" for key in keys.split()} & pages.keys()
+    if legacy:
+        raise SystemExit(f"Old chapter URLs still contain pages: {sorted(legacy)}")
     home = pages["/"]
-    if "/ai-agents-document-tools-tutorial/" not in home.cards or len(set(home.cards)) != len(
-        home.cards
-    ):
-        raise SystemExit(
-            "Expected a guide at /ai-agents-document-tools-tutorial/ and distinct tutorial destinations"
-        )
+    if GUIDE_ROOT not in home.cards or len(set(home.cards)) != len(home.cards):
+        raise SystemExit(f"Expected a guide at {GUIDE_ROOT} and distinct tutorial destinations")
     if any(path == "/" or path not in pages for path in home.cards):
         raise SystemExit("Each tutorial card must point to a local tutorial page")
     for path in required:
         page = pages[path]
         if page.current != [path] or not (required | {"/"}) <= set(page.links):
             raise SystemExit(f"Incomplete guide navigation on {path}")
-    welcome = {
-        id_
-        for id_ in pages["/ai-agents-document-tools-tutorial/"].ids
-        if id_ == "welcome" or id_.startswith("welcome--")
-    }
-    if not welcome <= home.ids:
-        raise SystemExit("Missing legacy welcome fragments at /")
+    if any(id_ == "welcome" or id_.startswith("welcome--") for id_ in home.ids):
+        raise SystemExit("The catalog must not contain the tutorial's introductory article")
 
 
 def main():
@@ -157,7 +152,7 @@ def main():
         page = pages[route] = Page(path)
         if name == "404.html":
             continue
-        if path.name != "index.html" or name.count("/") > 1 or page.canonicals != [ORIGIN + route]:
+        if path.name != "index.html" or name.count("/") > 2 or page.canonicals != [ORIGIN + route]:
             raise SystemExit(f"Invalid page path or canonical URL in {name}")
     chapters = set(pages) - {"/404.html"}
     check_routes(pages)
@@ -170,7 +165,9 @@ def main():
     if len(locations) != len(chapters) or set(locations) != {ORIGIN + path for path in chapters}:
         raise SystemExit("Sitemap does not match the published chapters")
 
-    results = json.loads((SITE / "search.json").read_text(encoding="utf-8"))
+    results = json.loads(
+        (SITE / GUIDE_ROOT.lstrip("/") / "search.json").read_text(encoding="utf-8")
+    )
     check_search(pages, results)
     print(f"Checked {len(chapters)} pages, links, sitemap and {len(results)} search entries.")
 

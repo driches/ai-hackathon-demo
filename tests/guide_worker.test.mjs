@@ -8,7 +8,7 @@ const csp = "Content-Security-Policy";
 const rules = readFileSync(new URL("../docs/reader/_headers", import.meta.url), "utf8");
 const security = new Headers([...rules.matchAll(/^  ([\w-]+): (.+)$/gm)].map(m => m.slice(1)));
 security.set("Content-Type", "text/html; charset=utf-8");
-const html = '<script src="/reader.js"></script>';
+const html = '<script src="/ai-agents-document-tools-tutorial/reader.js"></script>';
 
 test("HTML gets a fresh nonce for all three script directives and keeps both beacon pins", async () => {
   const seen = new Set();
@@ -106,10 +106,14 @@ test("only document visits get one pinned analytics tag without a nonce", async 
   assert.equal(config.send.to, "/cdn-cgi/rum");
 });
 
-test("former guide URLs permanently redirect with query parameters", async () => {
-  for (const path of ["/nasa", "/nasa/", "/nasa/index.html"]) {
-    const response = await worker.fetch(new Request(`https://guide.example${path}?q=Orion`), {});
-    assert.equal(response.status, 301);
-    assert.equal(response.headers.get("Location"), "https://guide.example/ai-agents-document-tools-tutorial/?q=Orion");
+test("old chapter URLs are passed through to assets without redirects", async () => {
+  const asset = new Response("Not found", { status: 404 });
+  for (const path of ["/nasa/", "/retrieval/", "/retrieval/index.html", "/search.json"]) {
+    const response = await worker.fetch(new Request(`https://guide.example${path}`), {
+      ASSETS: { fetch: () => asset },
+    });
+    assert.equal(response, asset, path);
+    assert.equal(response.status, 404, path);
+    assert.equal(response.headers.get("Location"), null, path);
   }
 });

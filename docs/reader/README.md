@@ -1,17 +1,17 @@
 # Tutorial URLs
 
 The same static build serves the [catalog](https://learn.douglasriches.com/)
-and [How AI Agents Use Tools and Find Answers](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Share
-`/ai-agents-document-tools-tutorial/` for the guide. Its chapters keep their original top-level addresses
-such as `/terminal/` and `/lab/`. The offline reader still starts at
-`#welcome`.
+and [How AI Agents Use Tools and Find Answers](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/).
+The guide and all of its chapters live under `/ai-agents-document-tools-tutorial/`,
+including `/ai-agents-document-tools-tutorial/terminal/` and
+`/ai-agents-document-tools-tutorial/lab/`. The guide's search index, scripts
+and illustrations are in the same folder. The catalog and guide share the
+site stylesheet and icon. The offline reader still starts at `#welcome`.
 
-Existing root links like `/#welcome--try-a-question-on-paper` must keep
-working. The catalog uses a separate template without the chapter sidebar,
-search or reader scripts. CSS reveals the original welcome article when
-the article or one of its headings is the fragment target. The page stays
-at the old URL. New chapter links, the guide logo and search results point
-to the canonical guide entry. Each page has its own canonical URL.
+The catalog uses a separate template without the tutorial's introductory
+article, chapter sidebar, search or reader scripts. Chapter links, the guide
+logo and search results point inside the tutorial folder. Each page has its
+own canonical URL.
 
 ## Add another tutorial
 
@@ -24,15 +24,20 @@ to the canonical guide entry. Each page has its own canonical URL.
    list. Keep the guide's chapter order in `CONTENTS` separate.
 3. Include new pages in the sitemap and give each a matching canonical
    URL. For a new chapter tree, scope its navigation and search to its
-   own guide. Extend the one-level path check in [check_site.py](check_site.py)
+   own guide. Extend the path check in [check_site.py](check_site.py)
    for that prefix and check the new guide's search index separately.
    Keep the published paths in the regression check.
 4. Run `make guide test-site` from the repository root. Preview with
    `.venv/bin/python -m http.server 8001 --bind 127.0.0.1 --directory reports/site`.
    Check the catalog, each guide entry, back links and bookmarked headings.
 
-The build writes only to `reports/`. The existing hosting configuration
-serves the static site with trailing slashes. The Worker permanently redirects the former `/nasa/` entry to the canonical guide URL, preserving query parameters.
+The build writes only to `reports/`. The hosting configuration serves the
+static site with trailing slashes. The former root-level chapter URLs and
+`/nasa/` are no longer served.
+
+If a previous build left the old chapter files in `reports/site/`, the builder
+will report an unexpected file. Move that directory aside and run `make site`
+again to build the new layout. Review the old output before removing it.
 
 ## Publish the site
 
@@ -56,13 +61,14 @@ only on `douglasriches-document-qa`. The workflow deploys a tagged version
 of the existing Worker and leaves the custom domain in place.
 
 Check **Actions → NASA demo checks → Publish learn.douglasriches.com**.
-The job checks the revision, script policy and search index. After each
-successful Worker deployment, it also runs the [live Chrome check](../../tests/README.md#check-live-analytics)
-against that commit, even if the index check failed. This uses the public
-site token. Only the Worker publishing step receives Cloudflare credentials.
+The job checks the catalog link, chapter URLs, script nonce and revision.
+It also compares the live search index with the tested file. After each
+successful Worker deployment, the [live Chrome check](../../tests/README.md#check-live-analytics)
+runs against that commit, even if the earlier checks failed. Chrome uses
+the public site token. Only the publish step receives Cloudflare credentials.
 
-A failed check marks the job as failed and leaves the deployed version live.
-Check the failing step and [repeat the browser check](../../tests/README.md#check-live-analytics)
+If verification fails, the job fails and the deployed version stays live.
+Inspect the failing step and [repeat the browser check](../../tests/README.md#check-live-analytics)
 before retrying. For a transient failure, re-run the failed job on the
 current `main` run. If the seven-day artifact has expired, re-run all jobs
 on that revision. **Run workflow** for NASA demo checks starts a test-only run.

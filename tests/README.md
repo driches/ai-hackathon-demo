@@ -53,7 +53,7 @@ replacement, stale files, model changes, missing vectors and scans.
 | `make check` or `make debug` | Run lint and the full offline suite. |
 | `make guide` | Rebuild the browser guide, render the Mermaid diagrams and check local links and chapter anchors. The first run may download the guide tools. |
 | `make site` | Build the public chapters and compare every search entry with its rendered heading, text and code. Check links, canonical URLs and the sitemap. Requires a Git checkout. |
-| `make test-site` | Run `make site` and exercise the catalog, old bookmarks, mobile navigation and keyboard search in a local headless Chrome browser. Requires Google Chrome. |
+| `make test-site` | Run `make site` and exercise the catalog, tutorial fragments, mobile navigation and keyboard search in a local headless Chrome browser. Requires Google Chrome. |
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
 | `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits and errors. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
@@ -72,7 +72,7 @@ CI builds both editions on Python 3.15.
 ### Preview the searchable guide
 
 Run `make site`, then `.venv/bin/python -m http.server 8001 --bind 127.0.0.1 --directory reports/site`.
-Open `http://127.0.0.1:8001/` and search for `source_id`.
+Open `http://127.0.0.1:8001/`, choose the tutorial and search for `source_id`.
 Press Enter once and check that the page opens at the first matching section. Press
 Ctrl+C in the terminal to stop the preview.
 
@@ -80,13 +80,14 @@ The [index tests](test_guide_search.py) run in `make check` without a browser.
 They cover missing sections, duplicate targets and lost code examples.
 The [browser test](verify_guide_search.py) in `make test-site` delays the
 first index response until after Enter. It checks navigation, cancellation
-and recovery after a failed request. It serves the built site on loopback
+and recovery after a failed request. Chapter URLs and search results stay under
+the tutorial's folder. It serves the built site on loopback
 and uses a [separate Playwright lockfile](verify_guide_search.py.lock).
 The first run may download these test dependencies.
 
 After a merge, [GitHub Actions](../.github/workflows/ci.yml) waits for every
 `main` check to pass, then publishes the tested site and checks the live
-revision, search index, [analytics and bot detection](#check-live-analytics).
+revision, catalog, chapter URLs, search index, [analytics and bot detection](#check-live-analytics).
 Pull requests and manual test runs never publish or send real page views.
 See [site deployment](../docs/reader/README.md#publish-the-site) for the
 release steps and how to retry a failed deployment.

@@ -10,9 +10,10 @@ directory = "../../reports/site"
 binding = "ASSETS"
 # HTML, including the custom 404, needs a fresh CSP on each request.
 run_worker_first = [
-  "/*", "!/art/library.jpg", "!/art/model.jpg", "!/art/orbit.jpg",
-  "!/reader.js", "!/search.js", "!/reader.css",
-  "!/search.json", "!/planet.svg", "!/robots.txt", "!/sitemap.xml"
+  "/*", "!/ai-agents-document-tools-tutorial/art/library.jpg",
+  "!/ai-agents-document-tools-tutorial/art/model.jpg", "!/ai-agents-document-tools-tutorial/art/orbit.jpg",
+  "!/ai-agents-document-tools-tutorial/reader.js", "!/ai-agents-document-tools-tutorial/search.js",
+  "!/ai-agents-document-tools-tutorial/search.json", "!/reader.css", "!/planet.svg", "!/robots.txt", "!/sitemap.xml"
 ]
 html_handling = "force-trailing-slash"
 not_found_handling = "404-page"
