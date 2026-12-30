@@ -49,7 +49,11 @@ def test_install_and_refresh_published_guide(response):
     for html in (HTML, HTML.replace(b"Guide", b"Updated")):
         response(archive(body=html))
         assert guide.main() == 0
-        guide.urlopen.assert_called_once_with(guide.URL, timeout=30)
+        guide.urlopen.assert_called_once()
+        request = guide.urlopen.call_args.args[0]
+        assert request.full_url == guide.URL
+        assert request.get_header("User-agent").startswith("NASA-Demo-Guide/")
+        assert guide.urlopen.call_args.kwargs == {"timeout": 30}
         assert Path("reports/field-guide.html").read_bytes() == html
         assert list(guide.OUTPUT.parent.iterdir()) == [guide.OUTPUT]
 

@@ -86,7 +86,8 @@ You can check that number on
 | Compare two ways to search a PDF | [The two-page experiment](#one-pdf-two-searches) |
 
 To read offline, run `make guide` after setup while you're online.
-It downloads the published edition and saves it as `reports/field-guide.html`.
+It downloads the [published offline edition](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/field-guide.zip)
+and saves it as `reports/field-guide.html`.
 Open that file in your browser. Lessons, illustrations and diagrams work
 offline. Links to GitHub and external sources need an internet connection.
 

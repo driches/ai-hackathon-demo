@@ -7,7 +7,7 @@ from http.client import HTTPException
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
 URL = "https://learn.douglasriches.com/ai-agents-document-tools-tutorial/field-guide.zip"
@@ -17,7 +17,13 @@ MAX_HTML = 32 * 1024 * 1024
 
 
 def download() -> bytes:
-    with urlopen(URL, timeout=30) as response:
+    request = Request(
+        URL,
+        headers={
+            "User-Agent": "NASA-Demo-Guide/1.0 (https://github.com/driches/ai-hackathon-demo)"
+        },
+    )
+    with urlopen(request, timeout=30) as response:
         if response.status != 200 or response.geturl() != URL:
             raise ValueError("Unexpected guide download response")
         data = response.read(MAX_ARCHIVE + 1)

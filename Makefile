@@ -59,7 +59,7 @@ lint:
 	uv lock --check
 	$(RUN) ruff check .
 	$(RUN) ruff format --check .
-	uv pip check
+	uv pip check --python .venv/bin/python
 
 check debug: lint test
 
