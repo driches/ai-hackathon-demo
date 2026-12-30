@@ -47,8 +47,9 @@ explicitly starts those same checks with a `guide-auto-merged` event.
 Only the Actions bot can publish this way, and the event must name the
 current commit on `main`.
 
-The Python 3.15 job builds the guide, runs the Chrome, Worker and Docker tests,
-and saves `reports/site/`, the Worker, its Wrangler configuration and the
+The Python 3.15 job builds the guide and runs the Chrome, Worker and Docker
+tests plus the [fresh-clone walkthrough](../../tests/README.md#rehearse-every-chapter).
+It saves `reports/site/`, the Worker, its Wrangler configuration and the
 Chrome test with its lockfile, along with the release scripts and the
 Wrangler manifest and lockfile. Both CI and the publish job run
 `npm ci --ignore-scripts` and check that the locked CLI starts before

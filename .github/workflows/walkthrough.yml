@@ -1,0 +1,33 @@
+name: Tutorial walkthrough
+
+# ci.yml already requires this check on main. Keep its merge evidence
+# specific to main, even when two PRs share a head commit.
+on:
+  pull_request:
+    branches-ignore: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tutorial-walkthrough-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  walkthrough:
+    name: Rehearse every tutorial chapter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.15"
+          enable-cache: false
+      - name: Install locked dependencies
+        run: make setup
+      - run: make test-walkthrough

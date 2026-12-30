@@ -194,7 +194,8 @@ make check
 
 This runs the offline tests, including both provider adapters with simulated
 responses and real loopback MCP sessions. [GitHub Actions](.github/workflows/ci.yml)
-runs these checks on pull requests to `main` and pushes to `main`.
+runs these checks on pull requests to `main` and pushes to `main`. Every
+pull request also [rehearses each chapter from a fresh clone](tests/README.md#rehearse-every-chapter).
 
 With Docker running and [Compose v2 installed](docs/integrations.md#docker-compose),
 you can check the container separately without API keys or a local model.
