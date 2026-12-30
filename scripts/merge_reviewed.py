@@ -13,6 +13,7 @@ ACTIONS_BOT = 41898282  # github-actions[bot]
 OWNER_ID = "MDQ6VXNlcjMyMjAwNzA="  # driches
 BOT = "BOT_kgDOC98s_g"  # chatgpt-codex-connector
 MARKER = "<!-- codex-pull-request-review-summary -->"
+RECEIPT = "<!-- codex-review-receipt:v1 -->"
 MATRIX = {f"Python 3.{minor}" for minor in range(12, 16)}
 GATE = "Codex review and approval"
 PUBLISHER = 375730805  # driches-tutorial-review-gate[bot], GitHub App 6470940
@@ -36,7 +37,7 @@ query($number: Int!) {
         pageInfo { hasPreviousPage }
         nodes {
           author { ... on Bot { id } } editor { ... on Bot { id } }
-          body createdAt updatedAt lastEditedAt isMinimized
+          id body createdAt updatedAt lastEditedAt isMinimized
         }
       }
       reviewThreads(first: 100) {
@@ -71,6 +72,22 @@ query($number: Int!) {
 }
 """
 
+# Fetch only the trusted summary's history, and only for a written decision.
+CLEARANCE_QUERY = """
+query($id: ID!, $short: String!) {
+  repository(owner: "driches", name: "ai-hackathon-demo") {
+    object(expression: $short) { __typename oid }
+  }
+  node(id: $id) {
+    ... on IssueComment {
+      userContentEdits(first: 2) {
+        nodes { editor { ... on Bot { id } } editedAt deletedAt diff }
+      }
+    }
+  }
+}
+"""
+
 
 def api(path, *options):
     env = os.environ.copy()
@@ -97,8 +114,103 @@ def snapshot(number):
     return pr
 
 
-def reviewed(comment, sha, thumbs_up=()):
-    """Only the connector's own unmodified, machine-readable summary can authorize."""
+def review_state(body):
+    lines = body.splitlines()
+    if len(lines) < 2 or lines[0] != MARKER:
+        return None
+    match = re.fullmatch(r"<!-- codex-review-state:v1 (.+) -->", lines[1])
+    if not match:
+        return None
+    try:
+        receipt = json.loads(match[1])
+    except ValueError:
+        return None
+    if not isinstance(receipt, dict) or set(receipt) != {"code_review", "security_review"}:
+        return None
+    return receipt
+
+
+def clean_decision(body, short):
+    """Match the entire v1 decision, apart from the connector's help section."""
+    body, footer, details = body.partition(
+        "\n\n<details> <summary>ℹ️ About Codex security reviews in GitHub</summary>"
+    )
+    if footer and (details.count("</details>") != 1 or not details.rstrip().endswith("</details>")):
+        return False
+    fields = body.split("\n\n")
+    return (
+        len(fields) == 6
+        and fields[0] == RECEIPT
+        and fields[1] == "### 🛡️ Codex Security Review"
+        and fields[2]
+        == "Security review completed. No security issues were found in this pull request."
+        and fields[3] == f"**Reviewed commit:** `{short}`"
+        and re.fullmatch(
+            r"\[View security finding report\]\(https://chatgpt\.com/codex/cloud/tasks/task_e_[0-9a-f]{32}\)",
+            fields[4],
+        )
+        is not None
+        and fields[5] == "_Only the user who started this review can view the report in Codex._"
+    )
+
+
+def written_clearance(summary, sha, comments):
+    """Pair one unedited connector decision with its running → completed transition."""
+    decisions = [
+        c
+        for c in comments
+        if (c["author"] or {}).get("id") == BOT and c["body"].startswith(RECEIPT)
+    ]
+    if not decisions or not summary["lastEditedAt"] or not re.fullmatch("[0-9a-f]{40}", sha):
+        return False
+    # The receipt uses ten hex characters. Resolve them independently and require both
+    # summary revisions to name the full current commit, even on a repeated review.
+    short = sha[:10]
+    result = api(
+        "graphql",
+        "-f",
+        f"query={CLEARANCE_QUERY}",
+        "-f",
+        f"id={summary['id']}",
+        "-f",
+        f"short={short}",
+    )["data"]
+    if result["repository"]["object"] != {"__typename": "Commit", "oid": sha}:
+        return False
+    edits = ((result["node"] or {}).get("userContentEdits") or {}).get("nodes") or []
+    if len(edits) != 2 or any(
+        not e or e["deletedAt"] or not e["diff"] or (e["editor"] or {}).get("id") != BOT
+        for e in edits
+    ):
+        return False
+    finished, started = edits
+    if finished["diff"] != summary["body"] or finished["editedAt"] != summary["lastEditedAt"]:
+        return False
+    previous = review_state(started["diff"])
+    if not previous or previous["security_review"] != {
+        "commit_sha": sha,
+        "status": "running",
+        "has_any_findings": None,
+        "has_unresolved_findings": None,
+    }:
+        return False
+    # Codex posts the decision *before* editing the summary to completed.
+    recent = [c for c in decisions if c["createdAt"] > started["editedAt"]]
+    if len(recent) != 1:
+        return False
+    decision = recent[0]
+    return (
+        decision["createdAt"] <= finished["editedAt"]
+        and decision["isMinimized"] is False
+        and decision["editor"] is None
+        and decision["lastEditedAt"] is None
+        and decision["createdAt"] == decision["updatedAt"]
+        and clean_decision(decision["body"], short)
+    )
+
+
+def reviewed(comment, sha, thumbs_up=(), comments=()):
+    """Only the connector's own machine-readable summary can authorize."""
     if (comment["author"] or {}).get("id") != BOT or comment["isMinimized"]:
         return False
     edited = (
@@ -106,17 +218,8 @@ def reviewed(comment, sha, thumbs_up=()):
     )
     if edited and (comment["editor"] or {}).get("id") != BOT:
         return False
-    lines = comment["body"].splitlines()
-    if len(lines) < 2 or lines[0] != MARKER:
-        return False
-    match = re.fullmatch(r"<!-- codex-review-state:v1 (.+) -->", lines[1])
-    if not match:
-        return False
-    try:
-        receipt = json.loads(match[1])
-    except ValueError:
-        return False
-    if not isinstance(receipt, dict) or set(receipt) != {"code_review", "security_review"}:
+    receipt = review_state(comment["body"])
+    if not receipt:
         return False
     for name, review in receipt.items():
         if not isinstance(review, dict) or set(review) != {
@@ -128,15 +231,15 @@ def reviewed(comment, sha, thumbs_up=()):
             return False
         if review["status"] != "completed" or review["commit_sha"] != sha:
             return False
-        # The security report can omit both findings flags. In that case require
-        # the connector's all-clear reaction posted after this summary update.
+        # Only a completed security review with both flags omitted needs extra proof.
         findings = review["has_any_findings"]
         unresolved = review["has_unresolved_findings"]
         if name == "security_review" and findings is None and unresolved is None:
-            if not any(
+            reacted = any(
                 (r["user"] or {}).get("id") == BOT and r["createdAt"] >= comment["updatedAt"]
                 for r in thumbs_up
-            ):
+            )
+            if not reacted and not written_clearance(comment, sha, comments):
                 return False
         elif not isinstance(findings, bool) or unresolved is not False:
             return False
@@ -235,7 +338,9 @@ def preflight(pr):
         for c in pr["comments"]["nodes"]
         if (c["author"] or {}).get("id") == BOT and c["body"].startswith(MARKER)
     ]
-    if len(receipts) != 1 or not reviewed(receipts[0], sha, pr["reactions"]["nodes"]):
+    if len(receipts) != 1 or not reviewed(
+        receipts[0], sha, pr["reactions"]["nodes"], pr["comments"]["nodes"]
+    ):
         return "waiting for clean Codex code and security reviews of this commit"
     if any(not t["isResolved"] for t in pr["reviewThreads"]["nodes"]):
         return "unresolved review threads"

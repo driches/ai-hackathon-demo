@@ -259,10 +259,18 @@ again just before merging.
 | If the PR is waiting | What to check |
 | --- | --- |
 | Tests are incomplete | All four Python jobs and any other PR checks must pass. The publish job skips PRs by design. If the tested base has changed, update the branch from `main`. |
-| Codex is still reviewing | Both reviews must finish on the latest commit without unresolved findings. If a completed security review omits finding counts, the script also requires a fresh thumbs-up from the Codex bot. A reaction alone cannot release a PR. |
+| Codex is still reviewing | Both reviews must finish on the latest commit without unresolved findings. If Codex leaves both security finding fields blank, look for its fresh thumbs-up or its written all-clear for that review. |
 | Someone found a problem | Address the feedback, resolve the discussion and clear any requests for changes. An outdated thread can still be open. |
 | Another PR shares the commit | GitHub applies a status to the whole commit. Close the duplicate PR or give it a distinct commit. The merger checks every open PR targeting `main`, including drafts and forks. |
 | The change comes from outside | For any fork or author without write access, **driches** must approve the latest commit on GitHub. Another push requires fresh approval. A writer using a branch in this repository can merge automatically without human approval. |
+
+Codex may post “No security issues were found in this pull request” just
+before it marks a security review complete. The merger checks the edit
+history of the Codex summary. It accepts one visible, unedited Codex receipt
+posted during that review, with a short commit ID that GitHub resolves to
+the full commit under review. A copied comment or an earlier review of the
+same commit cannot provide clearance. If the result is missing, you can
+request a fresh review by commenting `@codex security review` on the PR.
 
 [GitHub code review limits](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/managing-pull-request-reviews-in-your-repository)
 restrict approvals and requests for changes to people with explicit repository access. If you
