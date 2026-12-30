@@ -1,11 +1,18 @@
-# Find an answer in NASA documents
+# Find evidence and check an answer
 
 [Learning guide](learn/README.md) · **Part 1** · [Part 2 · Read the code and build your own](tutorial-build.md)
 
-How many CubeSats did NASA plan to deploy on Artemis I? How much did each
-weigh? A search can return the same paragraph for both questions and answer
-only one. In this tutorial you'll find out why, recover the missing fact and
-test how much confidence to put in a citation.
+In Part 1 you'll learn to search NASA documents with Python and check an
+answer against the original PDF. Try two questions about the small
+satellites in the Artemis I mission plan.
+
+- How many CubeSats did NASA plan to deploy?
+- How much did each weigh?
+
+The same note matches both questions but answers only one. You'll make the
+PDFs searchable to find the missing fact, see how wording changes the order
+of results and discover why a misleading claim can pass a citation check.
+Then you'll try the search on a collection of your own.
 
 **Retrieval-augmented generation (RAG)** means finding relevant material
 *before* asking a language model to write an answer. This project lets you

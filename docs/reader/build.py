@@ -70,7 +70,7 @@ CONTENTS = {
     ],
     "Hands-on tutorials": [
         ("lab", "Agents, MCP & vector RAG", "docs/learn/lab.md"),
-        ("use", "Use the NASA app", "docs/tutorial.md"),
+        ("use", "Find and check evidence", "docs/tutorial.md"),
         ("build", "Build a library app", "docs/tutorial-build.md"),
     ],
     "Reference": [
@@ -88,14 +88,24 @@ PAGES = [page for group in CONTENTS.values() for page in group]
 ROUTES = {ROOT / path: key for key, _, path in PAGES}
 
 
-GUIDE_BRAND = "NASA document Q&amp;A<small>Illustrated field guide</small>"
+GUIDE_TITLE = (
+    (ROOT / "docs/learn/README.md").read_text(encoding="utf-8").splitlines()[0].removeprefix("# ")
+)
+GUIDE_BRAND = "AI Agents in Python<small>Illustrated field guide</small>"
+# Keep existing web and offline bookmarks when a chapter gets a new title.
+PUBLISHED_SLUGS = {
+    "welcome": "a-field-guide-to-document-qa",
+    "setup": "nasa-document-qa",
+    "lab": "find-the-fuel-gauge",
+    "use": "find-an-answer-in-nasa-documents",
+}
 TUTORIALS = [
     (
         "/nasa/",
-        "NASA document Q&A",
+        GUIDE_TITLE,
         (
-            "Follow a question from a lunar mission brief to a cited answer. "
-            "Learn Python search, MCP tools and local vector retrieval at your own pace."
+            "Build a Python agent that decides when to open a file and when to ask for help. "
+            "Then search NASA mission documents and check an AI answer against the original page."
         ),
         "orbit.jpg",
     ),
@@ -187,6 +197,8 @@ def chapter(index: int, revision: str = "") -> tuple[str, list[dict[str, str]]]:
         if token.type == "heading_open":
             title = tokens[i + 1].content
             slug = re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+            if token.tag == "h1":
+                slug = PUBLISHED_SLUGS.get(key, slug)
             token.attrSet("id", f"{key}--{slug}")
             url = route(key) if token.tag == "h1" else route(key) + f"#{key}--{slug}"
             sections.append({"title": label, "heading": title, "url": url, "text": ""})
@@ -215,7 +227,7 @@ def chapter(index: int, revision: str = "") -> tuple[str, list[dict[str, str]]]:
             pager.append(f'<a href="{url}"><small>{prefix}</small>{escape(title)}</a>')
     content = (
         f'<article id="{key}" tabindex="-1" aria-label="{escape(label)}">'
-        f'<div class="folio">NASA document Q&amp;A <span>/</span> {index + 1:02}</div>'
+        f'<div class="folio">{escape(label)} <span>/</span> {index + 1:02}</div>'
         f"{body}<footer>{''.join(pager)}</footer></article>"
     )
     return content, sections
@@ -239,9 +251,7 @@ def read(name: str) -> str:
 
 def build():
     html = read("reader.html").format(
-        head="<title>NASA document Q&amp;A · Field guide</title><style>"
-        + read("reader.css")
-        + "</style>",
+        head=f"<title>{escape(GUIDE_TITLE)}</title><style>" + read("reader.css") + "</style>",
         home="#welcome",
         brand=GUIDE_BRAND,
         icon=read("planet.svg"),
@@ -302,7 +312,8 @@ def website():
             section["text"] = " ".join(section["text"].split())
         search.extend(sections)
         path = route(key)
-        title = escape(sections[0]["heading"]) + " · NASA document Q&amp;A"
+        heading = sections[0]["heading"]
+        title = escape(heading if heading == GUIDE_TITLE else f"{heading} · {GUIDE_TITLE}")
         description = escape(textwrap.shorten(sections[0]["text"], 170, placeholder="…"))
         pages[path.lstrip("/") + "index.html"] = web_page(path, key, title, description, content)
         if key == "welcome":
@@ -325,9 +336,9 @@ def website():
     pages["sitemap.xml"] = (
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     )
-    pages["404.html"] = """<!doctype html><html lang="en"><meta charset="utf-8">
+    pages["404.html"] = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Page not found · NASA document Q&amp;A</title><link rel="stylesheet" href="/reader.css">
+<title>Page not found · {escape(GUIDE_TITLE)}</title><link rel="stylesheet" href="/reader.css">
 <article><h1>Page not found</h1><a href="/nasa/">Return to the field guide</a></article></html>"""
     pages["_headers"] = read("_headers")
     pages["planet.svg"] = read("planet.svg")

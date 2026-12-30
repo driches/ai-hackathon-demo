@@ -1,22 +1,32 @@
-# NASA document Q&A
+# How AI Agents Use Tools and Find Answers
 
-[All tutorials](https://learn.douglasriches.com/) · **[Open the NASA tutorial](https://learn.douglasriches.com/nasa/)** · [First run](#first-run) · [Python lab](docs/learn/lab.md) · [How it works](common/README.md)
+This beginner’s tutorial includes a Python app that searches documents
+and shows you the passages it finds. You’ll learn how an agent chooses
+which tool to use and how to check an AI answer against its sources.
+
+**Should the agent open a file or ask for a better hint?** In the
+[Python lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action),
+you’ll write a rule that decides based on how many filenames match.
+You can run it without a model or API key.
+
+For the search exercises, try a question about NASA’s mission plans.
+**How many CubeSats did NASA plan to deploy on Artemis I?** The app finds
+the [mission objectives note](knowledge/artemis-i.md), which says **10**.
+You can check that number on
+[page 11 of the Artemis I press kit](https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/img/Artemis%20I_Press%20Kit.pdf#page=11).
+
+**[Open the tutorial](https://learn.douglasriches.com/nasa/)** · [First run](#first-run) · [Code](common/README.md) · [All tutorials](https://learn.douglasriches.com/)
 
 ![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
-
-**Which instrument measures fuel in a spacecraft tank?** Follow the question
-from a Python command to the Radio Frequency Mass Gauge on
-[page 12 of NASA’s CLPS press kit](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12).
-Then check whether a generated answer says more than that page supports.
 
 ## Start here
 
 | I want to… | Start with |
 | --- | --- |
 | Learn before installing anything | [The illustrated field guide](https://learn.douglasriches.com/nasa/) |
+| Build an agent that uses two tools | [The Python agent lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action) |
 | Run my first Python search | [Part 1 · Find and check an answer](docs/tutorial.md) |
 | Build a smaller app | [Part 2 · Write a library assistant](docs/tutorial-build.md) |
-| Call a tool and follow an agent’s decisions | [The read-only MCP lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action) |
 | Compare two ways to search a PDF | [The two-page experiment](#one-pdf-two-searches) |
 
 The website is the published edition. For the lessons in this checkout,
@@ -120,9 +130,11 @@ the retrieved text to answer. The embedding model finds similar passages.
 A separate chat model writes the draft. The app checks source numbers and
 copied quotes. **You check the claim.**
 
+**Which instrument measures fuel in a spacecraft tank?**
 [Run the NASA example](docs/learn/lab.md#8-retrieve-a-nasa-page-then-generate)
-to retrieve page 12 before asking a local writer to explain it. The first
-run downloads three PDFs. A chat model may need several GB. Rebuild with
+and check the model’s explanation of the Radio Frequency Mass Gauge against
+[page 12 of NASA’s CLPS press kit](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12).
+The first run downloads three PDFs. A chat model may need several GB. Rebuild with
 `ingest.py --embed ollama` after any word-only rebuild, including
 `make verify-sources`. [Trace the implementation](common/README.md) or
 [inspect the design review](REVIEW.md#why-this-design-fits-the-demo).

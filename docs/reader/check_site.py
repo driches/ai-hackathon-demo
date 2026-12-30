@@ -129,7 +129,7 @@ def check_routes(pages):
         raise SystemExit(f"Missing published routes: {sorted(missing)}")
     home = pages["/"]
     if "/nasa/" not in home.cards or len(set(home.cards)) != len(home.cards):
-        raise SystemExit("Expected a NASA tutorial card and distinct tutorial destinations")
+        raise SystemExit("Expected a guide at /nasa/ and distinct tutorial destinations")
     if any(path == "/" or path not in pages for path in home.cards):
         raise SystemExit("Each tutorial card must point to a local tutorial page")
     for path in required:

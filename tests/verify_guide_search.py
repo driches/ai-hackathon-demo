@@ -74,11 +74,19 @@ async def check_search(page: Page, home: str) -> None:
 
 
 async def check_routes(page: Page, home: str) -> None:
+    title = "How AI Agents Use Tools and Find Answers"
     await page.goto(home)
     await expect(page.locator("aside, nav, input, script, dialog")).to_have_count(0)
     await expect(page.locator("#welcome")).to_be_hidden()
-    await page.locator('.course[href="/nasa/"]').click()
+    card = page.locator('.course[href="/nasa/"]')
+    await expect(card.locator("h2")).to_have_text(title)
+    await card.click()
     await expect(page).to_have_url(home + "nasa/")
+    await expect(page).to_have_title(title)
+    await expect(page.locator("article h1")).to_have_text(title)
+    await expect(page.locator("#welcome--what-youll-learn + ul a").first).to_have_attribute(
+        "href", "/lab/#lab--2-let-a-small-agent-choose-its-next-action"
+    )
     await expect(page.get_by_role("navigation")).to_be_visible()
     await page.locator("footer a").first.click()
     await expect(page).to_have_url(home + "terminal/")
@@ -86,6 +94,15 @@ async def check_routes(page: Page, home: str) -> None:
     await expect(page).to_have_url(home + "nasa/")
     await page.get_by_role("link", name="All tutorials", exact=True).click()
     await expect(page).to_have_url(home)
+    for bookmark in (
+        "setup/#setup--nasa-document-qa",
+        "use/#use--find-an-answer-in-nasa-documents",
+        "lab/#lab--find-the-fuel-gauge",
+    ):
+        await page.goto(home + bookmark)
+        await expect(page.locator("h1:target")).to_be_in_viewport()
+        if bookmark.startswith("setup/"):
+            await expect(page.locator("h1")).to_have_text(title)
     for width in (390, 1280):
         await page.set_viewport_size({"width": width, "height": 800})
         await page.goto(home)
@@ -94,6 +111,7 @@ async def check_routes(page: Page, home: str) -> None:
         for fragment in (
             "welcome",
             "welcome--a-field-guide-to-document-qa",
+            "welcome--what-youll-learn",
             "welcome--try-a-question-on-paper",
             "welcome--choose-a-starting-point",
             "welcome--explore-the-systems",
