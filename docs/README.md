@@ -13,7 +13,9 @@ including the code examples. Press Enter once to open the first result,
 even while the index loads. Edit the query or press Escape to cancel.
 Search runs in your browser. The hosted guide uses [Cloudflare Web
 Analytics](https://developers.cloudflare.com/web-analytics/) to measure
-page visits and performance. The offline copy sends no analytics.
+page visits and performance. Cloudflare also runs a browser check for
+automated traffic and can set a `cf_clearance` cookie. The offline copy
+uses neither service.
 
 For a local copy, run `make guide` and open `reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or

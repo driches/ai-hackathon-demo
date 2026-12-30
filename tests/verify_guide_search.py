@@ -2,13 +2,14 @@
 # requires-python = ">=3.12"
 # dependencies = ["playwright==1.66.1"]
 # ///
-"""Exercise the built guide in Chrome or opt in to one live analytics check."""
+"""Exercise the built guide in Chrome or opt in to live Cloudflare checks."""
 
 import argparse
 import asyncio
 import base64
 import hashlib
 import re
+import secrets
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -37,6 +38,10 @@ def beacon_pins(csp: str) -> tuple[str, str]:
     return url, digest
 
 
+def with_nonce(csp: str, nonce: str) -> str:
+    return re.sub(r"\bscript-src(?:-elem)? 'self'", lambda m: f"{m[0]} 'nonce-{nonce}'", csp)
+
+
 async def check_policy(page: Page, home: str) -> None:
     # Replace only the digest with a harmless fixture. Never fetch analytics in CI.
     csp = policy()
@@ -46,14 +51,17 @@ async def check_policy(page: Page, home: str) -> None:
         b"() => document.title += 'sent', () => document.title += 'blocked');"
     )
     digest = "sha512-" + base64.b64encode(hashlib.sha512(script).digest()).decode()
-    fixture = csp.replace(pin, digest)
+    nonce = base64.b64encode(secrets.token_bytes(18)).decode()
+    fixture = with_nonce(csp.replace(pin, digest), nonce)
     allowed = f'<script src="{url}" integrity="{digest}" crossorigin="anonymous"></script>'
     html = f"""<!doctype html><title></title>
         {allowed}
         <script src="{url}"></script>
         {allowed.replace(url, url + "0")}
         {allowed.replace("static.cloudflareinsights.com", "example.invalid")}
-        <script>{script.decode()}</script>"""
+        <script>{script.decode()}</script>
+        <script nonce="wrong">document.title += 'wrong'</script>
+        <script nonce="{nonce}">document.documentElement.id = 'allowed'</script>"""
     requests = []
 
     async def serve(route: Route) -> None:
@@ -71,14 +79,29 @@ async def check_policy(page: Page, home: str) -> None:
 
     await page.route("**/*", serve)
     await page.goto(home)
+    await expect(page.locator("html")).to_have_id("allowed")
     await expect(page).to_have_title("blocked")
     assert requests == [url], requests
 
 
-async def check_live_analytics(page: Page) -> None:
+def check_live_policy(headers: dict[str, str]) -> str:
+    observed = headers["content-security-policy"]
+    match = re.search(r"script-src 'self' 'nonce-([A-Za-z0-9+/]{24})'", observed)
+    assert match and observed == with_nonce(policy(), match[1]), "Unexpected live script policy"
+    assert "no-store" in headers["cache-control"]
+    return match[1]
+
+
+async def check_live_cloudflare(page: Page) -> None:
     host = "https://learn.douglasriches.com"
-    csp = policy()
-    url, pin = beacon_pins(csp)
+    url, pin = beacon_pins(policy())
+    violations = asyncio.Event()
+
+    def check_console(message):
+        if "Content Security Policy" in message.text:
+            violations.set()
+
+    page.on("console", check_console)
 
     def is_report(response):
         return (
@@ -86,16 +109,39 @@ async def check_live_analytics(page: Page) -> None:
             and response.url.partition("?")[0] == host + "/cdn-cgi/rum"
         )
 
-    async with page.expect_response(is_report) as report, page.expect_response(url) as beacon:
+    def is_detection(response):
+        return response.request.method == "POST" and response.url.startswith(
+            host + "/cdn-cgi/challenge-platform/"
+        )
+
+    assert not await page.context.cookies(host)
+    async with (
+        page.expect_response(is_report) as report,
+        page.expect_response(url) as beacon,
+        page.expect_response(is_detection) as detection,
+    ):
         document = await page.goto(host + "/nasa/")
-        assert document and document.ok and document.headers["content-security-policy"] == csp
+        assert document and document.ok
+        nonce = check_live_policy(document.headers)
+        inline = page.locator("script:not([src])")
+        await expect(inline).to_have_count(1)
+        assert await inline.evaluate("s => s.textContent.includes('/cdn-cgi/challenge-platform/')")
+        assert await inline.evaluate("script => script.nonce") == nonce
         tag = page.locator("script[data-cf-beacon]")
         await expect(tag).to_have_count(1)
         await expect(tag).to_have_attribute("src", url)
         await expect(tag).to_have_attribute("integrity", pin)
+        assert not await tag.evaluate("script => script.nonce"), "Beacon must require both pins"
     assert (await beacon.value).status == 200
     assert (await report.value).status == 204
     print("Verified the pinned beacon and a same-origin POST to /cdn-cgi/rum (204).")
+    result = await detection.value
+    await result.finished()
+    assert result.ok and any(c["name"] == "cf_clearance" for c in await page.context.cookies(host))
+    assert not violations.is_set(), "Chrome reported a Content Security Policy violation"
+    again = await page.request.get(host + "/nasa/")
+    assert again.ok and check_live_policy(again.headers) != nonce
+    print(f"Verified fresh nonces, JavaScript Detections POST ({result.status}) and cf_clearance.")
 
 
 async def check_search(page: Page, home: str) -> None:
@@ -212,10 +258,14 @@ async def check_routes(page: Page, home: str) -> None:
 
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live-analytics", action="store_true", help="send a real page view")
+    parser.add_argument(
+        "--live-analytics",
+        action="store_true",
+        help="check analytics and bot detection on a real page view",
+    )
     if parser.parse_args().live_analytics:
         async with async_playwright() as pw, await pw.chromium.launch(channel="chrome") as browser:
-            await check_live_analytics(await browser.new_page())
+            await check_live_cloudflare(await browser.new_page())
         return
 
     handler = partial(GuideHandler, directory=str(SITE))
