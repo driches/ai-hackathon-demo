@@ -189,7 +189,12 @@ def test_deployment_runs_both_live_checks_and_keeps_failures_visible():
     workflow = yaml.safe_load((Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text())
     jobs = workflow["jobs"]
     files = jobs["check"]["steps"][-1]["with"]["path"].splitlines()
-    assert {"scripts/guide_release.py", "scripts/verify_live_guide.sh"} <= set(files)
+    assert {
+        "scripts/guide_release.py",
+        "scripts/verify_live_guide.sh",
+        "scripts/guide-cli/package.json",
+        "scripts/guide-cli/package-lock.json",
+    } <= set(files)
     steps = {step["id"]: step for step in jobs["deploy"]["steps"] if "id" in step}
     assert list(steps) == ["tip", "baseline", "publish", "urls", "browser", "rollback", "recovered"]
     assert {steps[k]["name"] for k in ("urls", "browser")} == release.CHECKS
@@ -204,3 +209,17 @@ def test_deployment_runs_both_live_checks_and_keeps_failures_visible():
     )
     assert "steps.rollback.outcome == 'success'" in steps["recovered"]["if"]
     assert "steps.recovered.outcome == 'success'" in jobs["deploy"]["steps"][-1]["if"]
+
+
+def test_daily_https_check_stays_independent_of_deployment():
+    path = Path(__file__).parents[1] / ".github/workflows/guide-https.yml"
+    workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+    assert set(workflow["on"]) == {"schedule", "workflow_dispatch"}
+    assert workflow["permissions"] == {"contents": "read"}
+    assert "secrets." not in path.read_text()
+    (job,) = workflow["jobs"].values()
+    assert "environment" not in job and "permissions" not in job
+    assert job["steps"][0]["with"]["persist-credentials"] == "false"
+    assert not job.get("continue-on-error")
+    assert not any(step.get("continue-on-error") for step in job["steps"])
+    assert any(step.get("if") == "failure()" for step in job["steps"])

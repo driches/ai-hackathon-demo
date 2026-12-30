@@ -1,0 +1,7 @@
+{
+  "name": "guide-deploy-cli",
+  "private": true,
+  "dependencies": {
+    "wrangler": "4.177.0"
+  }
+}

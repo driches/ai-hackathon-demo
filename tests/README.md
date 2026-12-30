@@ -108,6 +108,25 @@ user and a successful read check as UID 12345. Both containers run with a
 read-only filesystem and networking disabled. The test leaves checkout
 permissions unchanged.
 
+### Check public HTTPS
+
+The independent [HTTPS monitor](../docs/reader/README.md#check-public-https)
+uses Go's standard library. With Go 1.22 or later, run the offline tests
+first. The second command contacts the public site without credentials.
+
+```sh
+(cd scripts/httpscheck && go test ./...)
+(cd scripts/httpscheck && go run .)
+```
+
+Expect a valid certificate with more than 14 days left, successful TLS
+1.2 and 1.3 connections, and a server protocol-version rejection for
+each older version. A local client error cannot confirm rejection.
+The catalog, guide, stylesheet and retired `/retrieval/` path must
+redirect from HTTP to the same URL over HTTPS. Expect one year of
+host-only HSTS on all four, including the retired page's 404 response.
+A failed run reports the check and exits nonzero.
+
 ### Check live analytics
 
 `make test-site` runs the guide with its Content Security Policy and
@@ -221,7 +240,8 @@ The [NASA demo checks workflow](../.github/workflows/ci.yml) runs on pull
 requests targeting `main`, pushes to `main` and automatic merges.
 Each Ubuntu job installs the locked environment and runs `make check`
 with uv offline on one Python version from 3.12 through 3.15. The 3.15
-job also runs `make guide test-site`, the Worker tests and `make docker-test`.
+job also runs `make guide test-site`, the Worker tests, the offline HTTPS
+tests, a locked Wrangler installation check and `make docker-test`.
 
 Select **Actions → NASA demo checks → Run workflow** to include
 `make verify-sources` in the 3.15 job.

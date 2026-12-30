@@ -15,6 +15,10 @@ before presenting new material. Enlarge the diagram in
 [the ranking lesson](learn/retrieval.md) to show how changing one word
 can move the same page down the list.
 
+If the browser warns about the connection, use the offline guide and
+check the [HTTPS monitor](reader/README.md#check-public-https) before
+sharing the link again.
+
 ## Teach it hands-on
 
 For a first Python session, use [the fuel gauge lab](learn/lab.md).
