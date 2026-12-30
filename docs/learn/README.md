@@ -1,13 +1,24 @@
 # A field guide to document Q&A
 
+Learn how a search program and a language model work together to answer
+questions about documents. You'll start on paper with NASA's Artemis I
+press kit and finish with a working Python app.
+
+## What you'll learn
+
+- **[Find evidence](../tutorial.md).** Search notes about small satellites
+  called CubeSats, then search the original PDF for a detail the notes omit.
+- **[Check an answer](citations.md).** Follow a citation back to the page
+  and decide whether the source supports the whole claim.
+- **[Build and test your own app](../tutorial-build.md).** Write Python to
+  search a library handbook and cite line numbers. Use a test to fix a
+  search that puts the wrong rule first.
+
+You can try the first exercise without installing anything or knowing Python.
+The core lessons work without an AI account.
+**[Using Windows? Start here.](windows.md)**
+
 ![An open book becomes the lunar surface beneath an orbiting CubeSat.](../art/orbit.jpg)
-
-**How does a computer find an answer in hundreds of pages?** Follow one
-question from a NASA press kit to a cited sentence. Then build a smaller
-version that searches a library handbook.
-
-You can start reading without installing anything. The core lessons work
-without an AI account. **[Using Windows? Start here.](windows.md)**
 
 ## Try a question on paper
 

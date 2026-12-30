@@ -2,17 +2,21 @@
 
 [Learning guide](learn/README.md) · [Part 1 · Use the NASA app](tutorial.md) · **Part 2**
 
-![A telescope, a camera and the library handbook beneath a star chart.](art/library.jpg)
+In Part 2 you'll build a Python app that searches a fictional library
+handbook and cites the line where it found each passage. You'll learn how
+to rank matches, check quotes and use a test to improve the results.
 
-Why does changing *weigh* to *heavy* move the answer down the list? Follow
-that decision through the NASA code. Then build a Python program that can
-answer “How long can I borrow a telescope?” from a fictional library handbook.
-You'll reproduce the same ranking problem and fix it with a test.
+First, trace why changing *weigh* to *heavy* moves a NASA result down the
+list. Then tackle the same problem in your app. Ask **“How long can I borrow
+a telescope?”** and see why a line about star charts comes up first. Your
+goal is to put the loan period at the top.
 
 You'll need [Part 1's setup](tutorial.md#1-set-up-the-project), a text editor
 and [a little Python](learn/python.md). Start in the repository
 root. Only the first experiment needs the NASA PDFs. You can build and test
 the entire program offline after setup.
+
+![A telescope, a camera and the library handbook beneath a star chart.](art/library.jpg)
 
 [Trace the NASA code](#1-follow-a-question-through-the-nasa-app) ·
 [Start building](#2-start-a-new-program) ·

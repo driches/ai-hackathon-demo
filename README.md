@@ -1,13 +1,22 @@
 # NASA document Q&A
 
-[All tutorials](https://learn.douglasriches.com/) · **[Open the NASA tutorial](https://learn.douglasriches.com/nasa/)** · [First run](#first-run) · [Python lab](docs/learn/lab.md) · [How it works](common/README.md)
+This project pairs a Python app with a beginner’s tutorial on searching
+NASA documents. Type a question in your terminal to see matching passages
+and the PDF pages they came from.
+
+**How many CubeSats did NASA plan to deploy on Artemis I?** The app finds
+the [mission objectives note](knowledge/artemis-i.md), which gives the
+planned count of **10**. You can check that figure on
+[page 11 of the Artemis I press kit](https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/img/Artemis%20I_Press%20Kit.pdf#page=11).
+
+The **[illustrated tutorial](https://learn.douglasriches.com/nasa/)** teaches
+you to search the original PDFs, check an AI-generated answer against its
+sources and build your own search tool for a library handbook. The core
+exercises run locally without an AI model or API key.
+
+[First run](#first-run) · [Python lab](docs/learn/lab.md) · [Code](common/README.md) · [All tutorials](https://learn.douglasriches.com/)
 
 ![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
-
-**Which instrument measures fuel in a spacecraft tank?** Follow the question
-from a Python command to the Radio Frequency Mass Gauge on
-[page 12 of NASA’s CLPS press kit](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12).
-Then check whether a generated answer says more than that page supports.
 
 ## Start here
 
@@ -120,9 +129,11 @@ the retrieved text to answer. The embedding model finds similar passages.
 A separate chat model writes the draft. The app checks source numbers and
 copied quotes. **You check the claim.**
 
+**Which instrument measures fuel in a spacecraft tank?**
 [Run the NASA example](docs/learn/lab.md#8-retrieve-a-nasa-page-then-generate)
-to retrieve page 12 before asking a local writer to explain it. The first
-run downloads three PDFs. A chat model may need several GB. Rebuild with
+and check the model’s explanation of the Radio Frequency Mass Gauge against
+[page 12 of NASA’s CLPS press kit](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12).
+The first run downloads three PDFs. A chat model may need several GB. Rebuild with
 `ingest.py --embed ollama` after any word-only rebuild, including
 `make verify-sources`. [Trace the implementation](common/README.md) or
 [inspect the design review](REVIEW.md#why-this-design-fits-the-demo).
