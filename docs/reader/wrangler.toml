@@ -1,4 +1,5 @@
 name = "douglasriches-document-qa"
+main = "worker.mjs"
 compatibility_date = "2026-10-30"
 workers_dev = false
 preview_urls = false
@@ -6,5 +7,12 @@ routes = [{ pattern = "learn.douglasriches.com", custom_domain = true }]
 
 [assets]
 directory = "../../reports/site"
+binding = "ASSETS"
+# HTML, including the custom 404, needs a fresh CSP on each request.
+run_worker_first = [
+  "/*", "!/art/library.jpg", "!/art/model.jpg", "!/art/orbit.jpg",
+  "!/reader.js", "!/search.js", "!/reader.css",
+  "!/search.json", "!/planet.svg", "!/robots.txt", "!/sitemap.xml"
+]
 html_handling = "force-trailing-slash"
 not_found_handling = "404-page"

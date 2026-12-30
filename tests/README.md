@@ -108,11 +108,15 @@ permissions unchanged.
 
 `make test-site` runs the guide with its Content Security Policy and
 substitutes a harmless script for the analytics beacon in a separate
-browser test. It checks the script path, integrity requirement, inline
-script ban and connection restrictions without sending analytics.
+browser test. It checks the script path, integrity requirement and connection
+restrictions without sending analytics. An inline script needs the matching
+nonce. To check nonce rotation, caching and error responses in the Worker,
+run `node --test tests/guide_worker.test.mjs` with Node.js 22 or later.
 
 After publication, run this optional check from the deployed revision
-with Chrome installed. It sends a real page view to Cloudflare.
+with Chrome installed. It sends a real page view to Cloudflare and checks
+[JavaScript Detections](../docs/reader/README.md#cloudflare-javascript-detections)
+in a fresh browser session.
 
 ```sh
 make site
@@ -120,7 +124,8 @@ uv run --locked --script tests/verify_guide_search.py --live-analytics
 ```
 
 Expect the pinned script to load with HTTP 200 and a same-origin report
-to receive HTTP 204. If the version changed, follow the
+to receive HTTP 204. Expect a successful detection POST, a `cf_clearance`
+cookie and a new nonce on the next request. If the beacon version changed, follow the
 [beacon update instructions](../docs/reader/README.md#check-cloudflare-web-analytics).
 
 ## Run one test or investigate a failure
@@ -199,7 +204,7 @@ use different wording. Check the facts before adjusting a keyword assertion.
 The [NASA demo checks workflow](../.github/workflows/ci.yml) runs on pull
 requests targeting `main` and pushes to `main`. Each Ubuntu job installs the
 locked environment and runs `make check` with uv offline on one Python version
-from 3.12 through 3.15. The 3.15 job also runs `make guide test-site`
+from 3.12 through 3.15. The 3.15 job also runs `make guide test-site`, the Worker tests
 and `make docker-test`.
 
 Select **Actions → NASA demo checks → Run workflow** to include

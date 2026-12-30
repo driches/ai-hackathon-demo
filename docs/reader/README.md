@@ -37,10 +37,11 @@ serves the static site with trailing slashes. No redirects are required.
 ## Publish the site
 
 A push to `main` starts [NASA demo checks](../../.github/workflows/ci.yml).
-Python 3.15 builds the guide, runs the Chrome and Docker tests, and saves
-`reports/site/` and its Wrangler configuration. After all four Python jobs
-pass, the publish job downloads that same build. Deployments run one at a
-time. An older run skips publishing if `main` has moved on.
+The Python 3.15 job builds the guide, runs the Chrome, Worker and Docker tests,
+and saves `reports/site/`, the Worker and its Wrangler configuration.
+After all four Python jobs pass, the publish job downloads that same build.
+Deployments run one at a time. An older run skips publishing if `main` has
+moved on.
 
 The `learn-production` GitHub environment allows only the `main` branch.
 Its two secrets are `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
@@ -49,8 +50,9 @@ only on `douglasriches-document-qa`. The workflow deploys a tagged version
 of the existing Worker and leaves the custom domain in place.
 
 Check **Actions → NASA demo checks → Publish learn.douglasriches.com**.
-The final step looks for the commit in the public guide's source links and
-compares the live search index with the tested file. A verification failure
+The final step checks the script nonce, looks for the commit in the public
+guide's source links and compares the live search index with the tested file.
+A verification failure
 can happen after the version goes live. Inspect the site and the job log
 before retrying. For a transient failure, re-run the failed job on the
 current `main` push. If the seven-day artifact has expired, re-run all jobs
@@ -67,10 +69,26 @@ The comma in [the CSP header](_headers) separates
 The first requires the reviewed SHA-512 integrity value on an external
 script. The second requires the versioned Cloudflare script path. Putting
 both in one source list would allow either to authorize a script.
-Inline scripts, including the separate Cloudflare bot check, stay blocked.
+The analytics tag must have no nonce so that both checks apply.
 
 When Cloudflare changes the beacon, analytics stops until the new version
 is reviewed. Check the injected tag on `/nasa/`, review the versioned
 script and compare its SHA-512 digest with the tag's `integrity` value.
 Update the path and digest together. Run `make test-site` and repeat the
 [live check](../../tests/README.md#check-live-analytics) after deployment.
+
+## Cloudflare JavaScript Detections
+
+The [Worker](worker.mjs) generates a fresh, unpredictable nonce for each
+HTML response, including the 404 page. It adds that value to the script
+directives in both policies. [Cloudflare reads the header](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/#if-you-have-a-content-security-policy)
+and adds the nonce to its inline bot check. The Worker never adds a nonce
+to page content. Other inline scripts stay blocked.
+
+HTML uses `private, no-store` so a browser cannot reuse an old page with a
+new nonce. Keep the [static file exceptions](wrangler.toml) limited to
+published assets. Scripts, stylesheets, images and search data can still
+use the static cache. The offline guide has no bot check.
+
+The live test checks execution and cookie delivery. The cookie can carry
+either detection outcome. Cloudflare's firewall rules govern enforcement.

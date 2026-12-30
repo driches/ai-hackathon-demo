@@ -42,6 +42,9 @@ jobs:
       - name: Build both guide editions and test search in Chrome
         if: matrix.python == '3.15'
         run: make guide test-site
+      - name: Check the guide Worker's response policies
+        if: matrix.python == '3.15'
+        run: node --test tests/guide_worker.test.mjs
       - name: Build and test the Docker image
         if: matrix.python == '3.15'
         run: make docker-test
@@ -58,6 +61,7 @@ jobs:
           path: |
             reports/site/
             docs/reader/wrangler.toml
+            docs/reader/worker.mjs
           if-no-files-found: error
           retention-days: 7
           overwrite: true
@@ -89,6 +93,7 @@ jobs:
         run: |
           test -s reports/site/_headers
           test -s reports/site/search.json
+          test -s docs/reader/worker.mjs
           grep -F "/blob/$GITHUB_SHA/" reports/site/workflow/index.html >/dev/null
           npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.177.0
           echo "$RUNNER_TEMP/cli/node_modules/.bin" >> "$GITHUB_PATH"
@@ -115,13 +120,14 @@ jobs:
           tag="ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           wrangler versions upload --config "$config" --tag "$tag" --message "Guide $GITHUB_SHA"
           wrangler versions deploy --config "$config" --version-tag "$tag@100%" --yes --message "Guide $GITHUB_SHA"
-      - name: Verify the live revision and search index
+      - name: Verify the live revision, script policy and search index
         if: steps.tip.outputs.current == 'true'
         shell: bash
         run: |
           host=https://learn.douglasriches.com
           for attempt in {1..12}; do
-            if curl -fsS --max-time 10 "$host/workflow/" | grep -F "/blob/$GITHUB_SHA/" >/dev/null &&
+            if curl -fsS --max-time 10 -D "$RUNNER_TEMP/headers" "$host/workflow/" | grep -F "/blob/$GITHUB_SHA/" >/dev/null &&
+               grep -qi "^content-security-policy: .*script-src 'self' 'nonce-" "$RUNNER_TEMP/headers" &&
                curl -fsS --max-time 10 "$host/search.json" | cmp -s - reports/site/search.json; then
               echo "Verified $GITHUB_SHA on $host." >> "$GITHUB_STEP_SUMMARY"
               exit 0
@@ -129,5 +135,5 @@ jobs:
             echo "Waiting for the new site (attempt $attempt of 12)."
             sleep 5
           done
-          echo "::error::The public guide did not match the tested revision and index."
+          echo "::error::The public guide failed the revision, script policy or search index check."
           exit 1
