@@ -71,6 +71,14 @@ runs against that commit, even if the earlier checks failed. Chrome uses
 the public site token. The steps that inspect, publish and restore Worker
 versions receive Cloudflare credentials. Chrome receives no API credentials.
 
+Cloudflare can update the workflow chapter before the tutorial homepage.
+If Chrome sees the previous verified commit on the homepage, it waits five
+seconds and starts a fresh session. It can start up to 12 visits within a
+minute. Both the page and the second request that checks nonce rotation must
+show the target commit. During recovery the two commits switch roles. Only
+the version being replaced can trigger a retry. An unexpected commit, a
+failed security check or an expired wait still fails the job.
+
 ### Upgrade Wrangler
 
 From the repository root, update the CLI in a clean checkout using Node 24.

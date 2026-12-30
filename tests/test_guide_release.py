@@ -191,6 +191,7 @@ def test_deployment_runs_both_live_checks_and_keeps_failures_visible():
     files = jobs["check"]["steps"][-1]["with"]["path"].splitlines()
     assert {
         "scripts/guide_release.py",
+        "tests/guide_revision.py",
         "scripts/verify_live_guide.sh",
         "scripts/guide-cli/package.json",
         "scripts/guide-cli/package-lock.json",
@@ -203,12 +204,18 @@ def test_deployment_runs_both_live_checks_and_keeps_failures_visible():
         assert "CLOUDFLARE_API_TOKEN" not in steps[key]["env"]
         assert "steps.publish.outcome == 'success'" in steps[key]["if"]
     assert "!cancelled()" in steps["browser"]["if"]
+    assert (
+        '--expected-revision "$GITHUB_SHA" --previous-revision "$BASE_SHA"'
+        in steps["browser"]["run"]
+    )
+    recovery = jobs["deploy"]["steps"][-1]
+    assert '--expected-revision "$BASE_SHA" --previous-revision "$GITHUB_SHA"' in recovery["run"]
     assert steps["rollback"]["if"] == (
         "!cancelled() && steps.publish.outcome == 'success' && "
         "(steps.urls.outcome == 'failure' || steps.browser.outcome == 'failure')"
     )
     assert "steps.rollback.outcome == 'success'" in steps["recovered"]["if"]
-    assert "steps.recovered.outcome == 'success'" in jobs["deploy"]["steps"][-1]["if"]
+    assert "steps.recovered.outcome == 'success'" in recovery["if"]
 
 
 def test_daily_https_check_stays_independent_of_deployment():

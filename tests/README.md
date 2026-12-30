@@ -143,6 +143,13 @@ If either live check fails, the publish job stays red and attempts to
 [restore the last verified version](../docs/reader/README.md#recover-a-failed-deployment).
 Recovery runs the browser check again. Skipped deployments send no page views.
 
+The workflow passes `--previous-revision` alongside `--expected-revision`.
+If only the outgoing commit appears in the homepage source links, Chrome
+waits five seconds before trying again in a clean session. Each visit can
+send a page view. Chrome allows up to 12 visits within a minute. Missing,
+mixed or unrelated revisions fail immediately. The [propagation tests](test_guide_revision.py)
+cover publication, recovery, timeout and failures after the update arrives.
+
 The [rollback tests](test_guide_release.py) run offline in `make check`.
 They cover release selection, missing or failed checks, split traffic,
 a superseding deployment, and failed or successful recovery.

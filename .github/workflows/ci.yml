@@ -89,6 +89,7 @@ jobs:
             reports/site/
             docs/reader/wrangler.toml
             docs/reader/worker.mjs
+            tests/guide_revision.py
             tests/verify_guide_search.py
             tests/verify_guide_search.py.lock
             scripts/guide-cli/package.json
@@ -141,6 +142,7 @@ jobs:
         run: |
           test -s scripts/guide_release.py
           test -s scripts/verify_live_guide.sh
+          test -s tests/guide_revision.py
           test -s tests/verify_guide_search.py
           test -s tests/verify_guide_search.py.lock
           test -s reports/site/_headers
@@ -212,7 +214,8 @@ jobs:
           ROLLBACK_DRILL: ${{ vars.GUIDE_ROLLBACK_DRILL }}
           BASE_SHA: ${{ steps.baseline.outputs.revision }}
         run: |
-          uv run --locked --script tests/verify_guide_search.py --live-analytics --expected-revision "$GITHUB_SHA"
+          uv run --locked --script tests/verify_guide_search.py --live-analytics \
+            --expected-revision "$GITHUB_SHA" --previous-revision "$BASE_SHA"
           # A rehearsal can only fail an explicitly selected rerun of a verified commit.
           if [[ "$ROLLBACK_DRILL" == "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" &&
                 "$GITHUB_RUN_ATTEMPT" -gt 1 && "$BASE_SHA" == "$GITHUB_SHA" ]]; then
@@ -255,5 +258,6 @@ jobs:
           WEB_ANALYTICS_SITE_TOKEN: ${{ vars.WEB_ANALYTICS_SITE_TOKEN }}
           BASE_SHA: ${{ steps.baseline.outputs.revision }}
         run: |
-          uv run --locked --script tests/verify_guide_search.py --live-analytics --expected-revision "$BASE_SHA"
+          uv run --locked --script tests/verify_guide_search.py --live-analytics \
+            --expected-revision "$BASE_SHA" --previous-revision "$GITHUB_SHA"
           echo "Recovery verified on $BASE_SHA. The failed release still needs attention." >> "$GITHUB_STEP_SUMMARY"
