@@ -59,7 +59,8 @@ about other topics.
 
 **Abstention** means declining to answer when the evidence is insufficient.
 The library handbook mentions telescopes but gives no deposit amount.
-Run this offline test even if you skipped the NASA downloads.
+Run this offline test from the folder containing `main.py` after
+[setup](../../README.md#setup). You can skip the NASA downloads.
 
 ```sh
 .venv/bin/python -m pytest -q tests/test_loan_desk.py::test_related_passages_can_leave_a_question_unanswered

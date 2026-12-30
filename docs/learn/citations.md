@@ -8,9 +8,10 @@ then read the source in context.
 
 ## Three numbers, three jobs
 
-Ask **“How heavy were the CubeSats?”** With the NASA PDFs indexed, the
-[ranking experiment](retrieval.md) puts the reviewed note first and
-the useful page second. Imagine the model uses only that second passage.
+You can follow along without installing anything. For **“How heavy were
+the CubeSats?”**, the [ranking experiment](retrieval.md#run-the-experiment)
+puts the reviewed note first and the useful PDF page second. Imagine the
+model uses only that second passage.
 
 ```mermaid
 flowchart TD

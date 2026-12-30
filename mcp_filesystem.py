@@ -3,6 +3,7 @@
 import argparse
 import os
 import stat
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -145,7 +146,8 @@ def main() -> None:
         parser.error(str(error))
     if args.transport == "stdio":
         server.run()
-    else:
+        return
+    try:
         server.run(
             transport="streamable-http",
             host="127.0.0.1",
@@ -158,6 +160,8 @@ def main() -> None:
                 allowed_origins=[],
             ),
         )
+    except KeyboardInterrupt:
+        print("MCP server stopped.", file=sys.stderr)
 
 
 if __name__ == "__main__":

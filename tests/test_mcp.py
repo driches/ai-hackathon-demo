@@ -1,6 +1,7 @@
 """Exercise real MCP requests with disposable local files and no provider."""
 
 import asyncio
+import signal
 import socket
 import subprocess
 import sys
@@ -140,7 +141,7 @@ def test_unknown_tool_and_server_unavailable():
             call_tool(url, "list_directory", {})
 
 
-def test_streamable_http(bundle, monkeypatch, capsys):
+def test_streamable_http(bundle, monkeypatch, capfd):
     with socket.socket() as reserved:
         reserved.bind(("127.0.0.1", 0))
         port = reserved.getsockname()[1]
@@ -169,10 +170,10 @@ def test_streamable_http(bundle, monkeypatch, capsys):
             monkeypatch.setenv("NO_PROXY", "")
             monkeypatch.setenv("MCP_SERVER_URL", url)
             assert main.main(["--mcp", "search_files", '{"directory":".","pattern":"art"}']) == 0
-            assert "missions/artemis.md" in capsys.readouterr().out
+            assert "missions/artemis.md" in capfd.readouterr().out
             for topic, expected in [("art", "Orion"), (".md", "Narrow"), ("zzz", "shorter")]:
                 assert main.main(["--agent", topic]) == 0
-                assert expected in capsys.readouterr().out
+                assert expected in capfd.readouterr().out
             page = call_tool(url + "/", "read_file", {"file_path": "missions/artemis.md"})
             assert page["content"] == "Orion"
             with pytest.raises(RuntimeError, match="bundle path"):
@@ -180,5 +181,12 @@ def test_streamable_http(bundle, monkeypatch, capsys):
             with httpx2.Client(trust_env=False) as http:
                 resp = http.post(url, json={}, headers={"Origin": "https://example.org"})
                 assert resp.status_code == 403
+            # The tutorial ends the HTTP session with Ctrl+C in terminal A.
+            capfd.readouterr()  # Discard diagnostics from the rejected requests above.
+            server.send_signal(signal.SIGINT)
+            assert server.wait(timeout=10) == 0
+            stopped = capfd.readouterr().err
+            assert "MCP server stopped." in stopped and "Traceback" not in stopped
         finally:
-            server.terminate()
+            if server.poll() is None:
+                server.terminate()

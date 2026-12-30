@@ -33,9 +33,10 @@ flowchart TD
 ```
 
 [Docker Compose](../../docker-compose.yaml) gives this configuration a name,
-`demo`. If you have [Docker and Compose running](../integrations.md#docker-compose),
-try these commands in the [project folder](../../README.md#get-the-code).
-Docker installs Python inside the image, so you can skip the local Python setup.
+`demo`. To start here, [get the code](../../README.md#get-the-code) and
+[start Docker with Compose](../integrations.md#docker-compose). In the folder
+containing `docker-compose.yaml`, run these commands. Docker installs Python
+inside the image, so you can skip the local Python setup.
 
 ```sh
 docker compose build demo
@@ -52,8 +53,10 @@ for another run. `-T` suits a single question that needs no interactive prompt.
 
 ## Make one folder visible
 
-A **mount** lets the container see a folder from your host. If you've
-[indexed the NASA PDFs](../integrations.md#add-pdfs), try this search.
+A **mount** lets the container see a folder from your host. If you only
+ran the note search above, [download and index the NASA PDFs](../integrations.md#add-pdfs)
+first. You can do this entirely in Docker. Once you see `Indexed 353`,
+run this search from the same project folder.
 
 ```sh
 docker compose run --rm -T -v "$PWD/data:/app/data:ro" demo --pdf "How much do CubeSats weigh?"

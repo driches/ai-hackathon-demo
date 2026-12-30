@@ -81,6 +81,9 @@ the check before continuing.
 
 ## Set up once, then start the app
 
+If you jumped here, [get the project](#get-the-project-onto-your-computer)
+and [check your folder](#check-your-location) before running Make.
+
 ```sh
 make setup
 ```
@@ -100,6 +103,9 @@ for [Artemis I mission objectives](../../knowledge/artemis-i.md) and the
 plan to deploy **10 CubeSats**. Type `quit` and press Return.
 
 ## Try the same question in one command
+
+Run this in the project folder after [setup](../../README.md#setup).
+If you see `Ask >`, type `quit` first.
 
 ```sh
 .venv/bin/python main.py "How many CubeSats?"

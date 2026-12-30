@@ -26,9 +26,9 @@ Filter the contents by chapter title, select a diagram to enlarge it or
 use **Copy** above a code example. The guide renders its Mermaid diagrams
 locally. You can read the lessons offline after the first build.
 
-[Windows setup](learn/windows.md) is on a separate page.
-Run all commands from the project root. Use the same shell for commands that
-share variables. The examples assume macOS or Linux and a completed `make setup`.
+Start with [project setup](../README.md#setup) or the separate
+[Windows instructions](learn/windows.md). Run the commands from the folder
+containing `main.py`. Use the same terminal for commands that share variables.
 For a [Docker-only install](integrations.md#docker-compose), you can keep
 owner-only checkout permissions and skip the host Python setup.
 
@@ -86,8 +86,8 @@ the matching text directly.
 For scripts, exit status 0 includes a completed search with no matches or a
 briefing with insufficient evidence. Check the output as well as the status.
 One-shot and piped runs return 1 on operational errors and 2 for invalid CLI
-options. Ctrl+C returns 130. The interactive prompt can recover from a failed
-question.
+options. Ctrl+C in `main.py` returns 130. The interactive prompt can
+recover from a failed question.
 
 ## Configure a provider
 
@@ -252,14 +252,23 @@ another `make ingest`. Rebuilding replaces the index only after success.
 
 ## Search your own PDFs
 
-Use a separate directory containing trusted, unencrypted PDFs with selectable
-text. To try this without personal files, copy one of the downloaded documents
-to a temporary folder. For your own collection, set `PDF_DIR` to its full path
-instead and skip the copy.
+After [setup](../README.md#setup), try the example below with public data.
+`make fetch-data` downloads any missing NASA PDFs and checks existing copies.
+You don't need an index yet.
 
 ```sh
+make fetch-data
 PDF_DIR="$(mktemp -d)"
 cp data/artemis_i_press_kit.pdf "$PDF_DIR/"
+```
+
+For your own collection, skip the block above. Instead, set `PDF_DIR` to
+the full path of a separate folder containing trusted, unencrypted PDFs
+with selectable text. For example, use `PDF_DIR="$HOME/Documents/My PDFs"`
+if that's your folder. In the same terminal, build the index and search it.
+Replace the question if you're using your own files.
+
+```sh
 uv run --locked python ingest.py --data-dir "$PDF_DIR"
 uv run --locked python main.py --pdf --data-dir "$PDF_DIR" "How much do CubeSats weigh?"
 ```

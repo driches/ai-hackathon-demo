@@ -4,7 +4,7 @@ For a gentle introduction, [score three searches and run one test](../docs/learn
 
 On Windows, start with [the Windows setup page](../docs/learn/windows.md).
 Run commands from the repository root on macOS or Linux. See the
-[setup guide](../README.md) for Python 3.12–3.15, uv and Make. The first
+[setup guide](../README.md#setup) for Python 3.12–3.15, uv and Make. The first
 install downloads dependencies. The routine checks need no API keys, installed
 models, NASA PDFs or Docker.
 
@@ -55,7 +55,7 @@ replacement, stale files, model changes, missing vectors and scans.
 | `make site` | Build the public chapters and compare every search entry with its rendered heading, text and code. Check links, canonical URLs and the sitemap. Requires a Git checkout. |
 | `make test-site` | Run `make site` and exercise the catalog, tutorial fragments, mobile navigation and keyboard search in a local headless Chrome browser. Requires Google Chrome. |
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
-| `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits and errors. No existing server is needed. |
+| `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits, errors and stopping the HTTP server with Ctrl+C. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
 | `make docker-test` | Check a citation, non-root execution, absence of an OpenAI key and env files, and the no-evidence path with Compose v2. Also test an owner-only checkout. No model calls. |
 | `make test-ollama` | Run four live CLI questions against the chosen local Ollama model. |
@@ -80,7 +80,9 @@ The [index tests](test_guide_search.py) run in `make check` without a browser.
 They cover missing sections, duplicate targets and lost code examples.
 The [browser test](verify_guide_search.py) in `make test-site` delays the
 first index response until after Enter. It checks navigation, cancellation
-and recovery after a failed request. Chapter URLs and search results stay under
+and recovery after a failed request. It also checks that bookmarked exercises
+link to their prerequisites and that the practice copies of the Artemis PDF
+start with a download. Chapter URLs and search results stay under
 the tutorial's folder. It serves the built site on loopback
 and uses a [separate Playwright lockfile](verify_guide_search.py.lock).
 The first run may download these test dependencies.
@@ -158,8 +160,9 @@ abstention and rejection of invalid citations without starting a model.
 They also check that the five code blocks assemble into the reference program.
 
 Use `-x` to stop at the first failure and `-vv` to see individual cases. Ordinary
-pytest discovery excludes the two `verify_*.py` files. Use their Make targets
-to prepare the index or select a provider.
+pytest discovery excludes the `verify_*.py` files. Follow the separate
+instructions for [vectors](#vector-lab), [source documents](#choose-a-check),
+[guide search](#preview-the-searchable-guide) and [live models](#verify-live-answers).
 
 - **Lock or import failure** — Run `make setup` with network access. Check that
   `pyproject.toml` and `uv.lock` come from the same revision.

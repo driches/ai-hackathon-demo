@@ -1,7 +1,7 @@
 # How NASA Q&A answers a question
 
-Use the [project README](../README.md) for setup and the [test guide](../tests/README.md)
-for verification. Run the examples below from the repository root after `make setup`.
+Start with [project setup](../README.md#setup) and run the examples from the
+folder containing `main.py`. See the [test guide](../tests/README.md) for verification.
 For a guided exercise, [trace the CubeSat search and build a smaller Q&A app](../docs/tutorial-build.md).
 
 ## Trace a search

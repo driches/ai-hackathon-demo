@@ -95,8 +95,8 @@ make check
 
 Look for **Ready**, a passing test summary, then **Artemis I mission
 objectives** and a plan to deploy **10 CubeSats**. You have completed
-setup. **[Continue with Part 1, step 2](../tutorial.md#2-ask-two-questions)**
-in this same terminal.
+setup. If you came from a lesson, return to it with this terminal still
+open. Otherwise, **[continue with Part 1, step 2](../tutorial.md#2-ask-two-questions)**.
 
 ## Keep going in the same terminal
 
