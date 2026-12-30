@@ -16,12 +16,17 @@ MARKER = "<!-- codex-pull-request-review-summary -->"
 MATRIX = {f"Python 3.{minor}" for minor in range(12, 16)}
 GATE = "Codex review and approval"
 PUBLISHER = 375730805  # driches-tutorial-review-gate[bot], GitHub App 6470940
+SHARED_HEAD = "Commit must belong to exactly one open pull request targeting main"
 PUBLISH = "Publish learn.douglasriches.com"
 
 # Fetch review, thread and check state together. An incomplete page cannot approve a PR.
 QUERY = """
 query($number: Int!) {
   repository(owner: "driches", name: "ai-hackathon-demo") {
+    openMain: pullRequests(first: 100, states: [OPEN], baseRefName: "main") {
+      pageInfo { hasNextPage }
+      nodes { number headRefOid }
+    }
     pullRequest(number: $number) {
       number state isDraft baseRefOid baseRefName headRefName headRefOid mergeable mergeStateStatus reviewDecision
       headRepository { nameWithOwner }
@@ -82,7 +87,14 @@ def api(path, *options):
 
 def snapshot(number):
     data = api("graphql", "-f", f"query={QUERY}", "-F", f"number={number}")
-    return data["data"]["repository"]["pullRequest"]
+    repo = data["data"]["repository"]
+    pr = repo["pullRequest"]
+    # A status applies to a commit, including other PRs from forks and drafts.
+    # Refresh this evidence with every snapshot, including the final merge check.
+    candidates = repo["openMain"]
+    owners = [p["number"] for p in candidates["nodes"] if p["headRefOid"] == pr["headRefOid"]]
+    pr["uniqueHead"] = not candidates["pageInfo"]["hasNextPage"] and owners == [number]
+    return pr
 
 
 def reviewed(comment, sha, thumbs_up=()):
@@ -206,6 +218,8 @@ def can_write(author):
 
 def preflight(pr):
     """Evaluate all inputs without waiting for the status we are about to publish."""
+    if not pr["uniqueHead"]:
+        return SHARED_HEAD
     if pr["state"] != "OPEN" or pr["isDraft"] or pr["baseRefName"] != "main":
         return "not a ready main PR"
     if pr["mergeable"] != "MERGEABLE":
@@ -281,6 +295,8 @@ def eligible(pr):
 
 
 def status_description(pr, reason):
+    if reason == SHARED_HEAD:
+        return reason
     return f"PR #{pr['number']} - {reason or 'Reviews, approval and checks passed'}"
 
 
@@ -294,6 +310,8 @@ def status_matches(pr, reason):
 
 
 def publish(pr, reason, *, force=False):
+    if not reason and not pr["uniqueHead"]:
+        raise RuntimeError(SHARED_HEAD)
     if not force and status_matches(pr, reason):
         return
     posted = api(
@@ -389,7 +407,11 @@ def merge_if_clear(pr):
     for delay in (1, 2, 4, 8):
         time.sleep(delay)
         current = snapshot(number)
-        if current["headRefOid"] != pr["headRefOid"] or current["state"] != "OPEN":
+        if (
+            current["headRefOid"] != pr["headRefOid"]
+            or current["state"] != "OPEN"
+            or not current["uniqueHead"]
+        ):
             return
         if status_matches(current, None) and current["mergeStateStatus"] == "CLEAN":
             break

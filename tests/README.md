@@ -241,6 +241,7 @@ again just before merging.
 | Tests are incomplete | All four Python jobs and any other PR checks must pass. The publish job skips PRs by design. If the tested base has changed, update the branch from `main`. |
 | Codex is still reviewing | Both reviews must finish on the latest commit without unresolved findings. If a completed security review omits finding counts, the script also requires a fresh thumbs-up from the Codex bot. A reaction alone cannot release a PR. |
 | Someone found a problem | Address the feedback, resolve the discussion and clear any requests for changes. An outdated thread can still be open. |
+| Another PR shares the commit | GitHub applies a status to the whole commit. Close the duplicate PR or give it a distinct commit. The merger checks every open PR targeting `main`, including drafts and forks. |
 | The change comes from outside | For any fork or author without write access, **driches** must approve the latest commit on GitHub. Another push requires fresh approval. A writer using a branch in this repository can merge automatically without human approval. |
 
 [GitHub code review limits](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/managing-pull-request-reviews-in-your-repository)
@@ -259,7 +260,8 @@ an authenticated GitHub CLI from a trusted copy of `main`. The
 
 If GitHub returns only part of the review or check history, the script
 leaves the PR open. Check the workflow log if a PR has more than 100
-comments, review threads, reviewers or checks. A changed Codex summary
+comments, review threads, reviewers or checks, or if more than 100 PRs target
+`main` at once. A changed Codex summary
 format also stops automatic merging until the parser and tests are updated.
 
 After the bot merges, look for a new **NASA demo checks** run on the merge

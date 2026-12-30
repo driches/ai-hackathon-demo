@@ -132,6 +132,7 @@ def pr(monkeypatch, run):
     return {
         "number": 5,
         "state": "OPEN",
+        "uniqueHead": True,
         "isDraft": False,
         "baseRefName": "main",
         "baseRefOid": BASE,
@@ -454,6 +455,46 @@ def test_gate_pends_on_thread_and_does_not_repeat_unchanged_status(pr, writes, m
     assert len(writes) == 1
     assert writes[0][0] == f"repos/{gate.REPO}/statuses/{HEAD}"
     assert "state=pending" in writes[0]
+
+
+@pytest.mark.parametrize("scenario", ["shared", "missing", "truncated", "different"])
+def test_snapshot_requires_complete_and_unique_ownership_of_status(pr, monkeypatch, scenario):
+    peers = page({"number": 5, "headRefOid": HEAD})
+    if scenario == "missing":
+        peers["nodes"].clear()
+    elif scenario == "truncated":
+        peers["pageInfo"]["hasNextPage"] = True
+    else:
+        peers["nodes"].append(
+            {"number": 6, "headRefOid": BASE if scenario == "different" else HEAD}
+        )
+    response = {"data": {"repository": {"pullRequest": pr, "openMain": peers}}}
+    with monkeypatch.context() as patch:
+        patch.setattr(gate, "api", Mock(return_value=response))
+        current = gate.snapshot(5)
+    assert gate.preflight(current) == (None if scenario == "different" else gate.SHARED_HEAD)
+
+
+def test_shared_commit_only_receives_pending_even_for_a_clean_pr(pr, writes, monkeypatch):
+    shared = pr | {"uniqueHead": False}
+    with pytest.raises(RuntimeError, match=gate.SHARED_HEAD):
+        gate.publish(shared, None)
+    monkeypatch.setattr(gate, "snapshot", Mock(return_value=shared))
+    gate.process(5, merge=True)
+    assert len(writes) == 1 and "state=pending" in writes[0]
+
+
+@pytest.mark.parametrize("duplicate_at", [1, 2, 3])
+def test_shared_commit_blocks_or_withdraws_clearance(pr, writes, monkeypatch, duplicate_at):
+    steps = [pr, pr, reported(pr), reported(pr)]
+    steps[duplicate_at] = steps[duplicate_at] | {"uniqueHead": False}
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=steps))
+    gate.process(5, merge=True)
+    if duplicate_at == 1:
+        assert not writes
+    else:
+        assert len(writes) == 2
+        assert "state=success" in writes[0] and "state=pending" in writes[1]
 
 
 def test_late_finding_revokes_clearance(pr, writes, monkeypatch):
