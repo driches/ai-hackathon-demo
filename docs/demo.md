@@ -13,7 +13,8 @@ covers only the security review.
 After the PR merges, check the [deployment result](reader/README.md#publish-the-site)
 before sharing the [searchable guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Try
 `source_id` and press Enter to jump to the first matching section.
-If a live check failed, [confirm which version was restored](reader/README.md#recover-a-failed-deployment)
+If Chrome reports the previous version, wait for the deployment check to
+finish. If it fails, [confirm which version was restored](reader/README.md#recover-a-failed-deployment)
 before presenting new material. Enlarge the diagram in
 [the ranking lesson](learn/retrieval.md) to show how changing one word
 can move the same page down the list.

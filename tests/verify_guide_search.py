@@ -16,6 +16,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
+from guide_revision import require_revision, verify_after_propagation
 from playwright.async_api import Page, Route, async_playwright, expect
 
 SITE = Path(__file__).resolve().parents[1] / "reports" / "site"
@@ -94,7 +95,7 @@ def check_live_policy(headers: dict[str, str]) -> str:
     return match[1]
 
 
-async def check_live_cloudflare(page: Page, revision: str | None) -> None:
+async def check_live_cloudflare(page: Page, revision: str | None, previous: str | None) -> None:
     host = "https://learn.douglasriches.com"
     guide = f"{host}/{GUIDE}"
     url, pin = beacon_pins(policy())
@@ -126,7 +127,7 @@ async def check_live_cloudflare(page: Page, revision: str | None) -> None:
         document = await page.goto(guide)
         assert document and document.ok and document.url == guide, "Guide did not load directly"
         if revision:
-            assert f"/blob/{revision}/" in await document.text(), "Chrome loaded the wrong revision"
+            require_revision(await document.text(), revision, previous)
         nonce = check_live_policy(document.headers)
         inline = page.locator("script:not([src])")
         await expect(inline).to_have_count(1)
@@ -153,7 +154,10 @@ async def check_live_cloudflare(page: Page, revision: str | None) -> None:
     )
     assert not violations.is_set(), "Chrome reported a Content Security Policy violation"
     again = await page.request.get(guide)
-    assert again.ok and check_live_policy(again.headers) != nonce, "CSP nonce did not rotate"
+    assert again.ok and again.url == guide, "Guide did not load directly on the nonce check"
+    if revision:
+        require_revision(await again.text(), revision, previous)
+    assert check_live_policy(again.headers) != nonce, "CSP nonce did not rotate"
     print(f"Verified fresh nonces, JavaScript Detections POST ({result.status}) and cf_clearance.")
 
 
@@ -383,12 +387,17 @@ async def main():
         help="check analytics and bot detection on a real page view",
     )
     parser.add_argument("--expected-revision", help="require this Git commit on the live guide")
+    parser.add_argument("--previous-revision", help="wait only for this outgoing commit to clear")
     args = parser.parse_args()
-    if args.expected_revision and not args.live_analytics:
+    if args.previous_revision is not None and not args.expected_revision:
+        parser.error("--previous-revision requires --expected-revision")
+    if args.expected_revision is not None and not args.live_analytics:
         parser.error("--expected-revision requires --live-analytics")
     if args.live_analytics:
         async with async_playwright() as pw, await pw.chromium.launch(channel="chrome") as browser:
-            await check_live_cloudflare(await browser.new_page(), args.expected_revision)
+            await verify_after_propagation(
+                browser, check_live_cloudflare, args.expected_revision, args.previous_revision
+            )
         return
 
     handler = partial(GuideHandler, directory=str(SITE))

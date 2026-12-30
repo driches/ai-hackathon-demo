@@ -16,7 +16,8 @@ Analytics](https://developers.cloudflare.com/web-analytics/) to measure
 page visits and performance. Cloudflare also runs a browser check for
 automated traffic and can set a `cf_clearance` cookie. The offline copy
 uses neither service. Each deployment [checks both services](../tests/README.md#check-live-analytics)
-with a real visit to the tutorial. A failed live check triggers an
+with a real visit to the tutorial. If Chrome still sees the previous
+version, it waits briefly for the update. A failed live check triggers an
 [automatic rollback](reader/README.md#recover-a-failed-deployment).
 An independent [daily HTTPS check](reader/README.md#check-public-https)
 monitors the public connection between releases.
