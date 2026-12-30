@@ -55,3 +55,22 @@ can happen after the version goes live. Inspect the site and the job log
 before retrying. For a transient failure, re-run the failed job on the
 current `main` push. If the seven-day artifact has expired, re-run all jobs
 on that push. **Run workflow** starts a test-only run.
+
+## Check Cloudflare Web Analytics
+
+Cloudflare [automatically adds a versioned beacon](https://developers.cloudflare.com/web-analytics/faq/#how-can-i-enforce-subresource-integrity-sri-with-the-js-beacon)
+to eligible web pages. The offline edition has no beacon. Reports go to
+`/cdn-cgi/rum` on the guide's own origin.
+
+The comma in [the CSP header](_headers) separates
+[two enforced policies](https://www.w3.org/TR/CSP3/#csp-header).
+The first requires the reviewed SHA-512 integrity value on an external
+script. The second requires the versioned Cloudflare script path. Putting
+both in one source list would allow either to authorize a script.
+Inline scripts, including the separate Cloudflare bot check, stay blocked.
+
+When Cloudflare changes the beacon, analytics stops until the new version
+is reviewed. Check the injected tag on `/nasa/`, review the versioned
+script and compare its SHA-512 digest with the tag's `integrity` value.
+Update the path and digest together. Run `make test-site` and repeat the
+[live check](../../tests/README.md#check-live-analytics) after deployment.

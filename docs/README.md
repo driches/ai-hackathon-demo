@@ -11,6 +11,9 @@ to coding or AI. For hands-on practice, [use the app](tutorial.md) or
 The [web edition](https://learn.douglasriches.com/nasa/) searches all chapters,
 including the code examples. Press Enter once to open the first result,
 even while the index loads. Edit the query or press Escape to cancel.
+Search runs in your browser. The hosted guide uses [Cloudflare Web
+Analytics](https://developers.cloudflare.com/web-analytics/) to measure
+page visits and performance. The offline copy sends no analytics.
 
 For a local copy, run `make guide` and open `reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or

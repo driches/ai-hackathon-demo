@@ -104,6 +104,25 @@ user and a successful read check as UID 12345. Both containers run with a
 read-only filesystem and networking disabled. The test leaves checkout
 permissions unchanged.
 
+### Check live analytics
+
+`make test-site` runs the guide with its Content Security Policy and
+substitutes a harmless script for the analytics beacon in a separate
+browser test. It checks the script path, integrity requirement, inline
+script ban and connection restrictions without sending analytics.
+
+After publication, run this optional check from the deployed revision
+with Chrome installed. It sends a real page view to Cloudflare.
+
+```sh
+make site
+uv run --locked --script tests/verify_guide_search.py --live-analytics
+```
+
+Expect the pinned script to load with HTTP 200 and a same-origin report
+to receive HTTP 204. If the version changed, follow the
+[beacon update instructions](../docs/reader/README.md#check-cloudflare-web-analytics).
+
 ## Run one test or investigate a failure
 
 ```sh
