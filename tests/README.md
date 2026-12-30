@@ -84,11 +84,11 @@ and recovery after a failed request. It serves the built site on loopback
 and uses a [separate Playwright lockfile](verify_guide_search.py.lock).
 The first run may download these test dependencies.
 
-The hosted edition links to source files at the Git commit used for the
-build. From a clean, reviewed `main` checkout, the site maintainer can
-run `make site` and then `wrangler deploy --config docs/reader/wrangler.toml`
-with Cloudflare access for `learn.douglasriches.com`. The deployment
-directory is `reports/site/`. Keep other reports and local data outside it.
+After a merge, [GitHub Actions](../.github/workflows/ci.yml) waits for every
+`main` check to pass, then publishes the tested site and checks the live
+revision and search index. Pull requests and manual test runs never publish.
+See [site deployment](../docs/reader/README.md#publish-the-site) for the
+release steps and how to retry a failed deployment.
 
 For real PDF checks, keep custom documents outside `data/`. Ingestion processes
 all PDFs there. With the three pinned editions, expect 353 searchable pages out
