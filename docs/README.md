@@ -292,6 +292,6 @@ See the [change log](../knowledge/log.md) and
 
 ## More help
 
-[Installation](../README.md#first-run) · [Presenter walkthrough](demo.md) ·
+[Installation](../README.md#setup) · [Presenter walkthrough](demo.md) ·
 [Docker and MCP](integrations.md) · [Tests](../tests/README.md) ·
 [Troubleshooting](troubleshooting.md)

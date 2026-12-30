@@ -85,7 +85,8 @@ to inspect the results first.
 
 ## Try a question that should go unanswered
 
-After [setup](terminal.md), run this local search.
+After [setup](../../README.md#setup), open a terminal in the folder with
+`main.py` and run this local search.
 
 ```sh
 .venv/bin/python examples/loan_desk.py examples/loans.txt "What is the telescope deposit?"

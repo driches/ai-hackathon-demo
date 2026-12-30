@@ -16,7 +16,7 @@ Ordinary document search works independently of both.
 
 ## Start the server
 
-After [Python setup](../../README.md#first-run), open two terminals in the
+After [Python setup](../../README.md#setup), open two terminals in the
 project folder. In **terminal A**, run the following command.
 
 ```sh

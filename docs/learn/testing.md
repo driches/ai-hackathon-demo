@@ -13,7 +13,7 @@ as a success before running the search. Here we'll look for the excerpt
 from [press kit page 20](https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/img/Artemis%20I_Press%20Kit.pdf#page=20)
 that includes **25 pounds**.
 
-From the project root after [setup](terminal.md), run `make verify-sources`
+From the project root after [setup](../../README.md#setup), run `make verify-sources`
 if you haven't already. It downloads missing PDFs, checks the editions,
 builds the search index and runs [two source tests](../../tests/verify_sources.py).
 They compare extracted text with the originals and check selected searches.

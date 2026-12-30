@@ -80,7 +80,8 @@ content against the current list of sources.
 
 ## Make one thing go wrong
 
-Run this after [setup](terminal.md). No model is involved.
+After [setup](../../README.md#setup), run this from the folder with `main.py`.
+No model is involved.
 
 ```sh
 .venv/bin/python - <<'PY'

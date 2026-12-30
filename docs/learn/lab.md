@@ -6,7 +6,7 @@ explain it. Your test question comes from a lunar mission plan.
 
 **Which device checks remaining fuel?**
 
-Start in the project folder after [setup](../../README.md#first-run).
+Start in the project folder after [setup](../../README.md#setup).
 Steps 1–2 need no model. Use macOS, Linux or WSL for the MCP server.
 Steps 3–8 use [Ollama](https://ollama.com/) on your computer. Downloads
 need internet access and disk space. No API key or hosted chat is needed.
@@ -220,7 +220,7 @@ quote, inspect the retrieved text by running with just `--embed ollama`.
 
 Can we point to **one exact page** instead of the page list for a note?
 Start with a fictional two-page manual, then use NASA's PDFs. You can
-start here after [setup](../../README.md#first-run) with Ollama running.
+start here after [setup](../../README.md#setup) with Ollama running.
 Open the [Ollama app](https://ollama.com/download) or run `ollama serve`
 in another terminal. The first pull needs internet access for about 45 MB.
 This part needs no API key, chat model, NASA download or MCP server.
