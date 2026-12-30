@@ -305,4 +305,5 @@ See the [change log](../knowledge/log.md) and
 
 [Installation](../README.md#setup) · [Presenter walkthrough](demo.md) ·
 [Docker and MCP](integrations.md) · [Tests](../tests/README.md) ·
+[Review and approval](../tests/README.md#how-a-pull-request-reaches-production) ·
 [Troubleshooting](troubleshooting.md)

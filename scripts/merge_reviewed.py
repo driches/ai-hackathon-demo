@@ -14,12 +14,19 @@ OWNER_ID = "MDQ6VXNlcjMyMjAwNzA="  # driches
 BOT = "BOT_kgDOC98s_g"  # chatgpt-codex-connector
 MARKER = "<!-- codex-pull-request-review-summary -->"
 MATRIX = {f"Python 3.{minor}" for minor in range(12, 16)}
+GATE = "Codex review and approval"
+PUBLISHER = 375730805  # driches-tutorial-review-gate[bot], GitHub App 6470940
+SHARED_HEAD = "Commit must belong to exactly one open pull request targeting main"
 PUBLISH = "Publish learn.douglasriches.com"
 
 # Fetch review, thread and check state together. An incomplete page cannot approve a PR.
 QUERY = """
 query($number: Int!) {
   repository(owner: "driches", name: "ai-hackathon-demo") {
+    openMain: pullRequests(first: 100, states: [OPEN], baseRefName: "main") {
+      pageInfo { hasNextPage }
+      nodes { number headRefOid }
+    }
     pullRequest(number: $number) {
       number state isDraft baseRefOid baseRefName headRefName headRefOid mergeable mergeStateStatus reviewDecision
       headRepository { nameWithOwner }
@@ -47,7 +54,9 @@ query($number: Int!) {
               pageInfo { hasNextPage }
               nodes {
                 __typename
-                ... on StatusContext { state }
+                ... on StatusContext {
+                  context state description creator { __typename ... on Bot { databaseId } }
+                }
                 ... on CheckRun {
                   name status conclusion
                   checkSuite { app { databaseId } workflowRun { databaseId event } }
@@ -64,15 +73,28 @@ query($number: Int!) {
 
 
 def api(path, *options):
+    env = os.environ.copy()
+    publisher = env.pop("REVIEW_APP_TOKEN", None)
+    if path.startswith(f"repos/{REPO}/statuses/"):
+        if not publisher or publisher == env.get("GH_TOKEN"):
+            raise RuntimeError("A dedicated review publisher is required")
+        env["GH_TOKEN"] = publisher
     result = subprocess.run(
-        ["gh", "api", path, *options], check=True, stdout=subprocess.PIPE, timeout=45
+        ["gh", "api", path, *options], env=env, check=True, stdout=subprocess.PIPE, timeout=45
     )
     return json.loads(result.stdout) if result.stdout else None
 
 
 def snapshot(number):
     data = api("graphql", "-f", f"query={QUERY}", "-F", f"number={number}")
-    return data["data"]["repository"]["pullRequest"]
+    repo = data["data"]["repository"]
+    pr = repo["pullRequest"]
+    # A status applies to a commit, including other PRs from forks and drafts.
+    # Refresh this evidence with every snapshot, including the final merge check.
+    candidates = repo["openMain"]
+    owners = [p["number"] for p in candidates["nodes"] if p["headRefOid"] == pr["headRefOid"]]
+    pr["uniqueHead"] = not candidates["pageInfo"]["hasNextPage"] and owners == [number]
+    return pr
 
 
 def reviewed(comment, sha, thumbs_up=()):
@@ -121,17 +143,50 @@ def reviewed(comment, sha, thumbs_up=()):
     return True
 
 
+def verify_publisher():
+    """Check the token issuer against the protected bot ID before any status writes."""
+    slug = os.getenv("REVIEW_APP_SLUG")
+    token = os.getenv("REVIEW_APP_TOKEN")
+    if not slug or not token or token == os.getenv("GH_TOKEN"):
+        raise RuntimeError("Incomplete review App authentication")
+    account = api("users/" + quote(f"{slug}[bot]", safe=""))
+    if account["type"] != "Bot" or account["id"] != PUBLISHER:
+        raise RuntimeError("The installed App does not match the configured publisher")
+
+
+def gate_status(check):
+    if check["__typename"] != "StatusContext" or check["context"] != GATE:
+        return False
+    author = check["creator"] or {}
+    return author.get("__typename") == "Bot" and author.get("databaseId") == PUBLISHER
+
+
 def passing_run(commit):
     """Require the complete Actions matrix in one PR run, plus all other checks."""
     rollup = commit["statusCheckRollup"]
-    if not rollup or rollup["state"] != "SUCCESS" or rollup["contexts"]["pageInfo"]["hasNextPage"]:
+    if (
+        not rollup
+        or rollup["state"] not in {"PENDING", "SUCCESS"}
+        or rollup["contexts"]["pageInfo"]["hasNextPage"]
+    ):
         return None
+    pending_gate = False
     matrix = {}
     skipped_publish = set()
     for check in rollup["contexts"]["nodes"]:
-        if check["__typename"] == "StatusContext" and check["state"] == "SUCCESS":
+        if check["__typename"] == "StatusContext":
+            # This workflow supersedes its own pending decision, never other checks.
+            if gate_status(check) and check["state"] in {"PENDING", "SUCCESS"}:
+                pending_gate |= check["state"] == "PENDING"
+                continue
+            if check["context"] == GATE or check["state"] != "SUCCESS":
+                return None
             continue
-        if check["__typename"] != "CheckRun" or check["status"] != "COMPLETED":
+        if (
+            check["__typename"] != "CheckRun"
+            or check["status"] != "COMPLETED"
+            or check["name"] == GATE
+        ):
             return None
         suite = check["checkSuite"]
         run = suite["workflowRun"]
@@ -146,6 +201,8 @@ def passing_run(commit):
             continue
         if check["conclusion"] != "SUCCESS":
             return None
+    if rollup["state"] == "PENDING" and not pending_gate:
+        return None
     if matrix.keys() == MATRIX and len(set(matrix.values()) | skipped_publish) == 1:
         return next(iter(matrix.values()))
     return None
@@ -159,10 +216,13 @@ def can_write(author):
     return permission["permission"] in {"admin", "maintain", "write"}
 
 
-def eligible(pr):
+def preflight(pr):
+    """Evaluate all inputs without waiting for the status we are about to publish."""
+    if not pr["uniqueHead"]:
+        return SHARED_HEAD
     if pr["state"] != "OPEN" or pr["isDraft"] or pr["baseRefName"] != "main":
         return "not a ready main PR"
-    if pr["mergeable"] != "MERGEABLE" or pr["mergeStateStatus"] != "CLEAN":
+    if pr["mergeable"] != "MERGEABLE":
         return "GitHub has not cleared the merge"
     if any(
         any(pr[key]["pageInfo"].values())
@@ -223,6 +283,52 @@ def eligible(pr):
     return None
 
 
+def rollup(pr):
+    return pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+
+
+def eligible(pr):
+    """GitHub must independently clear branch rules before the merge request."""
+    if pr["mergeStateStatus"] != "CLEAN" or (rollup(pr) or {}).get("state") != "SUCCESS":
+        return "GitHub has not cleared the merge"
+    return preflight(pr)
+
+
+def status_description(pr, reason):
+    if reason == SHARED_HEAD:
+        return reason
+    return f"PR #{pr['number']} - {reason or 'Reviews, approval and checks passed'}"
+
+
+def status_matches(pr, reason):
+    state = "PENDING" if reason else "SUCCESS"
+    description = status_description(pr, reason)
+    checks = (rollup(pr) or {}).get("contexts", {}).get("nodes", [])
+    return any(
+        gate_status(c) and c["state"] == state and c["description"] == description for c in checks
+    )
+
+
+def publish(pr, reason, *, force=False):
+    if not reason and not pr["uniqueHead"]:
+        raise RuntimeError(SHARED_HEAD)
+    if not force and status_matches(pr, reason):
+        return
+    posted = api(
+        f"repos/{REPO}/statuses/{pr['headRefOid']}",
+        "-f",
+        f"context={GATE}",
+        "-f",
+        "state=pending" if reason else "state=success",
+        "-f",
+        f"description={status_description(pr, reason)}",
+        "-f",
+        f"target_url=https://github.com/{REPO}/pull/{pr['number']}",
+    )
+    if (posted.get("creator") or {}).get("id") != PUBLISHER:
+        raise RuntimeError("Unexpected review status publisher")
+
+
 def dispatch(sha):
     # A merge with GITHUB_TOKEN does not emit a new Actions push run.
     for attempt in range(3):
@@ -265,12 +371,56 @@ def recover_missing_run():
 
 def process(number, merge):
     pr = snapshot(number)
-    reason = eligible(pr)
-    if reason or not merge:
+    reason = preflight(pr) if merge else eligible(pr)
+    if not merge or pr["state"] != "OPEN" or pr["baseRefName"] != "main":
         print(f"PR #{number}: {reason or 'eligible (dry run)'}")
         return
-    # Recheck after ancillary API calls and bind the merge to the reviewed head.
+    if reason:
+        publish(pr, reason)
+        print(f"PR #{number}: {reason}")
+        return
     if snapshot(number) != pr:
+        print(f"PR #{number}: state changed, waiting for next evaluation")
+        return
+
+    result = publish_and_merge(pr)
+    if result:
+        print(f"PR #{number}: merged {result}, requesting main checks")
+        dispatch(result)
+
+
+def publish_and_merge(pr):
+    # Publish only after preflight, then wait for GitHub to apply the rules.
+    result = None
+    try:
+        publish(pr, None)
+        result = merge_if_clear(pr)
+        return result
+    finally:
+        # Don't leave a reusable success when a race or an API error stops us.
+        if not result:
+            publish(pr, "waiting for a fresh evaluation", force=True)
+
+
+def merge_if_clear(pr):
+    number = pr["number"]
+    for delay in (1, 2, 4, 8):
+        time.sleep(delay)
+        current = snapshot(number)
+        if (
+            current["headRefOid"] != pr["headRefOid"]
+            or current["state"] != "OPEN"
+            or not current["uniqueHead"]
+        ):
+            return
+        if status_matches(current, None) and current["mergeStateStatus"] == "CLEAN":
+            break
+    else:
+        print(f"PR #{number}: waiting for GitHub to clear branch rules")
+        return
+
+    reason = eligible(current)
+    if reason or current["baseRefOid"] != pr["baseRefOid"] or snapshot(number) != current:
         print(f"PR #{number}: state changed, waiting for next evaluation")
         return
     result = api(
@@ -284,8 +434,7 @@ def process(number, merge):
     )
     if not result["merged"]:
         raise RuntimeError("GitHub declined the merge")
-    print(f"PR #{number}: merged {result['sha']}, requesting main checks")
-    dispatch(result["sha"])
+    return result["sha"]
 
 
 def main():
@@ -296,6 +445,7 @@ def main():
         raise SystemExit("Only the main workflow can merge")
     if merge:
         recover_missing_run()
+        verify_publisher()
     pages = api(f"repos/{REPO}/pulls?state=open&base=main&per_page=100", "--paginate", "--slurp")
     failed = False
     for page in pages:

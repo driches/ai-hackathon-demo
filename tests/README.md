@@ -261,6 +261,7 @@ again just before merging.
 | Tests are incomplete | All four Python jobs and any other PR checks must pass. The publish job skips PRs by design. If the tested base has changed, update the branch from `main`. |
 | Codex is still reviewing | Both reviews must finish on the latest commit without unresolved findings. If a completed security review omits finding counts, the script also requires a fresh thumbs-up from the Codex bot. A reaction alone cannot release a PR. |
 | Someone found a problem | Address the feedback, resolve the discussion and clear any requests for changes. An outdated thread can still be open. |
+| Another PR shares the commit | GitHub applies a status to the whole commit. Close the duplicate PR or give it a distinct commit. The merger checks every open PR targeting `main`, including drafts and forks. |
 | The change comes from outside | For any fork or author without write access, **driches** must approve the latest commit on GitHub. Another push requires fresh approval. A writer using a branch in this repository can merge automatically without human approval. |
 
 [GitHub code review limits](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/managing-pull-request-reviews-in-your-repository)
@@ -269,7 +270,7 @@ add a collaborator, GitHub may let them click **Approve**. The [merge
 script](../scripts/merge_reviewed.py) accepts only the owner's account ID
 and login for outside contributions.
 
-Successful CI and Codex summary updates trigger an evaluation. The scheduled
+Completed PR checks and Codex summary updates trigger an evaluation. The scheduled
 run checks again twice an hour for approvals and resolved discussions.
 **Actions → Merge reviewed pull requests → Run workflow** on `main` checks
 all open PRs immediately and can merge any eligible one. To inspect the
@@ -279,10 +280,39 @@ an authenticated GitHub CLI from a trusted copy of `main`. The
 
 If GitHub returns only part of the review or check history, the script
 leaves the PR open. Check the workflow log if a PR has more than 100
-comments, review threads, reviewers or checks. A changed Codex summary
+comments, review threads, reviewers or checks, or if more than 100 PRs target
+`main` at once. A changed Codex summary
 format also stops automatic merging until the parser and tests are updated.
 
 After the bot merges, look for a new **NASA demo checks** run on the merge
 commit. If the request to start it was lost, the next evaluation checks
 the current tip of `main` and starts the missing run. An existing failed
 run needs [separate investigation](../docs/reader/README.md#publish-the-site).
+
+### Require the review decision in GitHub
+
+Automatic merges require **Driches Tutorial Review Gate**. This
+[dedicated GitHub App](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/making-authenticated-api-requests-with-a-github-app-in-a-github-actions-workflow)
+publishes the review decision. A missing token or unexpected bot ID stops
+the merger. When maintaining this integration, check the following settings.
+
+1. Install a private App on this repository alone. Grant **Commit statuses**
+   read and write and the mandatory metadata access. Disable webhooks.
+2. Restrict the `review-gate` environment to the **branch** `main` before
+   adding credentials. Keep the private key in the environment secret
+   `REVIEW_APP_PRIVATE_KEY`. Store the client ID as `REVIEW_APP_CLIENT_ID`
+   in the same environment. The script verifies the App’s bot user ID
+   (`375730805`) before publishing a decision and checks the status author.
+3. Run **Merge reviewed pull requests** on `main`. Check that the App
+   publishes **Codex review and approval** on an open PR. A pending decision
+   states what is missing. The workflow uses its ordinary GitHub token for
+   review data, merging and starting the deployment checks.
+4. Add **Codex review and approval** to the [required checks on main](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-status-checks-to-pass-before-merging).
+   Select this App as the expected source using **App ID 6470940**. Keep the
+   Python checks and conversation resolution required. Accepting any source
+   or the shared GitHub Actions identity would let other workflows grant
+   clearance.
+
+If the workflow cannot confirm the merge after posting success, it tries to
+return the status to pending. Inspect the latest run before retrying. A
+failed API request or cancelled job may require a new evaluation.

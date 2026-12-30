@@ -1,13 +1,17 @@
 """Exercise the merge policy offline using GitHub's review and CI response shapes."""
 
 import json
+from copy import deepcopy
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import yaml
 
 from scripts import merge_reviewed as gate
 
 HEAD, BASE, MERGED = "a" * 40, "b" * 40, "c" * 40
+PUBLISHER = 375730805
 WRITER = {"__typename": "User", "login": "writer", "id": "user1"}
 OWNER = {"__typename": "User", "login": "driches", "id": gate.OWNER_ID}
 OUTSIDER = {"__typename": "User", "login": "visitor", "id": "user2"}
@@ -87,6 +91,16 @@ def check(name, conclusion="SUCCESS", run=7):
     }
 
 
+def status(context, state="PENDING", creator=PUBLISHER):
+    return {
+        "__typename": "StatusContext",
+        "context": context,
+        "state": state,
+        "description": "PR #5",
+        "creator": {"__typename": "Bot", "databaseId": creator},
+    }
+
+
 @pytest.fixture
 def run():
     return {
@@ -103,6 +117,7 @@ def run():
 
 @pytest.fixture
 def pr(monkeypatch, run):
+
     def read(path):
         if path == f"repos/{gate.REPO}/actions/runs/7":
             return run
@@ -117,6 +132,7 @@ def pr(monkeypatch, run):
     return {
         "number": 5,
         "state": "OPEN",
+        "uniqueHead": True,
         "isDraft": False,
         "baseRefName": "main",
         "baseRefOid": BASE,
@@ -163,13 +179,181 @@ def test_blocked_pr(pr, changes):
         check(gate.PUBLISH, "SKIPPED", run=8),
         check("Python 3.12", run=8),
         check("Lint") | {"status": "IN_PROGRESS"},
-        {"__typename": "StatusContext", "state": "PENDING"},
+        status("Lint"),
+        status("Lint", "FAILURE"),
     ],
 )
 def test_other_checks_must_pass(pr, extra):
     commit = pr["commits"]["nodes"][0]["commit"]
     commit["statusCheckRollup"]["contexts"]["nodes"].append(extra)
+    assert gate.preflight(pr)
     assert gate.eligible(pr)
+
+
+def test_preflight_can_start_when_required_status_is_absent(pr):
+    pr["mergeStateStatus"] = "BLOCKED"
+    assert gate.preflight(pr) is None
+    assert gate.eligible(pr)
+
+
+@pytest.mark.parametrize("merge_state", ["BLOCKED", "UNSTABLE"])
+def test_preflight_can_clear_its_own_pending_status(pr, merge_state):
+    pr["mergeStateStatus"] = merge_state
+    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+    rollup["state"] = "PENDING"
+    rollup["contexts"]["nodes"].append(status(gate.GATE))
+    assert gate.preflight(pr) is None
+    assert gate.eligible(pr)
+    assert gate.preflight(pr | {"mergeable": "CONFLICTING"})
+
+
+def test_preflight_cannot_ignore_a_different_pending_status(pr):
+    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+    rollup["state"] = "PENDING"
+    checks = rollup["contexts"]["nodes"]
+    checks.append(status(gate.GATE))
+    for other in (
+        status(gate.GATE + " copy"),
+        status(gate.GATE, creator=42),
+        status(gate.GATE) | {"creator": None},
+        check(gate.GATE) | {"status": "IN_PROGRESS"},
+    ):
+        checks[-1] = other
+        assert gate.preflight(pr)
+    checks[-1] = status(gate.GATE)
+    checks.append(status("Lint", "FAILURE"))
+    assert gate.preflight(pr)
+
+
+@pytest.mark.parametrize("state", ["SUCCESS", "PENDING"])
+@pytest.mark.parametrize("creator", [gate.ACTIONS_BOT, 42, None])
+def test_shared_or_unknown_status_cannot_authorize_merge(pr, state, creator):
+    impostor = status(gate.GATE, state, creator)
+    impostor["description"] = gate.status_description(pr, None)
+    gate.rollup(pr)["contexts"]["nodes"].append(impostor)
+    assert not gate.status_matches(pr, None)
+    assert gate.preflight(pr)
+    assert gate.eligible(pr)
+
+
+def test_same_named_check_run_cannot_stand_in_for_the_app(pr):
+    gate.rollup(pr)["contexts"]["nodes"].append(check(gate.GATE))
+    assert gate.preflight(pr)
+
+
+def test_status_creator_must_be_a_bot(pr):
+    check = status(gate.GATE, "SUCCESS")
+    check["creator"]["__typename"] = "User"
+    assert not gate.gate_status(check)
+
+
+def test_confirm_the_token_issuer_before_evaluating_any_pr(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", gate.REPO)
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setenv("REVIEW_APP_SLUG", "driches-tutorial-review-gate")
+    monkeypatch.setenv("REVIEW_APP_TOKEN", "publisher")
+    monkeypatch.setattr(gate.sys, "argv", ["merge_reviewed.py", "--merge"])
+    monkeypatch.setattr(gate, "recover_missing_run", Mock())
+    account = Mock(return_value={"type": "Bot", "id": gate.ACTIONS_BOT})
+    monkeypatch.setattr(gate, "api", account)
+    with pytest.raises(RuntimeError, match="installed App"):
+        gate.main()
+    account.assert_called_once_with("users/driches-tutorial-review-gate%5Bbot%5D")
+    account.return_value = {"type": "Bot", "id": PUBLISHER}
+    gate.verify_publisher()
+    monkeypatch.delenv("REVIEW_APP_TOKEN")
+    with pytest.raises(RuntimeError, match="Incomplete"):
+        gate.verify_publisher()
+
+
+def test_no_automatic_merge_without_app_authentication(monkeypatch):
+    monkeypatch.delenv("REVIEW_APP_TOKEN", raising=False)
+    monkeypatch.delenv("REVIEW_APP_SLUG", raising=False)
+    monkeypatch.setenv("GITHUB_REPOSITORY", gate.REPO)
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setattr(gate.sys, "argv", ["merge_reviewed.py", "--merge"])
+    monkeypatch.setattr(gate, "recover_missing_run", Mock())
+    api = Mock()
+    monkeypatch.setattr(gate, "api", api)
+    with pytest.raises(RuntimeError, match="Incomplete"):
+        gate.main()
+    api.assert_not_called()
+
+
+@pytest.mark.parametrize("token", ["", "workflow"])
+def test_status_never_falls_back_to_workflow_token(monkeypatch, token):
+    monkeypatch.setenv("GH_TOKEN", "workflow")
+    monkeypatch.setenv("REVIEW_APP_TOKEN", token)
+    run = Mock()
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="dedicated review publisher"):
+        gate.api(f"repos/{gate.REPO}/statuses/{HEAD}", "-f", "state=pending")
+    run.assert_not_called()
+
+
+def test_only_status_requests_use_app_credentials(monkeypatch):
+    monkeypatch.setenv("GH_TOKEN", "workflow")
+    monkeypatch.setenv("REVIEW_APP_TOKEN", "publisher")
+    run = Mock(return_value=Mock(stdout=b"{}"))
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    for path, credential in [
+        ("graphql", "workflow"),
+        (f"repos/{gate.REPO}/statuses/{HEAD}", "publisher"),
+        (f"repos/{gate.REPO}/pulls/5/merge", "workflow"),
+        (f"repos/{gate.REPO}/dispatches", "workflow"),
+    ]:
+        gate.api(path)
+        env = run.call_args.kwargs["env"]
+        assert env["GH_TOKEN"] == credential
+        assert "REVIEW_APP_TOKEN" not in env
+        assert credential not in run.call_args.args[0]
+
+
+def test_unexpected_status_author_stops_publication(pr, monkeypatch):
+    monkeypatch.setattr(gate, "api", Mock(return_value={"creator": {"id": gate.ACTIONS_BOT}}))
+    with pytest.raises(RuntimeError, match="Unexpected review status publisher"):
+        gate.publish(pr, None)
+
+
+def test_only_trusted_main_job_mints_a_status_only_token():
+    policy = Path(__file__).parents[1] / ".github/workflows/merge.yml"
+    workflow = yaml.safe_load(policy.read_text())
+    job = workflow["jobs"]["merge"]
+    assert workflow["permissions"]["statuses"] == "read"
+    assert "github.ref == 'refs/heads/main'" in job["if"]
+    assert job["environment"]["name"] == "review-gate"
+    assert job["steps"][0]["with"]["ref"] == "refs/heads/main"
+    issuer = next(s for s in job["steps"] if s.get("id") == "publisher")
+    assert "if" not in issuer
+    assert issuer["uses"].startswith("actions/create-github-app-token@")
+    assert issuer["with"] == {
+        "client-id": "${{ vars.REVIEW_APP_CLIENT_ID }}",
+        "private-key": "${{ secrets.REVIEW_APP_PRIVATE_KEY }}",
+        "permission-statuses": "write",
+    }
+    assert job["steps"][-1]["env"] == {
+        "GH_TOKEN": "${{ github.token }}",
+        "REVIEW_APP_TOKEN": "${{ steps.publisher.outputs.token }}",
+        "REVIEW_APP_SLUG": "${{ steps.publisher.outputs.app-slug }}",
+    }
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"reviewThreads": page({"isResolved": False})},
+        {"comments": page(summary(code=CLEAN | {"status": "running"}))},
+        {
+            "comments": page(
+                summary(code=CLEAN | {"has_any_findings": True, "has_unresolved_findings": True})
+            )
+        },
+    ],
+)
+def test_green_ci_cannot_clear_unresolved_or_pending_reviews(pr, changes):
+    # PR #21 passed CI while Codex still had an outstanding finding.
+    assert gate.preflight(pr) is None
+    assert gate.preflight(pr | changes)
 
 
 def test_matrix_requires_every_job_from_one_actions_run(pr):
@@ -235,18 +419,126 @@ def test_dry_run_or_moving_branch_never_writes(monkeypatch, pr, change):
     assert snapshots.call_count == (2 if change else 1)
 
 
-def test_merge_pins_reviewed_sha_and_retests_merge_sha(monkeypatch, pr):
-    api = Mock(return_value={"merged": True, "sha": MERGED})
-    monkeypatch.setattr(gate, "snapshot", lambda number: pr)
-    monkeypatch.setattr(gate, "eligible", lambda pr: None)
-    monkeypatch.setattr(gate, "api", api)
+@pytest.fixture
+def writes(monkeypatch):
+    read = gate.api
+    requests = []
+
+    def record(path, *options):
+        if not options:
+            return read(path)
+        requests.append((path, *options))
+        if path.endswith(f"/statuses/{HEAD}"):
+            return {"creator": {"id": PUBLISHER}}
+        if path.endswith("/merge"):
+            return {"merged": True, "sha": MERGED}
+
+    monkeypatch.setattr(gate, "api", record)
+    monkeypatch.setattr(gate.time, "sleep", lambda delay: None)
+    return requests
+
+
+def reported(pr, reason=None):
+    updated = deepcopy(pr)
+    check = status(gate.GATE, "PENDING" if reason else "SUCCESS")
+    check["description"] = gate.status_description(pr, reason)
+    gate.rollup(updated)["contexts"]["nodes"].append(check)
+    return updated
+
+
+def test_gate_pends_on_thread_and_does_not_repeat_unchanged_status(pr, writes, monkeypatch):
+    pr["reviewThreads"] = page({"isResolved": False})
+    pending = reported(pr, "unresolved review threads")
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pending]))
     gate.process(5, merge=True)
-    merge, dispatch = api.call_args_list
-    assert merge.args[0] == f"repos/{gate.REPO}/pulls/5/merge"
-    assert "PUT" in merge.args and f"sha={HEAD}" in merge.args
-    assert dispatch.args[0] == f"repos/{gate.REPO}/dispatches"
-    assert "event_type=guide-auto-merged" in dispatch.args
-    assert f"client_payload[sha]={MERGED}" in dispatch.args
+    gate.process(5, merge=True)
+    assert len(writes) == 1
+    assert writes[0][0] == f"repos/{gate.REPO}/statuses/{HEAD}"
+    assert "state=pending" in writes[0]
+
+
+@pytest.mark.parametrize("scenario", ["shared", "missing", "truncated", "different"])
+def test_snapshot_requires_complete_and_unique_ownership_of_status(pr, monkeypatch, scenario):
+    peers = page({"number": 5, "headRefOid": HEAD})
+    if scenario == "missing":
+        peers["nodes"].clear()
+    elif scenario == "truncated":
+        peers["pageInfo"]["hasNextPage"] = True
+    else:
+        peers["nodes"].append(
+            {"number": 6, "headRefOid": BASE if scenario == "different" else HEAD}
+        )
+    response = {"data": {"repository": {"pullRequest": pr, "openMain": peers}}}
+    with monkeypatch.context() as patch:
+        patch.setattr(gate, "api", Mock(return_value=response))
+        current = gate.snapshot(5)
+    assert gate.preflight(current) == (None if scenario == "different" else gate.SHARED_HEAD)
+
+
+def test_shared_commit_only_receives_pending_even_for_a_clean_pr(pr, writes, monkeypatch):
+    shared = pr | {"uniqueHead": False}
+    with pytest.raises(RuntimeError, match=gate.SHARED_HEAD):
+        gate.publish(shared, None)
+    monkeypatch.setattr(gate, "snapshot", Mock(return_value=shared))
+    gate.process(5, merge=True)
+    assert len(writes) == 1 and "state=pending" in writes[0]
+
+
+@pytest.mark.parametrize("duplicate_at", [1, 2, 3])
+def test_shared_commit_blocks_or_withdraws_clearance(pr, writes, monkeypatch, duplicate_at):
+    steps = [pr, pr, reported(pr), reported(pr)]
+    steps[duplicate_at] = steps[duplicate_at] | {"uniqueHead": False}
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=steps))
+    gate.process(5, merge=True)
+    if duplicate_at == 1:
+        assert not writes
+    else:
+        assert len(writes) == 2
+        assert "state=success" in writes[0] and "state=pending" in writes[1]
+
+
+def test_late_finding_revokes_clearance(pr, writes, monkeypatch):
+    changed = reported(pr) | {"reviewThreads": page({"isResolved": False})}
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pr, changed]))
+    gate.process(5, merge=True)
+    assert len(writes) == 2
+    assert "state=success" in writes[0] and "state=pending" in writes[1]
+
+
+def test_interrupted_merge_revokes_the_published_success(pr, writes, monkeypatch):
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pr, RuntimeError("offline")]))
+    with pytest.raises(RuntimeError, match="offline"):
+        gate.process(5, merge=True)
+    assert len(writes) == 2
+    assert "state=success" in writes[0] and "state=pending" in writes[1]
+
+
+def test_uncleared_github_rules_never_merge(pr, writes, monkeypatch):
+    pr["mergeStateStatus"] = "BLOCKED"
+    monkeypatch.setattr(gate, "snapshot", lambda number: reported(pr))
+    gate.process(5, merge=True)
+    assert len(writes) == 1 and "state=pending" in writes[0]
+
+
+def test_preflight_blocks_failed_or_unexplained_pending_rollup(pr):
+    for state in ("FAILURE", "PENDING"):
+        gate.rollup(pr)["state"] = state
+        assert gate.preflight(pr)
+
+
+def test_merge_pins_reviewed_sha_and_retests_merge_sha(monkeypatch, pr, writes):
+    green = reported(pr)
+    pr["mergeStateStatus"] = "BLOCKED"
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pr, green, green]))
+    gate.process(5, merge=True)
+    allow, merge, dispatch = writes
+    assert allow[0] == f"repos/{gate.REPO}/statuses/{HEAD}"
+    assert f"context={gate.GATE}" in allow and "state=success" in allow
+    assert merge[0] == f"repos/{gate.REPO}/pulls/5/merge"
+    assert "PUT" in merge and f"sha={HEAD}" in merge
+    assert dispatch[0] == f"repos/{gate.REPO}/dispatches"
+    assert "event_type=guide-auto-merged" in dispatch
+    assert f"client_payload[sha]={MERGED}" in dispatch
 
 
 @pytest.mark.parametrize("event", ["push", "repository_dispatch"])
@@ -285,6 +577,7 @@ def test_recover_only_missing_bot_merge_even_without_open_prs(monkeypatch, merge
     send = Mock()
     monkeypatch.setattr(gate, "api", read)
     monkeypatch.setattr(gate, "dispatch", send)
+    monkeypatch.setattr(gate, "verify_publisher", Mock())
     monkeypatch.setattr(gate.sys, "argv", ["merge_reviewed.py", "--merge"])
     monkeypatch.setenv("GITHUB_REPOSITORY", gate.REPO)
     monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
