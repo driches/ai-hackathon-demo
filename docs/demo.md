@@ -10,7 +10,8 @@ the illustrated lessons without Wi-Fi, web analytics or bot checks.
 If you just published an update, check the [deployment result](reader/README.md#publish-the-site)
 before sharing the [searchable guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Try
 `source_id` and press Enter to jump to the first matching section.
-Enlarge the diagram in
+If a live check failed, [confirm which version was restored](reader/README.md#recover-a-failed-deployment)
+before presenting new material. Enlarge the diagram in
 [the ranking lesson](learn/retrieval.md) to show how changing one word
 can move the same page down the list.
 
