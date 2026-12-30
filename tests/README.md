@@ -78,9 +78,12 @@ Ctrl+C in the terminal to stop the preview.
 
 The [index tests](test_guide_search.py) run in `make check` without a browser.
 They cover missing sections, duplicate targets and lost code examples.
+The site checker rejects inline styles. The Worker tests also check that
+the stylesheet policy permits only the same origin.
 The [browser test](verify_guide_search.py) in `make test-site` delays the
 first index response until after Enter. It checks navigation, cancellation
-and recovery after a failed request. It also checks that bookmarked exercises
+and recovery after a failed request. It follows both privacy links with
+JavaScript disabled. It also checks that bookmarked exercises
 link to their prerequisites and that the practice copies of the Artemis PDF
 start with a download. Chapter URLs and search results stay under
 the tutorial's folder. It serves the built site on loopback
@@ -139,6 +142,11 @@ run `node --test tests/guide_worker.test.mjs` with Node.js 22 or later.
 Each production deployment opens the tutorial in a fresh Chrome session.
 It checks the deployed commit, sends a real page view to the configured
 Cloudflare site and verifies [JavaScript Detections](../docs/reader/README.md#cloudflare-javascript-detections).
+Chrome enters a unique test string, waits for the search index and then
+opens a matching chapter with `source_id`. It checks that neither search
+appears in request URLs or bodies, including analytics during navigation.
+The local test exercises the same search without sending analytics.
+
 If either live check fails, the publish job stays red and attempts to
 [restore the last verified version](../docs/reader/README.md#recover-a-failed-deployment).
 Recovery runs the browser check again. Skipped deployments send no page views.
@@ -155,8 +163,8 @@ They cover release selection, missing or failed checks, split traffic,
 a superseding deployment, and failed or successful recovery.
 
 To repeat the check locally, use the deployed commit with Chrome installed.
-Each run sends another page view. The site ID comparison runs when the public
-`WEB_ANALYTICS_SITE_TOKEN` variable is set.
+Each run generates page views for the tutorial and a chapter. The site ID
+comparison runs when the public `WEB_ANALYTICS_SITE_TOKEN` variable is set.
 
 ```sh
 make site

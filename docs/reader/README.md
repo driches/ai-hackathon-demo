@@ -39,7 +39,25 @@ If a previous build left the old chapter files in `reports/site/`, the builder
 will report an unexpected file. Move that directory aside and run `make site`
 again to build the new layout. Review the old output before removing it.
 
+## Hosted styles and search privacy
+
+The web edition loads CSS from the same origin. Keep the hosted pages free
+of style attributes and `<style>` blocks. [The builder](build.py) writes
+diagram width limits to `reader.css` and maps Markdown cell alignments to
+classes. The offline file embeds its own copy of the stylesheet so it can
+open without a network connection.
+
+The catalog and the search box link to [Search and privacy](../README.md#search-and-privacy).
+Keep the search index at its fixed URL. Search terms belong in the browser,
+outside URLs and analytics requests. The [Chrome checks](../../tests/README.md#check-live-analytics)
+exercise a search and follow a result to another chapter.
+
 ## Publish the site
+
+Pin every GitHub Action to its full commit SHA. This repository enforces
+that setting, including for actions maintained by GitHub. The
+[review check](../../tests/README.md#how-a-pull-request-reaches-production)
+must pass for the current pull request commit.
 
 A push to `main` starts [NASA demo checks](../../.github/workflows/ci.yml).
 When [GitHub Actions merges a PR](../../.github/workflows/merge.yml), it

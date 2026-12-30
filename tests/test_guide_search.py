@@ -17,7 +17,7 @@ def guide(tmp_path):
           <p>Check the <strong>evidence</strong>.</p>
           <h2 id="workflow--checks">Checks</h2>
           <h3 id="workflow--code">Code</h3>
-          <img class="plate" alt="Follow a source.">
+          <img class="plate plate-w450" alt="Follow a source.">
           <pre><code><span>source_id</span><span>:</span> int</code></pre>
           <footer>Next chapter</footer>
         </article>""",
@@ -37,6 +37,14 @@ def guide(tmp_path):
 def test_accepts_empty_parent_heading_and_highlighted_code(guide):
     pages, entries = guide
     check_search(pages, entries)
+
+
+@pytest.mark.parametrize("html", ['<td style="text-align:right">42</td>', "<style>td{}</style>"])
+def test_rejects_inline_styles_in_web_pages(tmp_path, html):
+    page = tmp_path / "index.html"
+    page.write_text(html, encoding="utf-8")
+    with pytest.raises(SystemExit, match="Inline style"):
+        Page(page)
 
 
 def test_rejects_chapter_only_index(guide):
