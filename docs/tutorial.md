@@ -34,7 +34,7 @@ and [live briefing](#5-try-a-live-briefing-optional) are optional.
 Use a terminal on macOS or Linux with Git, Make and
 [uv](https://docs.astral.sh/uv/getting-started/installation/). uv manages
 Python and the project's packages. It can install Python 3.12 or newer for
-you. See [installation help](../README.md#first-run) if a command is missing.
+you. See [installation help](../README.md#setup) if a command is missing.
 
 If you already have the code, open the folder containing `main.py` and
 `Makefile`. Otherwise, get a copy.

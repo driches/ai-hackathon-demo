@@ -136,6 +136,10 @@ def check_routes(pages):
         raise SystemExit(f"Expected a guide at {GUIDE_ROOT} and distinct tutorial destinations")
     if any(path == "/" or path not in pages for path in home.cards):
         raise SystemExit("Each tutorial card must point to a local tutorial page")
+    resources = {f"{GUIDE_ROOT}setup/#setup--setup", "https://github.com/driches/ai-hackathon-demo"}
+    for path in required | {"/"}:
+        if not resources <= set(pages[path].links):
+            raise SystemExit(f"Missing setup or repository link on {path}")
     for path in required:
         page = pages[path]
         if page.current != [path] or not (required | {"/"}) <= set(page.links):

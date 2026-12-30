@@ -118,7 +118,13 @@ run `node --test tests/guide_worker.test.mjs` with Node.js 22 or later.
 Each production deployment opens the tutorial in a fresh Chrome session.
 It checks the deployed commit, sends a real page view to the configured
 Cloudflare site and verifies [JavaScript Detections](../docs/reader/README.md#cloudflare-javascript-detections).
-A failure turns the publish job red. Skipped deployments send no page views.
+If either live check fails, the publish job stays red and attempts to
+[restore the last verified version](../docs/reader/README.md#recover-a-failed-deployment).
+Recovery runs the browser check again. Skipped deployments send no page views.
+
+The [rollback tests](test_guide_release.py) run offline in `make check`.
+They cover release selection, missing or failed checks, split traffic,
+a superseding deployment, and failed or successful recovery.
 
 To repeat the check locally, use the deployed commit with Chrome installed.
 Each run sends another page view. The site ID comparison runs when the public
@@ -234,7 +240,7 @@ again just before merging.
 | Someone found a problem | Address the feedback, resolve the discussion and clear any requests for changes. An outdated thread can still be open. |
 | The change comes from outside | For any fork or author without write access, **driches** must approve the latest commit on GitHub. Another push requires fresh approval. A writer using a branch in this repository can merge automatically without human approval. |
 
-[GitHub code review limits](https://github.com/driches/ai-hackathon-demo/settings/code_review_limits)
+[GitHub code review limits](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/managing-pull-request-reviews-in-your-repository)
 restrict approvals and requests for changes to people with explicit repository access. If you
 add a collaborator, GitHub may let them click **Approve**. The [merge
 script](../scripts/merge_reviewed.py) accepts only the owner's account ID

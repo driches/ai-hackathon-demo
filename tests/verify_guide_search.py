@@ -217,14 +217,25 @@ async def check_search(page: Page, home: str) -> None:
     await expect(first).to_be_visible()
     await expect(page).to_have_url(home)
 
+    await search.fill("setup")
+    await search.press("Enter")
+    await expect(page).to_have_url(home + "setup/#setup--setup")
+
 
 async def check_routes(page: Page, home: str) -> None:
     title = "How AI Agents Use Tools and Find Answers"
+    setup_url = home + GUIDE + "setup/#setup--setup"
+    setup = page.get_by_role("link", name="Project setup", exact=True)
+    repo = page.get_by_role("link", name="GitHub repo", exact=True)
     await page.goto(home)
     await expect(page.locator("aside, nav, input, script, dialog")).to_have_count(0)
     await expect(page.locator("#welcome")).to_have_count(0)
     card = page.locator('.course[href="/ai-agents-document-tools-tutorial/"]')
-    await expect(card.locator("h2")).to_have_text(title)
+    await expect(page.locator(".course-card").filter(has=card).locator("h2")).to_have_text(title)
+    await expect(repo).to_be_visible()
+    await setup.click()
+    await expect(page).to_have_url(setup_url)
+    await page.go_back()
     await card.click()
     await expect(page).to_have_url(home + "ai-agents-document-tools-tutorial/")
     await expect(page).to_have_title(title)
@@ -248,6 +259,10 @@ async def check_routes(page: Page, home: str) -> None:
         await expect(page.locator("h1:target")).to_be_in_viewport()
         if bookmark.startswith("setup/"):
             await expect(page.locator("h1")).to_have_text(title)
+            await expect(page).to_have_title(f"Setup & project README · {title}")
+            await expect(page.locator('meta[property="og:title"]')).to_have_attribute(
+                "content", f"Setup & project README · {title}"
+            )
     for width in (390, 1280):
         await page.set_viewport_size({"width": width, "height": 800})
         await page.goto(home)
@@ -258,6 +273,7 @@ async def check_routes(page: Page, home: str) -> None:
         for fragment in (
             "welcome",
             "welcome--a-field-guide-to-document-qa",
+            "welcome--project-setup",
             "welcome--what-youll-learn",
             "welcome--try-a-question-on-paper",
             "welcome--choose-a-starting-point",
@@ -271,7 +287,24 @@ async def check_routes(page: Page, home: str) -> None:
             await expect(page.locator(":target")).to_be_in_viewport()
         await page.goto(home + "#tutorials")
         await expect(page.locator("#welcome")).to_have_count(0)
-        await page.goto(home + GUIDE + "lab/#lab--6-build-a-persistent-pdf-index")
+        lesson = home + GUIDE + "lab/#lab--6-build-a-persistent-pdf-index"
+        await page.goto(lesson)
+        await expect(page.locator(":target")).to_be_in_viewport()
+        await expect(setup).to_be_in_viewport()
+        await expect(repo).to_be_in_viewport()
+        await expect(repo).to_have_attribute("href", "https://github.com/driches/ai-hackathon-demo")
+        if width == 390:
+            target = await page.locator(":target").bounding_box()
+            bar = await page.locator(".project-links").bounding_box()
+            assert target and bar and target["y"] >= bar["y"] + bar["height"]
+        await setup.click()
+        await expect(page).to_have_url(setup_url)
+        await expect(page.locator("h2:target")).to_have_text("Setup")
+        await expect(page.locator("h2:target")).to_be_in_viewport()
+        await expect(page.locator("#setup--get-the-code")).to_be_visible()
+        await expect(page.locator("#setup--first-run")).to_be_visible()
+        await page.go_back()
+        await expect(page).to_have_url(lesson)
         await expect(page.locator(":target")).to_be_in_viewport()
 
     await page.goto(home + GUIDE)
@@ -279,6 +312,37 @@ async def check_routes(page: Page, home: str) -> None:
     await expect(page).to_have_url(home + GUIDE + "retrieval/")
     await expect(page.locator('link[rel="canonical"]')).to_have_attribute(
         "href", "https://learn.douglasriches.com/" + GUIDE + "retrieval/"
+    )
+
+
+async def check_source_links(page: Page, home: str) -> None:
+    await page.goto(home + GUIDE + "tests/")
+    article = page.locator("article")
+    source = (
+        r"https://github\.com/driches/ai-hackathon-demo/blob/[0-9a-f]{40}/docs/reader/README\.md"
+    )
+    for label, fragment in (
+        ("site deployment", "publish-the-site"),
+        ("JavaScript Detections", "cloudflare-javascript-detections"),
+        ("restore the last verified version", "recover-a-failed-deployment"),
+        ("beacon update instructions", "check-cloudflare-web-analytics"),
+        ("separate investigation", "publish-the-site"),
+    ):
+        await expect(article.get_by_role("link", name=label, exact=True)).to_have_attribute(
+            "href", re.compile(source + "#" + fragment + "$")
+        )
+    await expect(article.get_by_role("link", name="GitHub code review limits")).to_have_attribute(
+        "href",
+        "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/"
+        "managing-repository-settings/managing-pull-request-reviews-in-your-repository",
+    )
+    await page.goto(home + GUIDE + "demo/")
+    await expect(page.get_by_role("link", name="deployment result")).to_have_attribute(
+        "href", re.compile(source + "#publish-the-site$")
+    )
+    await page.goto(home + GUIDE + "setup/")
+    await expect(page.get_by_role("link", name="inspect the design review")).to_have_attribute(
+        "href", re.compile(r"/REVIEW\.md#why-this-design-fits-the-demo$")
     )
 
 
@@ -310,6 +374,7 @@ async def main():
                 await check_policy(await browser.new_page(), home)
                 await check_routes(await browser.new_page(), home)
                 await check_routes(await browser.new_page(java_script_enabled=False), home)
+                await check_source_links(await browser.new_page(), home)
                 await check_search(
                     await browser.new_page(), home + "ai-agents-document-tools-tutorial/"
                 )

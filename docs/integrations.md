@@ -104,7 +104,7 @@ can inspect a running container's environment. Use a trusted engine.
 The [MCP server](../mcp_filesystem.py) exposes a read-only snapshot of
 `knowledge/` made at startup. The CLI's `--mcp` mode prints JSON and exits.
 It does not send tool output to a model. To run the examples on the host,
-complete [Python setup](../README.md#first-run) and check both transports
+complete [Python setup](../README.md#setup) and check both transports
 with `make mcp-test`.
 
 ### Try the four tools over HTTP

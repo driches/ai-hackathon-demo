@@ -66,7 +66,7 @@ can hide it from a regular folder listing.
 
 ## See the records for yourself
 
-After [setup](terminal.md#set-up-once-then-start-the-app), run this in the
+After [setup](../../README.md#setup), run this in the
 project root. The first command downloads missing NASA editions. Keep your
 own PDFs in a different folder.
 

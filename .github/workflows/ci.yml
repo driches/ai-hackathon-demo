@@ -70,6 +70,8 @@ jobs:
             docs/reader/worker.mjs
             tests/verify_guide_search.py
             tests/verify_guide_search.py.lock
+            scripts/guide_release.py
+            scripts/verify_live_guide.sh
           if-no-files-found: error
           retention-days: 7
           overwrite: true
@@ -84,7 +86,14 @@ jobs:
        (github.event_name == 'repository_dispatch' && github.actor == 'github-actions[bot]' &&
         github.event.client_payload.sha == github.sha))
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Keep time for rollback and verification even when a live check times out.
+    timeout-minutes: 35
+    permissions:
+      actions: read
+      contents: read
+    env:
+      WRANGLER_HIDE_BANNER: 'true'
+      WRANGLER_SEND_METRICS: 'false'
     environment:
       name: learn-production
       url: https://learn.douglasriches.com/
@@ -107,6 +116,8 @@ jobs:
           enable-cache: false
       - name: Check the downloaded site and install Wrangler
         run: |
+          test -s scripts/guide_release.py
+          test -s scripts/verify_live_guide.sh
           test -s tests/verify_guide_search.py
           test -s tests/verify_guide_search.py.lock
           test -s reports/site/_headers
@@ -126,6 +137,20 @@ jobs:
           else
             echo "Skipping $GITHUB_SHA because main is now $tip." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Find the last verified production version before changing traffic
+        id: baseline
+        if: steps.tip.outputs.current == 'true'
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python3 -I scripts/guide_release.py baseline
+          index=reports/site/ai-agents-document-tools-tutorial/search.json
+          digest=$(sha256sum "$index" | cut -d' ' -f1)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "index=$digest" >> "$GITHUB_OUTPUT"
       - name: Publish the tested assets to the existing Worker
         id: publish
         if: steps.tip.outputs.current == 'true'
@@ -133,45 +158,79 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           WEB_ANALYTICS_SITE_TOKEN: ${{ vars.WEB_ANALYTICS_SITE_TOKEN }}
-          WRANGLER_HIDE_BANNER: 'true'
-          WRANGLER_SEND_METRICS: 'false'
+          BASE_DEPLOYMENT: ${{ steps.baseline.outputs.current }}
+          INDEX_DIGEST: ${{ steps.baseline.outputs.index }}
         run: |
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/guide-publish.jsonl"
           config=docs/reader/wrangler.toml
           tag="ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           [[ "$WEB_ANALYTICS_SITE_TOKEN" =~ ^[0-9a-f]{32}$ ]] || {
             echo "::error::Set the public Web Analytics site token in learn-production."
             exit 1
           }
-          wrangler versions upload --config "$config" --tag "$tag" --message "Guide $GITHUB_SHA" \
+          wrangler versions upload --config "$config" --tag "$tag" --message "Guide $GITHUB_SHA $INDEX_DIGEST" \
             --var "WEB_ANALYTICS_SITE_TOKEN:$WEB_ANALYTICS_SITE_TOKEN"
-          wrangler versions deploy --config "$config" --version-tag "$tag@100%" --yes --message "Guide $GITHUB_SHA"
+          version=$(python3 -I scripts/guide_release.py guard "$BASE_DEPLOYMENT")
+          wrangler versions deploy --config "$config" "$version@100%" --yes --message "Guide $GITHUB_SHA"
       - name: Verify the live tutorial, script policy and search index
-        if: steps.tip.outputs.current == 'true'
-        shell: bash
-        run: |
-          host=https://learn.douglasriches.com
-          guide="$host/ai-agents-document-tools-tutorial"
-          for attempt in {1..12}; do
-            if curl -fsS --max-time 10 -D "$RUNNER_TEMP/headers" "$guide/workflow/" | grep -F "/blob/$GITHUB_SHA/" >/dev/null &&
-               grep -qi "^content-security-policy: .*script-src 'self' 'nonce-" "$RUNNER_TEMP/headers" &&
-               curl -fsS --max-time 10 "$guide/search.json" | cmp -s - reports/site/ai-agents-document-tools-tutorial/search.json &&
-               curl -fsS --max-time 10 "$host/" | grep -F 'class="course" href="/ai-agents-document-tools-tutorial/"' >/dev/null &&
-               curl -fsS --max-time 10 "$guide/retrieval/" | grep -F "<link rel=\"canonical\" href=\"$guide/retrieval/\">" >/dev/null &&
-               [ "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$host/retrieval/")" = 404 ]; then
-              echo "Verified $GITHUB_SHA on $host." >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            echo "Waiting for the new site (attempt $attempt of 12)."
-            sleep 5
-          done
-          echo "::error::The public guide failed its URL, revision, script policy or search index check."
-          exit 1
+        id: urls
+        if: steps.publish.outcome == 'success'
+        timeout-minutes: 6
+        env:
+          INDEX_DIGEST: ${{ steps.baseline.outputs.index }}
+        run: bash scripts/verify_live_guide.sh "$GITHUB_SHA" "$INDEX_DIGEST"
       - name: Verify live Cloudflare Web Analytics and JavaScript Detections in Chrome
+        id: browser
         # Also diagnose Cloudflare if the separate search index check failed.
         if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
         timeout-minutes: 3
         env:
           WEB_ANALYTICS_SITE_TOKEN: ${{ vars.WEB_ANALYTICS_SITE_TOKEN }}
+          ROLLBACK_DRILL: ${{ vars.GUIDE_ROLLBACK_DRILL }}
+          BASE_SHA: ${{ steps.baseline.outputs.revision }}
         run: |
           uv run --locked --script tests/verify_guide_search.py --live-analytics --expected-revision "$GITHUB_SHA"
+          # A rehearsal can only fail an explicitly selected rerun of a verified commit.
+          if [[ "$ROLLBACK_DRILL" == "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" &&
+                "$GITHUB_RUN_ATTEMPT" -gt 1 && "$BASE_SHA" == "$GITHUB_SHA" ]]; then
+            echo "::error::Rollback drill requested after both live probes ran."
+            exit 1
+          fi
           echo "Chrome verified Web Analytics, JavaScript Detections and CSP nonce rotation on $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore the verified Worker if this deployment failed a live check
+        id: rollback
+        if: >-
+          !cancelled() && steps.publish.outcome == 'success' &&
+          (steps.urls.outcome == 'failure' || steps.browser.outcome == 'failure')
+        timeout-minutes: 4
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BASE_VERSION: ${{ steps.baseline.outputs.version }}
+          BASE_SHA: ${{ steps.baseline.outputs.revision }}
+        run: |
+          echo "Live verification failed. Rollback target is $BASE_VERSION ($BASE_SHA)." >> "$GITHUB_STEP_SUMMARY"
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/guide-publish.jsonl"
+          python3 -I scripts/guide_release.py restore "$BASE_VERSION"
+          echo "Cloudflare confirmed $BASE_VERSION at 100% traffic." >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the restored guide and retrieve its original script policy
+        id: recovered
+        if: ${{ !cancelled() && steps.rollback.outcome == 'success' }}
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.baseline.outputs.revision }}
+          BASE_DIGEST: ${{ steps.baseline.outputs.digest }}
+        run: |
+          bash scripts/verify_live_guide.sh "$BASE_SHA" "$BASE_DIGEST"
+          gh api "repos/$GITHUB_REPOSITORY/contents/docs/reader/_headers?ref=$BASE_SHA" \
+            -H "Accept: application/vnd.github.raw+json" > reports/site/_headers
+      - name: Verify analytics and bot detection on the restored version
+        if: ${{ !cancelled() && steps.recovered.outcome == 'success' }}
+        timeout-minutes: 3
+        env:
+          WEB_ANALYTICS_SITE_TOKEN: ${{ vars.WEB_ANALYTICS_SITE_TOKEN }}
+          BASE_SHA: ${{ steps.baseline.outputs.revision }}
+        run: |
+          uv run --locked --script tests/verify_guide_search.py --live-analytics --expected-revision "$BASE_SHA"
+          echo "Recovery verified on $BASE_SHA. The failed release still needs attention." >> "$GITHUB_STEP_SUMMARY"

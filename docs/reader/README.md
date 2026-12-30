@@ -49,7 +49,7 @@ current commit on `main`.
 
 The Python 3.15 job builds the guide, runs the Chrome, Worker and Docker tests,
 and saves `reports/site/`, the Worker, its Wrangler configuration and the
-Chrome test with its lockfile.
+Chrome test with its lockfile, along with the release scripts.
 After all four Python jobs pass, the publish job downloads that same build.
 Deployments run one at a time. An older run skips publishing if `main` has
 moved on.
@@ -65,13 +65,48 @@ The job checks the catalog link, chapter URLs, script nonce and revision.
 It also compares the live search index with the tested file. After each
 successful Worker deployment, the [live Chrome check](../../tests/README.md#check-live-analytics)
 runs against that commit, even if the earlier checks failed. Chrome uses
-the public site token. Only the publish step receives Cloudflare credentials.
+the public site token. The steps that inspect, publish and restore Worker
+versions receive Cloudflare credentials. Chrome receives no API credentials.
 
-If verification fails, the job fails and the deployed version stays live.
-Inspect the failing step and [repeat the browser check](../../tests/README.md#check-live-analytics)
-before retrying. For a transient failure, re-run the failed job on the
-current `main` run. If the seven-day artifact has expired, re-run all jobs
-on that revision. **Run workflow** for NASA demo checks starts a test-only run.
+## Recover a failed deployment
+
+Before publication, [the release script](../../scripts/guide_release.py)
+matches the active Worker version’s `ci-RUN-ATTEMPT` tag to its GitHub Actions
+run. The commit and workflow must match and both live checks must have passed
+on that attempt. If the current version lacks that proof, the script looks
+back through recent deployments. It stops before publishing if it cannot
+confirm a target or traffic is split. Keep the two live step names in sync
+with the script so it can recognize previous successful releases.
+
+If either live check fails, the job compares Cloudflare’s current deployment
+and version IDs with Wrangler’s records for this attempt. If both still match,
+it [rolls back](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+to the verified version at 100% traffic. A newer deployment prevents that
+rollback. Avoid manual changes during publication because the provider
+check and traffic change are separate operations.
+
+The job verifies the restored version, public pages, original CSP and both
+Cloudflare services. It compares the search index with the digest saved on
+the restored version. For older versions without a digest, it checks the
+index structure. A successful recovery leaves the original job red. Read
+the run summary to confirm recovery. If the rollback or its checks fail,
+inspect the active deployment and the failed step before retrying. A Worker
+rollback leaves external services and zone settings unchanged.
+
+For a transient failure, re-run the failed job on the current `main` run.
+If the seven-day artifact has expired, re-run all jobs on that revision.
+**Run workflow** for NASA demo checks starts a test-only run.
+
+### Rehearse a rollback
+
+Use the successful publish job for the current `main` commit. Set the
+`learn-production` environment variable `GUIDE_ROLLBACK_DRILL` to the run ID
+and next attempt number joined by a hyphen, such as `123456789-2`. Re-run
+only the publish job. This deploys another version of the same commit, runs
+the live checks and deliberately fails the Chrome step. The drill requires
+a rerun and a verified target with the same commit. It uses the ordinary
+rollback path. Remove the variable, confirm the original version and both
+recovery checks in the run, then re-run the job normally.
 
 ## Check Cloudflare Web Analytics
 

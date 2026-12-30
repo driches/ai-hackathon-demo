@@ -11,8 +11,9 @@ passages to a model.
 
 ## Run the experiment
 
-After [building the PDF index](documents.md#see-the-records-for-yourself),
-run both questions from the project root.
+[Set up the project](../../README.md#setup) and
+[build the PDF index](documents.md#see-the-records-for-yourself) once.
+Run both questions from the folder containing `main.py`.
 
 ```sh
 .venv/bin/python main.py "How much do CubeSats weigh?"

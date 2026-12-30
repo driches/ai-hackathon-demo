@@ -50,7 +50,7 @@ uv --version
 
 Each should print a version number. If you see `command not found`, install
 the missing tool using [Git downloads](https://git-scm.com/downloads) or the
-[Make and uv setup instructions](../../README.md#first-run), then reopen
+[Make and uv setup instructions](../../README.md#setup), then reopen
 the terminal.
 
 A **repository** is the project's files and their history. If you already

@@ -6,7 +6,7 @@ Why does **What is the telescope loan period?** bring back a rule about
 cameras? You'll read a few lines of [the library program](../../examples/loan_desk.py)
 and watch the values change as it searches a [five-line handbook](../../examples/loans.txt).
 
-Start in the project root after [setting up Python](terminal.md). Paste
+Start in the project root after [setting up Python](../../README.md#setup). Paste
 each whole command block into the terminal. The first line tells the shell
 to send the following lines to Python. The final `PY` on its own line tells
 the shell where to stop. Each block starts fresh and leaves your files alone.

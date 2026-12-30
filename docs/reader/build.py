@@ -75,7 +75,7 @@ CONTENTS = {
         ("build", "Build a library app", "docs/tutorial-build.md"),
     ],
     "Reference": [
-        ("setup", "Project README", "README.md"),
+        ("setup", "Setup & project README", "README.md"),
         ("commands", "Commands & settings", "docs/README.md"),
         ("demo", "Presenter walkthrough", "docs/demo.md"),
         ("integrations", "Docker & MCP", "docs/integrations.md"),
@@ -113,14 +113,24 @@ TUTORIALS = [
 ]
 
 
+def project_links(online: bool) -> str:
+    setup = (route("setup") if online else "") + "#setup--setup"
+    return (
+        f'<a href="{setup}">Project setup</a>'
+        f'<a href="{REPO}">GitHub repo <span aria-hidden="true">↗</span></a>'
+    )
+
+
 def catalog(head: str) -> str:
     cards = []
     for path, title, description, image in TUTORIALS:
+        resources = project_links(online=True) if path == GUIDE_ROOT else ""
         cards.append(
-            f'<a class="course" href="{escape(path)}">'
+            '<div class="course-card">'
             f'<img src="{escape(path)}art/{escape(image)}" alt="">'
-            f"<div><h2>{escape(title)}</h2><p>{escape(description)}</p>"
-            "<strong>Open tutorial →</strong></div></a>"
+            f'<div class="course-copy"><h2>{escape(title)}</h2><p>{escape(description)}</p>'
+            f'<div class="course-links"><a class="course" href="{escape(path)}">'
+            f"Open tutorial →</a>{resources}</div></div></div>"
         )
     return read("catalog.html").format(head=head, icon=read("planet.svg"), cards="".join(cards))
 
@@ -142,7 +152,12 @@ def link(page: Path, href: str, revision: str) -> str:
             return (route(key) if revision else "") + f"#{key}--{target.fragment}"
         return route(key) if revision else "#" + key
     prefix = f"{REPO}/blob/{revision}/" if revision else "../"
-    return prefix + file.relative_to(ROOT).as_posix()
+    path = prefix + file.relative_to(ROOT).as_posix()
+    if target.query:
+        path += "?" + target.query
+    if target.fragment:
+        path += "#" + target.fragment
+    return path
 
 
 def picture(page: Path, src: str, revision: str) -> str:
@@ -255,6 +270,7 @@ def build():
         brand=GUIDE_BRAND,
         icon=read("planet.svg"),
         search='<input type="search" aria-label="Filter chapter titles" placeholder="Find a chapter">',
+        resources=project_links(online=False),
         menu=navigation(),
         credit="",
         chapters="".join(chapter(i)[0] for i in range(len(PAGES))),
@@ -292,10 +308,10 @@ def web_page(path, key, title, description, content):
         search='<input hidden type="search" aria-label="Search the guide" '
         f'data-index-url="{GUIDE_ROOT}search.json" '
         'placeholder="Search the guide"><div id="results" hidden></div>',
+        resources=project_links(online=True),
         menu=navigation(key),
         credit='<section><h2>Explore</h2><a href="/">All tutorials</a>'
-        '<a href="https://douglasriches.com/">Douglas Riches ↗</a>'
-        f'<a href="{REPO}">Source on GitHub ↗</a></section>',
+        '<a href="https://douglasriches.com/">Douglas Riches ↗</a></section>',
         chapters=content,
         scripts=f'<script src="{GUIDE_ROOT}reader.js"></script>'
         f'<script src="{GUIDE_ROOT}search.js"></script>',
@@ -306,14 +322,16 @@ def website():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     search = []
     pages = {}
-    for i, (key, _, _) in enumerate(PAGES):
+    for i, (key, label, _) in enumerate(PAGES):
         content, sections = chapter(i, revision)
         for section in sections:
             section["text"] = " ".join(section["text"].split())
         search.extend(sections)
         path = route(key)
         heading = sections[0]["heading"]
-        title = escape(heading if heading == GUIDE_TITLE else f"{heading} · {GUIDE_TITLE}")
+        if key != "welcome" and heading == GUIDE_TITLE:
+            heading = label
+        title = escape(heading if key == "welcome" else f"{heading} · {GUIDE_TITLE}")
         description = escape(textwrap.shorten(sections[0]["text"], 170, placeholder="…"))
         pages[path.lstrip("/") + "index.html"] = web_page(path, key, title, description, content)
         if key == "welcome":
