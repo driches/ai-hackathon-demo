@@ -1,6 +1,7 @@
 """Exercise the merge policy offline using GitHub's review and CI response shapes."""
 
 import json
+from copy import deepcopy
 from unittest.mock import Mock
 
 import pytest
@@ -87,6 +88,16 @@ def check(name, conclusion="SUCCESS", run=7):
     }
 
 
+def status(context, state="PENDING", creator=gate.ACTIONS_BOT):
+    return {
+        "__typename": "StatusContext",
+        "context": context,
+        "state": state,
+        "description": "PR #5",
+        "creator": {"databaseId": creator},
+    }
+
+
 @pytest.fixture
 def run():
     return {
@@ -163,13 +174,68 @@ def test_blocked_pr(pr, changes):
         check(gate.PUBLISH, "SKIPPED", run=8),
         check("Python 3.12", run=8),
         check("Lint") | {"status": "IN_PROGRESS"},
-        {"__typename": "StatusContext", "state": "PENDING"},
+        status("Lint"),
+        status("Lint", "FAILURE"),
     ],
 )
 def test_other_checks_must_pass(pr, extra):
     commit = pr["commits"]["nodes"][0]["commit"]
     commit["statusCheckRollup"]["contexts"]["nodes"].append(extra)
+    assert gate.preflight(pr)
     assert gate.eligible(pr)
+
+
+def test_preflight_can_start_when_required_status_is_absent(pr):
+    pr["mergeStateStatus"] = "BLOCKED"
+    assert gate.preflight(pr) is None
+    assert gate.eligible(pr)
+
+
+@pytest.mark.parametrize("merge_state", ["BLOCKED", "UNSTABLE"])
+def test_preflight_can_clear_its_own_pending_status(pr, merge_state):
+    pr["mergeStateStatus"] = merge_state
+    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+    rollup["state"] = "PENDING"
+    rollup["contexts"]["nodes"].append(status(gate.GATE))
+    assert gate.preflight(pr) is None
+    assert gate.eligible(pr)
+    assert gate.preflight(pr | {"mergeable": "CONFLICTING"})
+
+
+def test_preflight_cannot_ignore_a_different_pending_status(pr):
+    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+    rollup["state"] = "PENDING"
+    checks = rollup["contexts"]["nodes"]
+    checks.append(status(gate.GATE))
+    for other in (
+        status(gate.GATE + " copy"),
+        status(gate.GATE, creator=42),
+        status(gate.GATE) | {"creator": None},
+        check(gate.GATE) | {"status": "IN_PROGRESS"},
+    ):
+        checks[-1] = other
+        assert gate.preflight(pr)
+    checks[-1] = status(gate.GATE)
+    checks.append(status("Lint", "FAILURE"))
+    assert gate.preflight(pr)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"reviewThreads": page({"isResolved": False})},
+        {"comments": page(summary(code=CLEAN | {"status": "running"}))},
+        {
+            "comments": page(
+                summary(code=CLEAN | {"has_any_findings": True, "has_unresolved_findings": True})
+            )
+        },
+    ],
+)
+def test_green_ci_cannot_clear_unresolved_or_pending_reviews(pr, changes):
+    # PR #21 passed CI while Codex still had an outstanding finding.
+    assert gate.preflight(pr) is None
+    assert gate.preflight(pr | changes)
 
 
 def test_matrix_requires_every_job_from_one_actions_run(pr):
@@ -235,18 +301,84 @@ def test_dry_run_or_moving_branch_never_writes(monkeypatch, pr, change):
     assert snapshots.call_count == (2 if change else 1)
 
 
-def test_merge_pins_reviewed_sha_and_retests_merge_sha(monkeypatch, pr):
-    api = Mock(return_value={"merged": True, "sha": MERGED})
-    monkeypatch.setattr(gate, "snapshot", lambda number: pr)
-    monkeypatch.setattr(gate, "eligible", lambda pr: None)
-    monkeypatch.setattr(gate, "api", api)
+@pytest.fixture
+def writes(monkeypatch):
+    read = gate.api
+    requests = []
+
+    def record(path, *options):
+        if not options:
+            return read(path)
+        requests.append((path, *options))
+        if path.endswith("/merge"):
+            return {"merged": True, "sha": MERGED}
+
+    monkeypatch.setattr(gate, "api", record)
+    monkeypatch.setattr(gate.time, "sleep", lambda delay: None)
+    return requests
+
+
+def reported(pr, reason=None):
+    updated = deepcopy(pr)
+    check = status(gate.GATE, "PENDING" if reason else "SUCCESS")
+    check["description"] = gate.status_description(pr, reason)
+    gate.rollup(updated)["contexts"]["nodes"].append(check)
+    return updated
+
+
+def test_gate_pends_on_thread_and_does_not_repeat_unchanged_status(pr, writes, monkeypatch):
+    pr["reviewThreads"] = page({"isResolved": False})
+    pending = reported(pr, "unresolved review threads")
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pending]))
     gate.process(5, merge=True)
-    merge, dispatch = api.call_args_list
-    assert merge.args[0] == f"repos/{gate.REPO}/pulls/5/merge"
-    assert "PUT" in merge.args and f"sha={HEAD}" in merge.args
-    assert dispatch.args[0] == f"repos/{gate.REPO}/dispatches"
-    assert "event_type=guide-auto-merged" in dispatch.args
-    assert f"client_payload[sha]={MERGED}" in dispatch.args
+    gate.process(5, merge=True)
+    assert len(writes) == 1
+    assert writes[0][0] == f"repos/{gate.REPO}/statuses/{HEAD}"
+    assert "state=pending" in writes[0]
+
+
+def test_late_finding_revokes_clearance(pr, writes, monkeypatch):
+    changed = reported(pr) | {"reviewThreads": page({"isResolved": False})}
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pr, changed]))
+    gate.process(5, merge=True)
+    assert len(writes) == 2
+    assert "state=success" in writes[0] and "state=pending" in writes[1]
+
+
+def test_interrupted_merge_revokes_the_published_success(pr, writes, monkeypatch):
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pr, RuntimeError("offline")]))
+    with pytest.raises(RuntimeError, match="offline"):
+        gate.process(5, merge=True)
+    assert len(writes) == 2
+    assert "state=success" in writes[0] and "state=pending" in writes[1]
+
+
+def test_uncleared_github_rules_never_merge(pr, writes, monkeypatch):
+    pr["mergeStateStatus"] = "BLOCKED"
+    monkeypatch.setattr(gate, "snapshot", lambda number: reported(pr))
+    gate.process(5, merge=True)
+    assert len(writes) == 1 and "state=pending" in writes[0]
+
+
+def test_preflight_blocks_failed_or_unexplained_pending_rollup(pr):
+    for state in ("FAILURE", "PENDING"):
+        gate.rollup(pr)["state"] = state
+        assert gate.preflight(pr)
+
+
+def test_merge_pins_reviewed_sha_and_retests_merge_sha(monkeypatch, pr, writes):
+    green = reported(pr)
+    pr["mergeStateStatus"] = "BLOCKED"
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pr, green, green]))
+    gate.process(5, merge=True)
+    allow, merge, dispatch = writes
+    assert allow[0] == f"repos/{gate.REPO}/statuses/{HEAD}"
+    assert f"context={gate.GATE}" in allow and "state=success" in allow
+    assert merge[0] == f"repos/{gate.REPO}/pulls/5/merge"
+    assert "PUT" in merge and f"sha={HEAD}" in merge
+    assert dispatch[0] == f"repos/{gate.REPO}/dispatches"
+    assert "event_type=guide-auto-merged" in dispatch
+    assert f"client_payload[sha]={MERGED}" in dispatch
 
 
 @pytest.mark.parametrize("event", ["push", "repository_dispatch"])

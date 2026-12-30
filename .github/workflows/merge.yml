@@ -17,7 +17,7 @@ permissions:
   contents: write
   issues: read
   pull-requests: read
-  statuses: read
+  statuses: write
 
 # Every run evaluates all open PRs, so coalescing pending events is safe.
 concurrency:
@@ -29,8 +29,7 @@ jobs:
     if: >-
       github.repository == 'driches/ai-hackathon-demo' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.conclusion == 'success') ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
        (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
         github.event.comment.user.id == 199175422))
     runs-on: ubuntu-24.04
