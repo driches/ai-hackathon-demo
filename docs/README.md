@@ -18,6 +18,8 @@ automated traffic and can set a `cf_clearance` cookie. The offline copy
 uses neither service. Each deployment [checks both services](../tests/README.md#check-live-analytics)
 with a real visit to the tutorial. A failed live check triggers an
 [automatic rollback](reader/README.md#recover-a-failed-deployment).
+An independent [daily HTTPS check](reader/README.md#check-public-https)
+monitors the public connection between releases.
 
 For a local copy, run `make guide` and open `reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or

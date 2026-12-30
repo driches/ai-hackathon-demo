@@ -48,12 +48,33 @@ jobs:
       - name: Check the guide Worker's response policies
         if: matrix.python == '3.15'
         run: node --test tests/guide_worker.test.mjs
+      - name: Test the HTTPS monitor offline
+        if: matrix.python == '3.15'
+        working-directory: scripts/httpscheck
+        run: go test ./...
       - name: Build and test the Docker image
         if: matrix.python == '3.15'
         run: make docker-test
       - name: Download NASA PDFs and verify citations
         if: github.event_name == 'workflow_dispatch' && matrix.python == '3.15'
         run: make verify-sources
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.python == '3.15'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test the locked publishing CLI
+        if: matrix.python == '3.15'
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        # Repeat this clean install from the artifact before using any credentials.
+        run: &install_wrangler |
+          cli="$RUNNER_TEMP/guide-cli"
+          mkdir "$cli"
+          cp scripts/guide-cli/package.json scripts/guide-cli/package-lock.json "$cli/"
+          npm ci --prefix "$cli" --ignore-scripts --no-audit --no-fund
+          "$cli/node_modules/.bin/wrangler" --version
+          echo "$cli/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Save the tested site for deployment
         if: >-
           matrix.python == '3.15' && github.repository == 'driches/ai-hackathon-demo' &&
@@ -70,6 +91,8 @@ jobs:
             docs/reader/worker.mjs
             tests/verify_guide_search.py
             tests/verify_guide_search.py.lock
+            scripts/guide-cli/package.json
+            scripts/guide-cli/package-lock.json
             scripts/guide_release.py
             scripts/verify_live_guide.sh
           if-no-files-found: error
@@ -114,7 +137,7 @@ jobs:
           version: "0.14.0"
           python-version: "3.15"
           enable-cache: false
-      - name: Check the downloaded site and install Wrangler
+      - name: Check the downloaded site
         run: |
           test -s scripts/guide_release.py
           test -s scripts/verify_live_guide.sh
@@ -124,8 +147,8 @@ jobs:
           test -s reports/site/ai-agents-document-tools-tutorial/search.json
           test -s docs/reader/worker.mjs
           grep -F "/blob/$GITHUB_SHA/" reports/site/ai-agents-document-tools-tutorial/workflow/index.html >/dev/null
-          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.177.0
-          echo "$RUNNER_TEMP/cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Install the tested Wrangler dependency tree
+        run: *install_wrangler
       - name: Skip superseded commits and stale reruns
         id: tip
         env:

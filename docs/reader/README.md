@@ -49,7 +49,10 @@ current commit on `main`.
 
 The Python 3.15 job builds the guide, runs the Chrome, Worker and Docker tests,
 and saves `reports/site/`, the Worker, its Wrangler configuration and the
-Chrome test with its lockfile, along with the release scripts.
+Chrome test with its lockfile, along with the release scripts and the
+Wrangler manifest and lockfile. Both CI and the publish job run
+`npm ci --ignore-scripts` and check that the locked CLI starts before
+the first step that needs Cloudflare credentials.
 After all four Python jobs pass, the publish job downloads that same build.
 Deployments run one at a time. An older run skips publishing if `main` has
 moved on.
@@ -67,6 +70,48 @@ successful Worker deployment, the [live Chrome check](../../tests/README.md#chec
 runs against that commit, even if the earlier checks failed. Chrome uses
 the public site token. The steps that inspect, publish and restore Worker
 versions receive Cloudflare credentials. Chrome receives no API credentials.
+
+### Upgrade Wrangler
+
+From the repository root, update the CLI in a clean checkout using Node 24.
+Substitute the exact reviewed release for `VERSION`.
+
+```sh
+npm install --prefix scripts/guide-cli --save-exact --ignore-scripts --package-lock-only wrangler@VERSION
+```
+
+Review and commit both files in `scripts/guide-cli/`. CI installs into
+a temporary directory, so installed packages stay out of the site and
+the release artifact.
+
+## Check public HTTPS
+
+[Guide HTTPS monitor](https://github.com/driches/ai-hackathon-demo/actions/workflows/guide-https.yml)
+runs daily at 19:17 UTC and on demand from **Run workflow** on `main`.
+It checks the public site without deployment credentials. Failures
+appear in GitHub Actions. Enable [Actions notifications](https://github.com/settings/notifications)
+for failed runs. GitHub sends scheduled notifications to the user who
+last edited the schedule. Public repository schedules can pause after
+60 days of inactivity, so check the last run after a quiet period.
+
+Open the failed step to see which check failed. Confirm the result from
+another connection before making changes. For a runner or network error,
+retry the job. For a policy change, check these Cloudflare settings.
+
+* **SSL/TLS → Edge Certificates** for `douglasriches.com` should show
+  Always Use HTTPS on, minimum TLS 1.2 and TLS 1.3 enabled. Confirm an
+  active certificate covers `learn.douglasriches.com` and investigate
+  renewal if it has 14 days or less remaining.
+* **Rules → Response Header Transform Rules** should set
+  `Strict-Transport-Security` to `max-age=31536000` on HTTPS responses
+  for `learn.douglasriches.com` only. Keep the scope limited to
+  `(http.host eq "learn.douglasriches.com" and ssl)`.
+* For a page status or redirect failure, check the production Worker
+  version, its custom domain and the [published paths](#tutorial-urls).
+  Re-run the monitor once the setting or route is restored.
+
+This monitor never rolls back a Worker. A Worker rollback cannot restore
+Cloudflare zone settings.
 
 ## Recover a failed deployment
 

@@ -1,0 +1,31 @@
+name: Guide HTTPS monitor
+
+on:
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  https:
+    if: github.repository == 'driches/ai-hackathon-demo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/httpscheck
+      - name: Check public TLS, certificate, redirects and HSTS
+        working-directory: scripts/httpscheck
+        env:
+          GOTOOLCHAIN: local
+          GOPROXY: 'off'
+        run: go run .
+      - name: Point to recovery instructions
+        if: failure()
+        run: |
+          echo "::error::Guide HTTPS check failed. Review the failed step and docs/reader/README.md before changing Cloudflare."
+          echo 'See [Check public HTTPS](https://github.com/driches/ai-hackathon-demo/blob/main/docs/reader/README.md#check-public-https). This job cannot deploy or roll back the guide.' >> "$GITHUB_STEP_SUMMARY"
