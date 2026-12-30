@@ -150,7 +150,23 @@ dialog img {min-width: 800px}
   img, tr {break-inside: avoid}
 }
 
-.catalog, .preview {max-width: 800px; margin-inline: auto}
+/* The catalog has its own masthead, including on phones without scripting. */
+body.hub {display: block}
+.hub header {background: var(--night); padding: 16px 5vw; display: block}
+.hub .masthead {
+  max-width: 880px; margin: auto; display: flex; gap: 12px;
+  align-items: center; justify-content: space-between; flex-wrap: wrap;
+}
+.masthead a {color: #fff9eb; font-size: .9rem; text-decoration: none}
+.masthead a:hover {text-decoration: underline}
+.masthead .brand {font: 1.55rem var(--display)}
+.masthead svg {width: 40px}
+.hub main {margin: auto; max-width: 880px; width: 90%; padding: clamp(28px, 4vw, 52px) 0}
+.catalog h1 {display: flex; align-items: center; gap: 24px}
+.catalog h1::after {content: ""; height: 1px; flex: 1; background: var(--rule)}
+/* Show the original introduction only for bookmarks into that article. */
+.hub #welcome:not(:target):not(:has(:target)) {display: none}
+.hub #welcome {margin-top: 48px}
 .course {
   display: block; color: var(--ink); text-decoration: none; overflow: hidden;
   border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 24px;
@@ -161,4 +177,3 @@ dialog img {min-width: 800px}
 .course strong {color: var(--teal); text-decoration: underline; text-underline-offset: .22em}
 .course:hover {color: var(--ink); border-color: var(--teal)}
 .course:hover strong {color: var(--rust)}
-.preview article {padding-top: 28px}

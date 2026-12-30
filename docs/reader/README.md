@@ -7,8 +7,9 @@ such as `/terminal/` and `/lab/`. The offline reader still starts at
 `#welcome`.
 
 Existing root links like `/#welcome--try-a-question-on-paper` must keep
-working. The catalog includes the generated welcome article inside a native
-disclosure. A fragment opens it at the requested heading. The page stays
+working. The catalog uses a separate template without the chapter sidebar,
+search or reader scripts. CSS reveals the original welcome article when
+the article or one of its headings is the fragment target. The page stays
 at the old URL. New chapter links, the NASA logo and search results point
 to the canonical guide entry. Each page has its own canonical URL.
 

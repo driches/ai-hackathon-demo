@@ -102,7 +102,7 @@ TUTORIALS = [
 ]
 
 
-def catalog(welcome: str) -> str:
+def catalog(head: str, welcome: str) -> str:
     cards = []
     for path, title, description, image in TUTORIALS:
         cards.append(
@@ -111,8 +111,9 @@ def catalog(welcome: str) -> str:
             f"<div><h2>{escape(title)}</h2><p>{escape(description)}</p>"
             "<strong>Open tutorial →</strong></div></a>"
         )
-    # Native disclosure keeps old /#welcome--… bookmarks working even without scripts.
-    return read("catalog.html").format(cards="".join(cards), welcome=welcome)
+    return read("catalog.html").format(
+        head=head, icon=read("planet.svg"), cards="".join(cards), welcome=welcome
+    )
 
 
 def route(key: str) -> str:
@@ -272,10 +273,12 @@ def web_page(path, key, title, description, content):
     <meta property="og:description" content="{description}">
     <meta property="og:image" content="{ORIGIN}/art/orbit.jpg">
     <link rel="stylesheet" href="/reader.css">"""
+    if hub:
+        return catalog(head, content)
     return read("reader.html").format(
         head=head,
-        home="/" if hub else route("welcome"),
-        brand="Douglas Riches<small>Tutorials</small>" if hub else GUIDE_BRAND,
+        home=route("welcome"),
+        brand=GUIDE_BRAND,
         icon=read("planet.svg"),
         search='<input hidden type="search" aria-label="Search the guide" '
         'placeholder="Search the guide"><div id="results" hidden></div>',
@@ -308,7 +311,7 @@ def website():
                 "catalog",
                 "Tutorials · Douglas Riches",
                 "Explore hands-on programming tutorials by Douglas Riches.",
-                catalog(content),
+                content,
             )
 
     pages["search.json"] = json.dumps(search, ensure_ascii=False)
