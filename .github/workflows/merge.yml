@@ -17,7 +17,7 @@ permissions:
   contents: write
   issues: read
   pull-requests: read
-  statuses: write
+  statuses: read
 
 # Every run evaluates all open PRs, so coalescing pending events is safe.
 concurrency:
@@ -34,6 +34,9 @@ jobs:
         github.event.comment.user.id == 199175422))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment:
+      name: review-gate
+      deployment: false
     steps:
       # No PR checkout, dependencies, artifacts or PR-controlled commands.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +48,19 @@ jobs:
       - name: Allow time for the Codex reaction
         if: github.event_name == 'issue_comment'
         run: sleep 8
+      # Only this main-only environment holds the private App key. The
+      # installation token can set statuses on this repository and nothing else.
+      - name: Authenticate the review publisher
+        id: publisher
+        if: vars.REVIEW_APP_CLIENT_ID != '' || vars.REVIEW_APP_BOT_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
+          permission-statuses: write
       - name: Verify the current review and checks before merging
         run: python3 -I scripts/merge_reviewed.py --merge
         env:
           GH_TOKEN: ${{ github.token }}
+          REVIEW_APP_TOKEN: ${{ steps.publisher.outputs.token }}
+          REVIEW_APP_BOT_ID: ${{ vars.REVIEW_APP_BOT_ID }}

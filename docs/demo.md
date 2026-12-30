@@ -7,7 +7,8 @@ For a coding session after the demo, [trace the search and build a small
 Q&A app](tutorial-build.md). The exercises work without a model. Before
 presenting, run `make guide` and open `reports/field-guide.html` to show
 the illustrated lessons without Wi-Fi, web analytics or bot checks.
-If you just published an update, check the [deployment result](reader/README.md#publish-the-site)
+If the update is still in review, [check what is waiting](../tests/README.md#how-a-pull-request-reaches-production).
+After it merges, check the [deployment result](reader/README.md#publish-the-site)
 before sharing the [searchable guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Try
 `source_id` and press Enter to jump to the first matching section.
 If a live check failed, [confirm which version was restored](reader/README.md#recover-a-failed-deployment)

@@ -67,8 +67,14 @@ query($number: Int!) {
 
 
 def api(path, *options):
+    env = os.environ.copy()
+    publisher = env.pop("REVIEW_APP_TOKEN", None)
+    if path.startswith(f"repos/{REPO}/statuses/"):
+        if not publisher or publisher == env.get("GH_TOKEN"):
+            raise RuntimeError("A dedicated review publisher is required")
+        env["GH_TOKEN"] = publisher
     result = subprocess.run(
-        ["gh", "api", path, *options], check=True, stdout=subprocess.PIPE, timeout=45
+        ["gh", "api", path, *options], env=env, check=True, stdout=subprocess.PIPE, timeout=45
     )
     return json.loads(result.stdout) if result.stdout else None
 
@@ -124,11 +130,19 @@ def reviewed(comment, sha, thumbs_up=()):
     return True
 
 
+def publisher_id():
+    """The App's bot account ID is distinct from its app and installation IDs."""
+    value = os.environ.get("REVIEW_APP_BOT_ID", "")
+    if not re.fullmatch(r"[1-9][0-9]*", value) or int(value) == ACTIONS_BOT:
+        raise RuntimeError("Configure the dedicated review App's bot ID")
+    return int(value)
+
+
 def gate_status(check):
     return (
         check["__typename"] == "StatusContext"
         and check["context"] == GATE
-        and (check["creator"] or {}).get("databaseId") == ACTIONS_BOT
+        and (check["creator"] or {}).get("databaseId") == publisher_id()
     )
 
 
@@ -153,7 +167,11 @@ def passing_run(commit):
             if check["context"] == GATE or check["state"] != "SUCCESS":
                 return None
             continue
-        if check["__typename"] != "CheckRun" or check["status"] != "COMPLETED":
+        if (
+            check["__typename"] != "CheckRun"
+            or check["status"] != "COMPLETED"
+            or check["name"] == GATE
+        ):
             return None
         suite = check["checkSuite"]
         run = suite["workflowRun"]
@@ -275,7 +293,8 @@ def status_matches(pr, reason):
 def publish(pr, reason, *, force=False):
     if not force and status_matches(pr, reason):
         return
-    api(
+    expected = publisher_id()
+    posted = api(
         f"repos/{REPO}/statuses/{pr['headRefOid']}",
         "-f",
         f"context={GATE}",
@@ -286,6 +305,8 @@ def publish(pr, reason, *, force=False):
         "-f",
         f"target_url=https://github.com/{REPO}/pull/{pr['number']}",
     )
+    if (posted.get("creator") or {}).get("id") != expected:
+        raise RuntimeError("Unexpected review status publisher")
 
 
 def dispatch(sha):
@@ -330,31 +351,39 @@ def recover_missing_run():
 
 def process(number, merge):
     pr = snapshot(number)
-    reason = preflight(pr) if merge else eligible(pr)
+    # Before the App is installed, retain the existing reviewer and GitHub
+    # checks. This path cannot create a status or satisfy a missing one.
+    publishing = merge and bool(os.getenv("REVIEW_APP_BOT_ID") or os.getenv("REVIEW_APP_TOKEN"))
+    reason = preflight(pr) if publishing else eligible(pr)
     if not merge or pr["state"] != "OPEN" or pr["baseRefName"] != "main":
         print(f"PR #{number}: {reason or 'eligible (dry run)'}")
         return
     if reason:
-        publish(pr, reason)
+        if publishing:
+            publish(pr, reason)
         print(f"PR #{number}: {reason}")
         return
     if snapshot(number) != pr:
         print(f"PR #{number}: state changed, waiting for next evaluation")
         return
 
-    # A missing required status blocks GitHub itself, including this workflow.
+    result = publish_and_merge(pr) if publishing else merge_commit(pr)
+    if result:
+        print(f"PR #{number}: merged {result}, requesting main checks")
+        dispatch(result)
+
+
+def publish_and_merge(pr):
     # Publish only after preflight, then wait for GitHub to apply the rules.
     result = None
     try:
         publish(pr, None)
         result = merge_if_clear(pr)
+        return result
     finally:
         # Don't leave a reusable success when a race or an API error stops us.
         if not result:
             publish(pr, "waiting for a fresh evaluation", force=True)
-    if result:
-        print(f"PR #{number}: merged {result}, requesting main checks")
-        dispatch(result)
 
 
 def merge_if_clear(pr):
@@ -374,6 +403,11 @@ def merge_if_clear(pr):
     if reason or current["baseRefOid"] != pr["baseRefOid"] or snapshot(number) != current:
         print(f"PR #{number}: state changed, waiting for next evaluation")
         return
+    return merge_commit(current)
+
+
+def merge_commit(pr):
+    number = pr["number"]
     result = api(
         f"repos/{REPO}/pulls/{number}/merge",
         "--method",
