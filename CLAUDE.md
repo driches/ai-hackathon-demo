@@ -44,8 +44,12 @@ Write diagrams of this repository's code, data and workflows in fenced
 `mermaid` blocks in Markdown. Include an `accTitle` and a one-line
 `accDescr` for readers using assistive technology. Keep raster illustrations
 for stable teaching concepts or decorative artwork. Check each arrow and
-label against the code or an example run, then inspect the diagrams in
-`reports/field-guide.html` after running `make guide`.
+label against the code or an example run, then inspect the rendered diagram
+in the pull request. The private Learn repository owns the lessons,
+illustrations, reader and site builds. See [publishing](docs/publishing.md)
+for the project documents it imports. After publication, run `make guide`
+and inspect the diagrams in `reports/field-guide.html`. This downloads the
+published version and cannot preview local edits.
 
 ## Code Review Rules
 

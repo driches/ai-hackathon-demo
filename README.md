@@ -8,10 +8,10 @@ which tool to use and how to check an AI answer against its sources.
 
 ## Setup
 
-**On Windows?** Follow the [Windows setup guide](docs/learn/windows.md)
+**On Windows?** Follow the [Windows setup guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/windows/)
 to use a browser or Ubuntu, then join the same exercises.
 
-On macOS or Linux, open [Terminal](docs/learn/terminal.md#where-do-i-type).
+On macOS or Linux, open [Terminal](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/terminal/#terminal--where-do-i-type).
 Type each command and press Return. You’ll need internet access for the
 first installation, but no AI account, model or API key.
 
@@ -27,7 +27,7 @@ first installation, but no AI account, model or API key.
 ### Get the code
 
 Already have a copy? Skip the download and
-[open the folder containing `main.py`](docs/learn/terminal.md#check-your-location).
+[open the folder containing `main.py`](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/terminal/#terminal--check-your-location).
 Otherwise, `git clone` copies the repository to your computer and `cd`
 opens the new folder.
 
@@ -48,7 +48,7 @@ uv run --locked python main.py "What were the planned objectives of Artemis I?"
 
 Look for **Artemis I mission objectives**, Orion’s heat shield and PDF
 pages 3, 10 and 11. The app found a passage in the included notes.
-[Try the next two questions](docs/tutorial.md#2-ask-two-questions)
+[Try the next two questions](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/use/#use--2-ask-two-questions)
 or run `make run` for an interactive session. Type `quit` to stop.
 
 Coming from a lesson? Use your browser’s **Back** button to return to
@@ -56,18 +56,18 @@ the exercise. Keep the terminal open in the folder containing `main.py`.
 
 ### Coming back later
 
-Open a terminal in the [project folder](docs/learn/terminal.md#check-your-location).
+Open a terminal in the [project folder](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/terminal/#terminal--check-your-location).
 Run `ls main.py .venv/bin/python`. If you see both names, you can start
 the lesson. If only Python is missing, repeat [First run](#first-run).
 You don't need to download the project again. If an exercise asks for
 two terminals, check the folder in both.
 
-![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
+![An open book becomes the lunar surface beneath an orbiting CubeSat.](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/art/orbit.jpg)
 
 ## Start here
 
 **Should the agent open a file or ask for a better hint?** In the
-[Python lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action),
+[Python lab](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/#lab--2-let-a-small-agent-choose-its-next-action),
 you’ll write a rule that decides based on how many filenames match.
 You can run it without a model or API key.
 
@@ -80,14 +80,15 @@ You can check that number on
 | I want to… | Start with |
 | --- | --- |
 | Learn before installing anything | [The illustrated field guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/) |
-| Build an agent that uses two tools | [The Python agent lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action) |
-| Run my first Python search | [Part 1 · Find and check an answer](docs/tutorial.md) |
-| Build a smaller app | [Part 2 · Write a library assistant](docs/tutorial-build.md) |
+| Build an agent that uses two tools | [The Python agent lab](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/#lab--2-let-a-small-agent-choose-its-next-action) |
+| Run my first Python search | [Part 1 · Find and check an answer](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/use/) |
+| Build a smaller app | [Part 2 · Write a library assistant](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/build/) |
 | Compare two ways to search a PDF | [The two-page experiment](#one-pdf-two-searches) |
 
-The website is the published edition. For the lessons in this checkout,
-run `make guide` after setup and open `reports/field-guide.html`.
-The first build downloads the guide tools.
+To read offline, run `make guide` after setup while you're online.
+It downloads the published edition and saves it as `reports/field-guide.html`.
+Open that file in your browser. Lessons, illustrations and diagrams work
+offline. Links to GitHub and external sources need an internet connection.
 
 [Code](common/README.md) · [All tutorials](https://learn.douglasriches.com/)
 
@@ -138,7 +139,7 @@ uv run --locked python main.py --pdf --data-dir data/practice --embed ollama --r
 | Vector search | “The emergency shelter contains blankets to keep hikers warm.” · **manual.pdf, page 2** |
 
 Try `XR-7` instead. Both searches should point to page 1. The comparison
-prints evidence without calling a chat model. [Inspect the stored numbers](docs/learn/lab.md#6-build-a-persistent-pdf-index).
+prints evidence without calling a chat model. [Inspect the stored numbers](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/#lab--6-build-a-persistent-pdf-index).
 
 ## From PDF to cited answer
 
@@ -165,7 +166,7 @@ A separate chat model writes the draft. The app checks source numbers and
 copied quotes. **You check the claim.**
 
 **Which instrument measures fuel in a spacecraft tank?**
-[Run the NASA example](docs/learn/lab.md#8-retrieve-a-nasa-page-then-generate)
+[Run the NASA example](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/#lab--8-retrieve-a-nasa-page-then-generate)
 and check the model’s explanation of the Radio Frequency Mass Gauge against
 [page 12 of NASA’s CLPS press kit](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12).
 The first run downloads three PDFs. A chat model may need several GB. Rebuild with
@@ -217,8 +218,8 @@ for individual checks.
 
 | Task | Guide |
 | --- | --- |
-| Understand the systems one at a time | [Illustrated field guide](docs/learn/README.md) |
-| Learn how retrieval and generation work, then write your own program | [Part 1 · Use the app](docs/tutorial.md) · [Part 2 · Build one](docs/tutorial-build.md) |
+| Understand the systems one at a time | [Illustrated field guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/) |
+| Learn how retrieval and generation work, then write your own program | [Part 1 · Use the app](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/use/) · [Part 2 · Build one](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/build/) |
 | Present the demo, including a question the evidence cannot answer | [Presenter walkthrough](docs/demo.md) |
 | Configure providers, use the CLI, search the original PDFs or index your own | [User guide](docs/README.md) |
 | Build a container or connect the four read-only MCP tools | [Docker and MCP](docs/integrations.md) |
@@ -226,6 +227,7 @@ for individual checks.
 | Reproduce tests or run the workflow manually | [Testing and CI](tests/README.md) |
 | Trace the code or add another provider | [Developer guide](common/README.md) |
 | Update the reviewed notes and citations | [Maintenance instructions](CLAUDE.md) |
+| See how project documentation reaches the tutorial | [Publishing the reference chapters](docs/publishing.md) |
 | Understand the December 2026 changes and their limits | [Review and verification record](REVIEW.md) |
 
 The NASA handbook provides guidance. The historical press kits describe plans.

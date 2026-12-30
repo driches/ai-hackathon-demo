@@ -1,8 +1,8 @@
 # Using NASA document Q&A
 
-Start with the [illustrated field guide](learn/README.md) if you're new
-to coding or AI. For hands-on practice, [use the app](tutorial.md) or
-[build your own](tutorial-build.md).
+Start with the [illustrated field guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/) if you're new
+to coding or AI. For hands-on practice, [use the app](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/use/) or
+[build your own](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/build/).
 
 [Ask a question](#ask-a-question) · [Choose a model](#configure-a-provider) ·
 [Compare models](#compare-ollama-and-openai) · [NASA PDFs](#search-the-nasa-pdfs) ·
@@ -22,33 +22,35 @@ automated traffic and can set a `cf_clearance` cookie. The offline copy
 uses neither service. Each deployment [checks both services](../tests/README.md#check-live-analytics)
 with visits to the tutorial and a chapter. If Chrome still sees the previous
 version, it waits briefly for the update. A failed live check triggers an
-[automatic rollback](reader/README.md#recover-a-failed-deployment).
-An independent [daily HTTPS check](reader/README.md#check-public-https)
+[automatic rollback](publishing.md#recover-a-failed-deployment).
+An independent [daily HTTPS check](publishing.md#check-public-https)
 monitors the public connection between releases.
 
-For a local copy, run `make guide` and open `reports/field-guide.html`.
-Filter the contents by chapter title, select a diagram to enlarge it or
-use **Copy** above a code example. The guide renders its Mermaid diagrams
-locally. You can read the lessons offline after the first build.
+For a local copy, run `make guide` while online. The command downloads
+the published edition and extracts `reports/field-guide.html`. Open it in
+your browser to filter the contents by chapter title, enlarge diagrams or
+use **Copy** above a code example. Lessons and diagrams work offline.
+Links to GitHub and other websites need an internet connection. Run
+`make guide` again to pick up a new edition.
 
 Every pull request runs a [fresh-clone walkthrough](../tests/README.md#rehearse-every-chapter).
 To try it locally after committing your changes, run `make test-walkthrough`
-with Chrome installed and Docker running. You can follow the lessons without running
+with internet access and Docker running. You can follow the lessons without running
 this check yourself.
 
 Start with [project setup](../README.md#setup) or the separate
-[Windows instructions](learn/windows.md). Run the commands from the folder
+[Windows instructions](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/windows/). Run the commands from the folder
 containing `main.py`. Use the same terminal for commands that share variables.
 For a [Docker-only install](integrations.md#docker-compose), you can keep
 owner-only checkout permissions and skip the host Python setup.
 
 ## Agent and vector lab
 
-[Follow the local lab](learn/lab.md) after setup. Use `--agent payloads`
+[Follow the local lab](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/) after setup. Use `--agent payloads`
 with `make mcp-http` running to search and open one note by filename.
 Use `--embed ollama` to search reviewed notes with all-minilm. Add
 `--rankings` to see the word baseline or `--provider ollama` to generate
-from the chunks. For [PDF vectors](learn/lab.md#6-build-a-persistent-pdf-index),
+from the chunks. For [PDF vectors](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/#lab--6-build-a-persistent-pdf-index),
 run `uv run --locked python ingest.py --embed ollama` first, then combine
 `--pdf --embed ollama` in main.py. Vector generation requires an explicit
 provider. Rebuilding without `--embed ollama` removes stored vectors.
@@ -101,7 +103,7 @@ recover from a failed question.
 
 ## Configure a provider
 
-> **Before you connect** · [What does the model see?](learn/models.md)
+> **Before you connect** · [What does the model see?](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/models/)
 > explains which information leaves the app and when a call can cost money.
 
 Search works with no configuration. For generated briefings, choose either
@@ -235,8 +237,8 @@ interpretation.
 
 ## Search the NASA PDFs
 
-See [how pages become searchable](learn/documents.md) and
-[how the app ranks results](learn/retrieval.md).
+See [how pages become searchable](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/documents/) and
+[how the app ranks results](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/retrieval/).
 
 ```sh
 make verify-sources
@@ -317,6 +319,7 @@ See the [change log](../knowledge/log.md) and
 [Docker and MCP](integrations.md) · [Tests](../tests/README.md) ·
 [Troubleshooting](troubleshooting.md)
 
-To follow a guide update, check **Codex review and approval** on the
+To follow a project documentation update, check **Codex review and approval** on the
 pull request. The [review guide](../tests/README.md#how-a-pull-request-reaches-production)
-explains when a written security clearance counts.
+explains when a written security clearance counts. After merge, check
+[which revision the tutorial uses](publishing.md#publish-the-site).

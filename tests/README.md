@@ -1,8 +1,8 @@
 # Verify NASA document Q&A
 
-For a gentle introduction, [score three searches and run one test](../docs/learn/testing.md).
+For a gentle introduction, [score three searches and run one test](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/testing/).
 
-On Windows, start with [the Windows setup page](../docs/learn/windows.md).
+On Windows, start with [the Windows setup page](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/windows/).
 Run commands from the repository root on macOS or Linux. See the
 [setup guide](../README.md#setup) for Python 3.12–3.15, uv and Make. The first
 install downloads dependencies. The routine checks need no API keys, installed
@@ -20,7 +20,7 @@ A failed check returns a nonzero exit code.
 
 `make check` uses tiny artificial vectors to test the maths, reuse and
 error paths offline. It also runs the CLI against a real local MCP server.
-For the [fuel gauge lab](../docs/learn/lab.md), start Ollama and run
+For the [fuel gauge lab](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/), start Ollama and run
 `ollama pull all-minilm` once. Then run the real embedding check locally.
 
 ```sh
@@ -31,7 +31,7 @@ It prints the first rank containing the target phrase for each method and
 checks both fuel paraphrases, two mission questions, a camera question and
 an absent identifier. No chat model or paid service is involved.
 
-For [PDF retrieval](../docs/learn/lab.md#6-build-a-persistent-pdf-index),
+For [PDF retrieval](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/#lab--6-build-a-persistent-pdf-index),
 keep Ollama running. Build the NASA vectors **after** source verification.
 
 ```sh
@@ -51,10 +51,8 @@ replacement, stale files, model changes, missing vectors and scans.
 | `make lint` | Check the lockfile, Ruff lint and formatting, and installed package compatibility. |
 | `make test` | Run all `test_*.py` files. The LangChain adapters and LangGraph workflow run with simulated HTTP responses. |
 | `make check` or `make debug` | Run lint and the full offline suite. |
-| `make guide` | Rebuild the browser guide, render the Mermaid diagrams and check local links and chapter anchors. The first run may download the guide tools. |
-| `make site` | Build the public chapters and compare every search entry with its rendered heading, text and code. Check links, canonical URLs and the sitemap. Requires a Git checkout. |
-| `make test-site` | Run `make site` and exercise the catalog, tutorial fragments, mobile navigation and keyboard search in a local headless Chrome browser. Requires Google Chrome. |
-| `make test-walkthrough` | Start each chapter in a fresh clone of the current commit. Requires Git, uv, Make, Chrome and Docker Compose v2. |
+| `make guide` | Download the published tutorial and extract `reports/field-guide.html`. Requires internet access. |
+| `make test-walkthrough` | Rehearse each chapter from a fresh clone. Requires Git, curl, uv, Make, internet access and Docker Compose v2. |
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
 | `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits, errors and stopping the HTTP server with Ctrl+C. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
@@ -63,67 +61,6 @@ replacement, stale files, model changes, missing vectors and scans.
 | `make test-live` | Run four **billable OpenAI** questions, even if `AI_PROVIDER=ollama`. |
 | `make compare` | Present the [side-by-side demo](../docs/demo.md#run-the-comparison) with both live providers and a local PDF check. Up to four **billable OpenAI** requests. |
 | `make verify-all` | Run `check`, `verify-sources`, `docker-test`, `test-ollama` and `test-live`. Includes both live providers and OpenAI charges. |
-
-The guide has its own [dependency lock](../docs/reader/build.py.lock).
-After changing the dependencies at the top of [the builder](../docs/reader/build.py),
-run `uv lock --script docs/reader/build.py` and rebuild with `make guide`.
-Open `reports/field-guide.html` and check the diagrams against the examples.
-CI builds both editions on Python 3.15.
-
-### Rehearse every chapter
-
-Run `make test-walkthrough` from a trusted checkout with Docker running and
-Google Chrome installed. Commit changes first. The [walkthrough](verify_walkthrough.py)
-clones the exact local Git commit once per chapter, including the proposed
-merge in CI. Uncommitted edits, private settings, previous lessons and
-downloaded PDFs stay out of the clones. The first run needs internet access
-for packages and the Docker build.
-
-Each result names the chapter. For example, to repeat just the agent lab,
-run `uv run --locked python -m pytest -v 'tests/verify_walkthrough.py::test_chapter[lab]'`.
-The walkthrough checks representative exercises, including the intended
-failing test and one-line fix in the library project. It starts the real
-MCP server on a free port. The Windows case runs the shared Linux steps in CI.
-It doesn't install WSL or provision a Codespace.
-
-The check generates a small practice PDF for page numbers and ranking. A
-loopback server returns predictable vectors so Python still has to build
-and reopen the index. To check the originals or real models, run
-[`make verify-sources`](#choose-a-check) or the [vector lab](#vector-lab)
-separately. No chat model, API key or model download is needed for CI.
-
-The `welcome` case builds both editions. Chrome visits every chapter and
-searchable heading at phone and desktop widths, including the offline guide
-with networking turned off. When adding a chapter, add its exercise to
-`CHAPTERS` in the walkthrough. A missing exercise fails the build.
-
-### Preview the searchable guide
-
-Run `make site`, then `.venv/bin/python -m http.server 8001 --bind 127.0.0.1 --directory reports/site`.
-Open `http://127.0.0.1:8001/`, choose the tutorial and search for `source_id`.
-Press Enter once and check that the page opens at the first matching section. Press
-Ctrl+C in the terminal to stop the preview.
-
-The [index tests](test_guide_search.py) run in `make check` without a browser.
-They cover missing sections, duplicate targets and lost code examples.
-The site checker rejects inline styles. The Worker tests also check that
-the stylesheet policy permits only the same origin.
-The [browser test](verify_guide_search.py) in `make test-site` delays the
-first index response until after Enter. It checks navigation, cancellation
-and recovery after a failed request. It follows both privacy links with
-JavaScript disabled. It also checks that bookmarked exercises
-link to their prerequisites and that the practice copies of the Artemis PDF
-start with a download. Chapter URLs and search results stay under
-the tutorial's folder. It serves the built site on loopback
-and uses a [separate Playwright lockfile](verify_guide_search.py.lock).
-The first run may download these test dependencies.
-
-After a merge, [GitHub Actions](../.github/workflows/ci.yml) waits for every
-`main` check to pass, then publishes the tested site and checks the live
-revision, catalog, chapter URLs, search index, [analytics and bot detection](#check-live-analytics).
-Pull requests and manual test runs never publish or send real page views.
-See [site deployment](../docs/reader/README.md#publish-the-site) for the
-release steps and how to retry a failed deployment.
 
 For real PDF checks, keep custom documents outside `data/`. Ingestion processes
 all PDFs there. With the three pinned editions, expect 353 searchable pages out
@@ -139,71 +76,84 @@ user and a successful read check as UID 12345. Both containers run with a
 read-only filesystem and networking disabled. The test leaves checkout
 permissions unchanged.
 
+### Rehearse every chapter
+
+Run `make test-walkthrough` from a trusted checkout with Docker running and
+internet access. Commit changes first. The [walkthrough](verify_walkthrough.py)
+clones the exact local Git commit once per chapter, including the proposed
+merge in CI. Uncommitted edits, private settings, previous lessons and
+downloaded PDFs stay out of the clones. Each run downloads the published guide and its examples.
+The first run also downloads packages and builds a Docker image.
+
+Each result names the chapter. For example, to repeat just the agent lab,
+run `uv run --locked python -m pytest -v 'tests/verify_walkthrough.py::test_chapter[lab]'`.
+The walkthrough checks representative exercises, including the intended
+failing test and one-line fix in the library project. It starts the real
+MCP server on a free port. The Windows case runs the shared Linux steps in CI.
+It doesn't install WSL or provision a Codespace.
+
+The check generates a small practice PDF for page numbers and ranking. A
+loopback server returns predictable vectors so Python still has to build
+and reopen the index. To check the originals or real models, run
+[`make verify-sources`](#choose-a-check) or the [vector lab](#vector-lab)
+separately. No chat model, API key or model download is needed for CI.
+
+The `welcome` case checks every chapter in the published offline edition.
+Learn tests every search destination on desktop and mobile, online and
+offline. Add an exercise to `CHAPTERS` when adding a lesson.
+
+Learn generates [the exercise data](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/exercises.json)
+from the code examples and prerequisites. The walkthrough checks the
+[reviewed SHA-256](exercises.sha256) before using any downloaded inputs.
+If it changes, compare the new examples against the lessons, review every
+executable change and update the digest in a PR. Never repin a failed
+download or an unreviewed change.
+
+### Preview the searchable guide
+
+Open the [published tutorial](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/),
+search for `source_id` and press Enter once. Check that the first matching
+section opens. For the offline edition, run `make guide`, open
+`reports/field-guide.html` and try the chapter title filter. Both editions
+reflect the published content. To preview local edits to a reference page,
+open the Markdown in a viewer before submitting the change.
+
+The [download tests](test_download_guide.py) use in-memory ZIP files.
+They check that a failed download, an oversized or invalid archive, or a
+failed replacement leaves your previous copy intact.
+
+The private Learn repository builds the site and runs the browser and
+Worker tests. These check the [privacy links](../docs/README.md#search-and-privacy)
+with JavaScript disabled, reject inline styles on the public site and verify
+that stylesheets must come from the same origin.
+Learn picks up updates after the [demo checks](../.github/workflows/ci.yml)
+pass on `main`. See [site deployment](../docs/publishing.md#publish-the-site)
+for how to confirm the live revision.
+
 ### Check public HTTPS
 
-The independent [HTTPS monitor](../docs/reader/README.md#check-public-https)
-uses Go's standard library. With Go 1.22 or later, run the offline tests
-first. The second command contacts the public site without credentials.
-
-```sh
-(cd scripts/httpscheck && go test ./...)
-(cd scripts/httpscheck && go run .)
-```
-
-Expect a valid certificate with more than 14 days left, successful TLS
-1.2 and 1.3 connections, and a server protocol-version rejection for
-each older version. A local client error cannot confirm rejection.
-The catalog, guide, stylesheet and retired `/retrieval/` path must
-redirect from HTTP to the same URL over HTTPS. Expect one year of
-host-only HSTS on all four, including the retired page's 404 response.
-A failed run reports the check and exits nonzero.
+Learn runs an independent [HTTPS monitor](../docs/publishing.md#check-public-https)
+every day. It checks the certificate, TLS versions, redirects and HSTS
+on the public site. A failed check requires investigation even when the
+most recent deployment succeeded.
 
 ### Check live analytics
 
-`make test-site` runs the guide with its Content Security Policy and
-substitutes a harmless script for the analytics beacon in a separate
-browser test. It checks the script path, integrity requirement and connection
-restrictions without sending analytics. An inline script needs the matching
-nonce. To check nonce rotation, caching and error responses in the Worker,
-run `node --test tests/guide_worker.test.mjs` with Node.js 22 or later.
-
-Each production deployment opens the tutorial in a fresh Chrome session.
-It checks the deployed commit, sends a real page view to the configured
-Cloudflare site and verifies [JavaScript Detections](../docs/reader/README.md#cloudflare-javascript-detections).
+Learn opens the deployed tutorial in a fresh Chrome session, sends real
+page views to Cloudflare Web Analytics and verifies
+[JavaScript Detections](../docs/publishing.md#cloudflare-javascript-detections).
 Chrome enters a unique test string, waits for the search index and then
 opens a matching chapter with `source_id`. It checks that neither search
 appears in request URLs or bodies, including analytics during navigation.
-The local test exercises the same search without sending analytics.
+The local browser test exercises the same search without sending analytics.
 
-If either live check fails, the publish job stays red and attempts to
-[restore the last verified version](../docs/reader/README.md#recover-a-failed-deployment).
-Recovery runs the browser check again. Skipped deployments send no page views.
-
-The workflow passes `--previous-revision` alongside `--expected-revision`.
-If only the outgoing commit appears in the homepage source links, Chrome
-waits five seconds before trying again in a clean session. Each visit can
-send a page view. Chrome allows up to 12 visits within a minute. Missing,
-mixed or unrelated revisions fail immediately. The [propagation tests](test_guide_revision.py)
-cover publication, recovery, timeout and failures after the update arrives.
-
-The [rollback tests](test_guide_release.py) run offline in `make check`.
-They cover release selection, missing or failed checks, split traffic,
-a superseding deployment, and failed or successful recovery.
-
-To repeat the check locally, use the deployed commit with Chrome installed.
-Each run generates page views for the tutorial and a chapter. The site ID
-comparison runs when the public `WEB_ANALYTICS_SITE_TOKEN` variable is set.
-
-```sh
-make site
-uv run --locked --script tests/verify_guide_search.py --live-analytics \
-  --expected-revision "$(git rev-parse HEAD)"
-```
-
-Expect the pinned script to load with HTTP 200 and a same-origin report
-to receive HTTP 204. Expect a successful detection POST, a `cf_clearance`
-cookie and a new nonce on the next request. If the beacon version changed, follow the
-[beacon update instructions](../docs/reader/README.md#check-cloudflare-web-analytics).
+If Chrome still sees the outgoing revision, it waits briefly and retries
+in a clean session. Each visit can generate page views. Missing, mixed or
+unrelated revisions fail immediately.
+If either the live page checks or the Chrome check fails, Learn attempts to
+[restore the last verified version](../docs/publishing.md#recover-a-failed-deployment).
+The failed deployment stays red after recovery. For changes to the analytics
+script, see the [beacon update instructions](../docs/publishing.md#check-cloudflare-web-analytics).
 
 ## Run one test or investigate a failure
 
@@ -216,10 +166,10 @@ uv run --locked python -m pytest -vv -x tests/test_answers.py::test_local_failur
 ```
 
 The [Part 2 tutorial tests](test_loan_desk.py) run the
-[library example](../docs/tutorial-build.md) with the sample handbook and
+[library example](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/build/) with the sample handbook and
 simulated Ollama responses. They check line numbers, evidence selection,
 abstention and rejection of invalid citations without starting a model.
-They also check that the five code blocks assemble into the reference program.
+Learn checks that the lesson’s five code blocks assemble into the reference program.
 
 Use `-x` to stop at the first failure and `-vv` to see individual cases. Ordinary
 pytest discovery excludes the `verify_*.py` files. Follow the separate
@@ -283,12 +233,10 @@ The [NASA demo checks workflow](../.github/workflows/ci.yml) runs on pull
 requests targeting `main`, pushes to `main` and automatic merges.
 Each Ubuntu job installs the locked environment and runs `make check`
 with uv offline on one Python version from 3.12 through 3.15. The 3.15
-job also runs `make guide test-site`, the Worker tests, the offline HTTPS
-tests, a locked Wrangler installation check, `make docker-test` and
-`make test-walkthrough`. A failed walkthrough blocks automatic merging
-and prevents that build from being published. Pull requests targeting
-other branches run the same [walkthrough on its own](../.github/workflows/walkthrough.yml)
-with read-only access. Their results cannot qualify a merge into `main`.
+job also runs `make docker-test` and `make test-walkthrough`. A failed
+walkthrough blocks automatic merging and publication. PRs to other
+branches run the [walkthrough separately](../.github/workflows/walkthrough.yml)
+with read-only access. Their results cannot qualify a merge into `main`. Learn handles publication separately.
 
 Select **Actions → NASA demo checks → Run workflow** to include
 `make verify-sources` in the 3.15 job.
@@ -305,7 +253,7 @@ again just before merging.
 
 | If the PR is waiting | What to check |
 | --- | --- |
-| Tests are incomplete | All four Python jobs and any other PR checks must pass. The publish job skips PRs by design. If the tested base has changed, update the branch from `main`. |
+| Tests are incomplete | All four Python jobs and any other PR checks must pass. If the tested base has changed, update the branch from `main`. |
 | Codex is still reviewing | Both reviews must finish on the latest commit without unresolved findings. If Codex leaves both security finding fields blank, look for its fresh thumbs-up or its written all-clear for that review. |
 | Someone found a problem | Address the feedback, resolve the discussion and clear any requests for changes. An outdated thread can still be open. |
 | Another PR shares the commit | GitHub applies a status to the whole commit. Close the duplicate PR or give it a distinct commit. The merger checks every open PR targeting `main`, including drafts and forks. |
@@ -342,7 +290,7 @@ format also stops automatic merging until the parser and tests are updated.
 After the bot merges, look for a new **NASA demo checks** run on the merge
 commit. If the request to start it was lost, the next evaluation checks
 the current tip of `main` and starts the missing run. An existing failed
-run needs [separate investigation](../docs/reader/README.md#publish-the-site).
+run needs [separate investigation](../docs/publishing.md#publish-the-site).
 
 ### Require the review decision in GitHub
 
@@ -361,7 +309,7 @@ the merger. When maintaining this integration, check the following settings.
 3. Run **Merge reviewed pull requests** on `main`. Check that the App
    publishes **Codex review and approval** on an open PR. A pending decision
    states what is missing. The workflow uses its ordinary GitHub token for
-   review data, merging and starting the deployment checks.
+   review data, merging and starting the demo checks on `main`.
 4. Add **Codex review and approval** to the [required checks on main](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-status-checks-to-pass-before-merging).
    Select this App as the expected source using **App ID 6470940**. Keep the
    Python checks and conversation resolution required. Accepting any source

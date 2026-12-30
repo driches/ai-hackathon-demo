@@ -3,7 +3,7 @@
 [Quick start](../README.md) · [Provider and PDF settings](README.md) ·
 [Docker and MCP](integrations.md) · [Test guide](../tests/README.md)
 
-New here? [Check which prompt is listening](learn/terminal.md#where-do-i-type) or jump to [a small diagnostic](#start-with-a-small-check).
+New here? [Check which prompt is listening](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/terminal/#terminal--where-do-i-type) or jump to [a small diagnostic](#start-with-a-small-check).
 
 ## Upgrade from the February demo
 
@@ -142,6 +142,11 @@ search works. Diagnose the failing component below.
   server to pick up edits. Send a JSON object with the documented parameter
   names. Ctrl+C stops the HTTP server. After `MCP server stopped.`,
   Make may still report an interrupted command.
+- **Guide download failed** — Check your connection to the
+  [published tutorial](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/).
+  Run `make guide` from the project root with a writable `reports/` directory.
+  You can keep reading the previous `reports/field-guide.html` while offline.
+  If the download still fails, check the [latest publication](publishing.md#publish-the-site).
 - **A check still fails** — Use the [test guide](../tests/README.md) to
   isolate the failure. When reporting it, include the revision, OS, Python
   version, command and redacted error. Remove credentials and private text.
