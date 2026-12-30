@@ -26,7 +26,8 @@ the entire program offline after setup.
 ## 1. Follow a question through the NASA app
 
 Open [main.py](../main.py) and find the small function called `ask` inside
-`main`. Its first line does most of the work.
+`main`. For this exercise we leave out `--embed`, so `rank` is `None`.
+Follow this line inside the `if rank is None:` branch.
 
 ```python
 sources = search(question, notes, args.data_dir, pdf_only=args.pdf)
@@ -93,7 +94,8 @@ flowchart TD
     D --> E
 ```
 
-If you skipped the download, run `make verify-sources` or
+After [setup](../README.md#setup), run `make verify-sources` if you
+haven't indexed the NASA PDFs yet, or
 [jump to the build](#2-start-a-new-program). This experiment supplies a
 hand-written model response to the real [`render()`](../common/answers.py).
 Predict which question will accept source 1.
@@ -157,6 +159,10 @@ workflow. You can step through a complete model call offline by running
 
 ## 2. Start a new program
 
+**Starting here?** Complete [project setup](../README.md#setup) and open
+the folder containing `main.py` in your terminal. You can skip the NASA
+download and use the sample handbook for the rest of this chapter.
+
 The [finished program](../examples/loan_desk.py) uses one text file, one
 function for each stage and an optional local model. Try it from the
 repository root before writing your version.
@@ -185,11 +191,19 @@ pwd
 cat -n loans.txt
 ```
 
-Open `desk.py` in the folder printed by `pwd`. Keep this terminal open.
+Open `desk.py` in the folder printed by `pwd`. Save that folder path and
+keep this terminal open. The names `REPO`, `PYTHON` and `LAB` work only in
+this terminal.
+
 **Paste the five Python blocks labelled A through E into that one file, in
 order.** Leave two blank lines between blocks. Save after each addition.
 Run the shell commands in the terminal. The program uses `httpx` and
 `pydantic` from the project's environment and imports no NASA code.
+
+> **Reopening the terminal?** Start in the folder with `main.py`. Run just
+> the first two lines above to restore `REPO` and `PYTHON`. Type `cd` followed
+> by a space and your saved folder path in quotes. Check that `ls` shows both
+> `desk.py` and `loans.txt`, then run `LAB="$PWD"` to save the location again.
 
 ### A · Keep the source location with the text
 
@@ -247,6 +261,8 @@ line 3 in the original [handbook](../examples/loans.txt).
 
 ### B · Score each passage and keep two
 
+Add this below block A in [the practice file from step 2](#2-start-a-new-program).
+
 ```python
 def terms(text: str) -> set[str]:
     words = re.findall(r"\w+", text.casefold())
@@ -288,8 +304,8 @@ passage supplied its number.
 
 ### C · Check a draft before showing it
 
-[What is a schema?](learn/workflow.md#who-checks-the-shape-of-the-reply)
-See a sample response before adding this block.
+Read [a sample response](learn/workflow.md#who-checks-the-shape-of-the-reply),
+then add this below blocks A and B in [`desk.py`](#2-start-a-new-program).
 
 ```python
 class Claim(BaseModel):
@@ -369,7 +385,8 @@ still needs to judge whether the sentence follows from it.
 [How a model uses context](learn/models.md) explains what the next
 function sends.
 
-Add this function even if you plan to work offline. Defining it makes no
+Add this below blocks A–C in [`desk.py`](#2-start-a-new-program), even
+if you plan to work offline. Defining the function makes no
 request. It runs only when you pass `--ollama` and retrieval finds a match.
 
 ```python
@@ -420,6 +437,10 @@ request and the sequence directly.
 ## 6. Put the pieces together
 
 ### E · Add the command line
+
+This final block needs A–D in [the same file](#2-start-a-new-program).
+If you just want to run the finished app, use the
+[reference copy](#7-test-and-improve-the-ranking).
 
 ```python
 def ask(path: Path, question: str, model: str | None = None) -> str:
@@ -485,6 +506,12 @@ failure. Re-run without `--ollama` to inspect what the model saw.
 
 ## 7. Test and improve the ranking
 
+**Jumped straight to the test?** If you haven't built the app, follow
+[step 2](#2-start-a-new-program) through the block ending in `cat -n loans.txt`.
+In that new practice folder, run `cp "$REPO/examples/loan_desk.py" desk.py`
+to fill the empty file with the reference program. Skip the copy if you've
+already written your own version.
+
 > **An expected failure** · The first test run below demonstrates the
 > problem. After changing one line, run the same test again.
 
@@ -535,6 +562,9 @@ to source 1, just as page 20 moved in the NASA example. The reference program
 keeps the original ranking so you can repeat the exercise.
 
 ## 8. Make it yours
+
+Start in your practice folder with the app you wrote or the
+[reference copy from step 7](#7-test-and-improve-the-ranking).
 
 Pick a small handbook you know well. Put one complete rule per line in a
 UTF-8 text file beside `desk.py` and pass its name in place of `loans.txt`.

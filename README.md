@@ -54,6 +54,14 @@ or run `make run` for an interactive session. Type `quit` to stop.
 Coming from a lesson? Use your browser’s **Back** button to return to
 the exercise. Keep the terminal open in the folder containing `main.py`.
 
+### Coming back later
+
+Open a terminal in the [project folder](docs/learn/terminal.md#check-your-location).
+Run `ls main.py .venv/bin/python`. If you see both names, you can start
+the lesson. If only Python is missing, repeat [First run](#first-run).
+You don't need to download the project again. If an exercise asks for
+two terminals, check the folder in both.
+
 ![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
 
 ## Start here

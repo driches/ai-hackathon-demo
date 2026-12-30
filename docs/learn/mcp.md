@@ -16,14 +16,19 @@ Ordinary document search works independently of both.
 
 ## Start the server
 
-After [Python setup](../../README.md#setup), open two terminals in the
-project folder. In **terminal A**, run the following command.
+After [Python setup](../../README.md#setup), open two terminal windows or
+tabs on the same computer. In **both**, run `ls main.py Makefile` to
+[check the project folder](terminal.md#check-your-location). You should
+see both filenames. You can skip Docker, PDFs and model downloads.
+
+In **terminal A**, run the following command.
 
 ```sh
 make mcp-http
 ```
 
-Leave it running. The [server](../../mcp_filesystem.py) takes a **snapshot**
+Leave it running. It's normal for the terminal to wait without showing a
+new prompt. The [server](../../mcp_filesystem.py) takes a **snapshot**
 of the public Markdown files in `knowledge/`. It keeps a copy in memory
 and waits for requests. Restart it to pick up later edits.
 
@@ -48,11 +53,12 @@ The default address is `http://127.0.0.1:8000/mcp`.
 | `/mcp` | Where this server accepts tool requests |
 
 There is no sign-in step. Keep the server local and serve only public files.
-If the port is busy, [change it in both terminals](../integrations.md#try-the-four-tools-over-http).
+If the port is busy, [change it in both terminals](../integrations.md#use-a-different-port).
 
 ## Ask for three lines
 
-In **terminal B**, run the client.
+With the [server running in terminal A](#start-the-server), run the client
+in **terminal B**.
 
 ```sh
 .venv/bin/python main.py --mcp read_file '{"file_path":"artemis-i.md","max_lines":3}'
@@ -73,7 +79,8 @@ private settings and files outside the shared folder out of reach.
 
 ## Predict a search result
 
-The Artemis note mentions CubeSats. Will this tool find it?
+The Artemis note mentions CubeSats. Will this tool find it? Keep the
+[server running](#start-the-server) and try this in **terminal B**.
 
 ```sh
 .venv/bin/python main.py --mcp search_files '{"directory":".","pattern":"CubeSats"}'
@@ -83,7 +90,8 @@ The Artemis note mentions CubeSats. Will this tool find it?
 to `artemis` to find two notes. To search the words inside them, use
 `.venv/bin/python main.py "How many CubeSats?"` instead.
 
-Press **Ctrl+C** in terminal A to stop the server. The
+Press **Ctrl+C** in terminal A to stop the server. Look for
+`MCP server stopped.` and the return of the shell prompt. The
 [tool reference](../integrations.md#model-context-protocol) covers the other
 two tools and a second way to communicate, called **stdio**, where a client
 starts the server and exchanges messages through pipes without a network port.
