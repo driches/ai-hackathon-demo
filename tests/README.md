@@ -280,7 +280,9 @@ above. To enforce the decision for other merge clients too, configure a
    adding credentials. Keep the private key in the environment secret
    `REVIEW_APP_PRIVATE_KEY`. Set its environment variables
    `REVIEW_APP_CLIENT_ID` and `REVIEW_APP_BOT_ID`. The latter is the numeric
-   user ID from `gh api 'users/APP-SLUG[bot]' --jq .id`.
+   user ID from `gh api 'users/APP-SLUG[bot]' --jq .id`. The workflow
+   checks this ID against the App that issued the installation token
+   before publishing any review decision.
 3. Run **Merge reviewed pull requests** on `main`. Check that the App
    publishes **Codex review and approval** on an open PR. A pending decision
    states what is missing. The workflow uses its ordinary GitHub token for

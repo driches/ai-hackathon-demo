@@ -97,7 +97,7 @@ def status(context, state="PENDING", creator=PUBLISHER):
         "context": context,
         "state": state,
         "description": "PR #5",
-        "creator": {"databaseId": creator},
+        "creator": {"__typename": "Bot", "databaseId": creator},
     }
 
 
@@ -241,6 +241,32 @@ def test_same_named_check_run_cannot_stand_in_for_the_app(pr):
     assert gate.preflight(pr)
 
 
+def test_status_creator_must_be_a_bot(pr):
+    check = status(gate.GATE, "SUCCESS")
+    check["creator"]["__typename"] = "User"
+    assert not gate.gate_status(check)
+
+
+def test_confirm_the_token_issuer_before_evaluating_any_pr(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", gate.REPO)
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setenv("REVIEW_APP_SLUG", "example-review")
+    monkeypatch.setenv("REVIEW_APP_TOKEN", "publisher")
+    monkeypatch.setenv("REVIEW_APP_BOT_ID", str(PUBLISHER))
+    monkeypatch.setattr(gate.sys, "argv", ["merge_reviewed.py", "--merge"])
+    monkeypatch.setattr(gate, "recover_missing_run", Mock())
+    account = Mock(return_value={"type": "Bot", "id": gate.ACTIONS_BOT})
+    monkeypatch.setattr(gate, "api", account)
+    with pytest.raises(RuntimeError, match="installed App"):
+        gate.main()
+    account.assert_called_once_with("users/example-review%5Bbot%5D")
+    account.return_value = {"type": "Bot", "id": PUBLISHER}
+    gate.verify_publisher()
+    monkeypatch.delenv("REVIEW_APP_TOKEN")
+    with pytest.raises(RuntimeError, match="Incomplete"):
+        gate.verify_publisher()
+
+
 @pytest.mark.parametrize("identity", ["", "not-a-bot", "0", str(gate.ACTIONS_BOT)])
 def test_no_clearance_without_a_dedicated_publisher(pr, monkeypatch, identity):
     monkeypatch.setenv("REVIEW_APP_BOT_ID", identity)
@@ -301,6 +327,7 @@ def test_only_trusted_main_job_mints_a_status_only_token():
     assert job["steps"][-1]["env"] == {
         "GH_TOKEN": "${{ github.token }}",
         "REVIEW_APP_TOKEN": "${{ steps.publisher.outputs.token }}",
+        "REVIEW_APP_SLUG": "${{ steps.publisher.outputs.app-slug }}",
         "REVIEW_APP_BOT_ID": "${{ vars.REVIEW_APP_BOT_ID }}",
     }
 

@@ -63,4 +63,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REVIEW_APP_TOKEN: ${{ steps.publisher.outputs.token }}
+          REVIEW_APP_SLUG: ${{ steps.publisher.outputs.app-slug }}
           REVIEW_APP_BOT_ID: ${{ vars.REVIEW_APP_BOT_ID }}

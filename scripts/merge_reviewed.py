@@ -49,7 +49,7 @@ query($number: Int!) {
               nodes {
                 __typename
                 ... on StatusContext {
-                  context state description creator { ... on Bot { databaseId } }
+                  context state description creator { __typename ... on Bot { databaseId } }
                 }
                 ... on CheckRun {
                   name status conclusion
@@ -138,12 +138,24 @@ def publisher_id():
     return int(value)
 
 
+def verify_publisher():
+    """Check the token issuer against the protected bot ID before any status writes."""
+    slug = os.getenv("REVIEW_APP_SLUG")
+    token = os.getenv("REVIEW_APP_TOKEN")
+    if not (slug or token or os.getenv("REVIEW_APP_BOT_ID")):
+        return  # Before installation the existing merge policy applies.
+    if not slug or not token or token == os.getenv("GH_TOKEN"):
+        raise RuntimeError("Incomplete review App authentication")
+    account = api("users/" + quote(f"{slug}[bot]", safe=""))
+    if account["type"] != "Bot" or account["id"] != publisher_id():
+        raise RuntimeError("The installed App does not match the configured publisher")
+
+
 def gate_status(check):
-    return (
-        check["__typename"] == "StatusContext"
-        and check["context"] == GATE
-        and (check["creator"] or {}).get("databaseId") == publisher_id()
-    )
+    if check["__typename"] != "StatusContext" or check["context"] != GATE:
+        return False
+    author = check["creator"] or {}
+    return author.get("__typename") == "Bot" and author.get("databaseId") == publisher_id()
 
 
 def passing_run(commit):
@@ -353,7 +365,7 @@ def process(number, merge):
     pr = snapshot(number)
     # Before the App is installed, retain the existing reviewer and GitHub
     # checks. This path cannot create a status or satisfy a missing one.
-    publishing = merge and bool(os.getenv("REVIEW_APP_BOT_ID") or os.getenv("REVIEW_APP_TOKEN"))
+    publishing = merge and bool(os.getenv("REVIEW_APP_BOT_ID"))
     reason = preflight(pr) if publishing else eligible(pr)
     if not merge or pr["state"] != "OPEN" or pr["baseRefName"] != "main":
         print(f"PR #{number}: {reason or 'eligible (dry run)'}")
@@ -430,6 +442,7 @@ def main():
         raise SystemExit("Only the main workflow can merge")
     if merge:
         recover_missing_run()
+        verify_publisher()
     pages = api(f"repos/{REPO}/pulls?state=open&base=main&per_page=100", "--paginate", "--slurp")
     failed = False
     for page in pages:
