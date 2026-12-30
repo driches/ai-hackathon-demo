@@ -120,16 +120,20 @@ def check_target(source, link, pages):
 def check_routes(pages):
     # These are public bookmarks. Keep the contract independent of the generator.
     keys = (
-        "nasa terminal python documents retrieval models workflow citations testing "
+        "terminal python documents retrieval models workflow citations testing "
         "docker mcp lab use build setup commands demo integrations errors code tests windows"
     )
-    required = {f"/{key}/" for key in keys.split()}
+    required = {f"/{key}/" for key in keys.split()} | {"/ai-agents-document-tools-tutorial/"}
     missing = (required | {"/"}) - pages.keys()
     if missing:
         raise SystemExit(f"Missing published routes: {sorted(missing)}")
     home = pages["/"]
-    if "/nasa/" not in home.cards or len(set(home.cards)) != len(home.cards):
-        raise SystemExit("Expected a guide at /nasa/ and distinct tutorial destinations")
+    if "/ai-agents-document-tools-tutorial/" not in home.cards or len(set(home.cards)) != len(
+        home.cards
+    ):
+        raise SystemExit(
+            "Expected a guide at /ai-agents-document-tools-tutorial/ and distinct tutorial destinations"
+        )
     if any(path == "/" or path not in pages for path in home.cards):
         raise SystemExit("Each tutorial card must point to a local tutorial page")
     for path in required:
@@ -137,7 +141,9 @@ def check_routes(pages):
         if page.current != [path] or not (required | {"/"}) <= set(page.links):
             raise SystemExit(f"Incomplete guide navigation on {path}")
     welcome = {
-        id_ for id_ in pages["/nasa/"].ids if id_ == "welcome" or id_.startswith("welcome--")
+        id_
+        for id_ in pages["/ai-agents-document-tools-tutorial/"].ids
+        if id_ == "welcome" or id_.startswith("welcome--")
     }
     if not welcome <= home.ids:
         raise SystemExit("Missing legacy welcome fragments at /")

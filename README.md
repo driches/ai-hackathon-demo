@@ -15,7 +15,7 @@ the [mission objectives note](knowledge/artemis-i.md), which says **10**.
 You can check that number on
 [page 11 of the Artemis I press kit](https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/img/Artemis%20I_Press%20Kit.pdf#page=11).
 
-**[Open the tutorial](https://learn.douglasriches.com/nasa/)** · [First run](#first-run) · [Code](common/README.md) · [All tutorials](https://learn.douglasriches.com/)
+**[Open the tutorial](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/)** · [First run](#first-run) · [Code](common/README.md) · [All tutorials](https://learn.douglasriches.com/)
 
 ![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
 
@@ -23,7 +23,7 @@ You can check that number on
 
 | I want to… | Start with |
 | --- | --- |
-| Learn before installing anything | [The illustrated field guide](https://learn.douglasriches.com/nasa/) |
+| Learn before installing anything | [The illustrated field guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/) |
 | Build an agent that uses two tools | [The Python agent lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action) |
 | Run my first Python search | [Part 1 · Find and check an answer](docs/tutorial.md) |
 | Build a smaller app | [Part 2 · Write a library assistant](docs/tutorial-build.md) |

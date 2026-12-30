@@ -8,7 +8,7 @@ Q&A app](tutorial-build.md). The exercises work without a model. Before
 presenting, run `make guide` and open `reports/field-guide.html` to show
 the illustrated lessons without Wi-Fi, web analytics or bot checks.
 For attendees following along,
-share the [searchable guide](https://learn.douglasriches.com/nasa/). Try
+share the [searchable guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Try
 `source_id` and press Enter to jump to the first matching section.
 Enlarge the diagram in
 [the ranking lesson](learn/retrieval.md) to show how changing one word
