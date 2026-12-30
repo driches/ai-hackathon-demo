@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import worker from "../docs/reader/worker.mjs";
 
-const url = "https://guide.example/nasa/";
+const url = "https://guide.example/ai-agents-document-tools-tutorial/";
 const csp = "Content-Security-Policy";
 const rules = readFileSync(new URL("../docs/reader/_headers", import.meta.url), "utf8");
 const security = new Headers([...rules.matchAll(/^  ([\w-]+): (.+)$/gm)].map(m => m.slice(1)));
@@ -104,4 +104,12 @@ test("only document visits get one pinned analytics tag without a nonce", async 
   const config = JSON.parse(tag.match(/data-cf-beacon='([^']+)'/)[1]);
   assert.equal(config.token, token);
   assert.equal(config.send.to, "/cdn-cgi/rum");
+});
+
+test("former guide URLs permanently redirect with query parameters", async () => {
+  for (const path of ["/nasa", "/nasa/", "/nasa/index.html"]) {
+    const response = await worker.fetch(new Request(`https://guide.example${path}?q=Orion`), {});
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("Location"), "https://guide.example/ai-agents-document-tools-tutorial/?q=Orion");
+  }
 });

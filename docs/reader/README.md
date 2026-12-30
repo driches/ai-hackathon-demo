@@ -1,8 +1,8 @@
 # Tutorial URLs
 
 The same static build serves the [catalog](https://learn.douglasriches.com/)
-and [How AI Agents Use Tools and Find Answers](https://learn.douglasriches.com/nasa/). Share
-`/nasa/` for the guide. Its chapters keep their original top-level addresses
+and [How AI Agents Use Tools and Find Answers](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Share
+`/ai-agents-document-tools-tutorial/` for the guide. Its chapters keep their original top-level addresses
 such as `/terminal/` and `/lab/`. The offline reader still starts at
 `#welcome`.
 
@@ -32,7 +32,7 @@ to the canonical guide entry. Each page has its own canonical URL.
    Check the catalog, each guide entry, back links and bookmarked headings.
 
 The build writes only to `reports/`. The existing hosting configuration
-serves the static site with trailing slashes. No redirects are required.
+serves the static site with trailing slashes. The Worker permanently redirects the former `/nasa/` entry to the canonical guide URL, preserving query parameters.
 
 ## Publish the site
 

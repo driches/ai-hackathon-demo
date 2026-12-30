@@ -21,6 +21,11 @@ function addAnalytics(response, policy, token) {
 // Never copy a nonce from the request or apply one to the page's own scripts.
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/nasa" || url.pathname === "/nasa/" || url.pathname === "/nasa/index.html") {
+      url.pathname = "/ai-agents-document-tools-tutorial/";
+      return Response.redirect(url.toString(), 301);
+    }
     // A conditional or partial response could pair a new policy with old HTML.
     const headers = new Headers(request.headers);
     for (const key of ["If-None-Match", "If-Modified-Since", "Range", "If-Range"]) {

@@ -101,7 +101,7 @@ PUBLISHED_SLUGS = {
 }
 TUTORIALS = [
     (
-        "/nasa/",
+        "/ai-agents-document-tools-tutorial/",
         GUIDE_TITLE,
         (
             "Build a Python agent that decides when to open a file and when to ask for help. "
@@ -127,7 +127,7 @@ def catalog(head: str, welcome: str) -> str:
 
 
 def route(key: str) -> str:
-    return "/nasa/" if key == "welcome" else f"/{key}/"
+    return "/ai-agents-document-tools-tutorial/" if key == "welcome" else f"/{key}/"
 
 
 def link(page: Path, href: str, revision: str) -> str:
@@ -339,7 +339,7 @@ def website():
     pages["404.html"] = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found · {escape(GUIDE_TITLE)}</title><link rel="stylesheet" href="/reader.css">
-<article><h1>Page not found</h1><a href="/nasa/">Return to the field guide</a></article></html>"""
+<article><h1>Page not found</h1><a href="/ai-agents-document-tools-tutorial/">Return to the field guide</a></article></html>"""
     pages["_headers"] = read("_headers")
     pages["planet.svg"] = read("planet.svg")
 

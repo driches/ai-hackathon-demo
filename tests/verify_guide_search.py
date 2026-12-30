@@ -120,7 +120,7 @@ async def check_live_cloudflare(page: Page) -> None:
         page.expect_response(url) as beacon,
         page.expect_response(is_detection) as detection,
     ):
-        document = await page.goto(host + "/nasa/")
+        document = await page.goto(host + "/ai-agents-document-tools-tutorial/")
         assert document and document.ok
         nonce = check_live_policy(document.headers)
         inline = page.locator("script:not([src])")
@@ -139,7 +139,7 @@ async def check_live_cloudflare(page: Page) -> None:
     await result.finished()
     assert result.ok and any(c["name"] == "cf_clearance" for c in await page.context.cookies(host))
     assert not violations.is_set(), "Chrome reported a Content Security Policy violation"
-    again = await page.request.get(host + "/nasa/")
+    again = await page.request.get(host + "/ai-agents-document-tools-tutorial/")
     assert again.ok and check_live_policy(again.headers) != nonce
     print(f"Verified fresh nonces, JavaScript Detections POST ({result.status}) and cf_clearance.")
 
@@ -206,10 +206,10 @@ async def check_routes(page: Page, home: str) -> None:
     await page.goto(home)
     await expect(page.locator("aside, nav, input, script, dialog")).to_have_count(0)
     await expect(page.locator("#welcome")).to_be_hidden()
-    card = page.locator('.course[href="/nasa/"]')
+    card = page.locator('.course[href="/ai-agents-document-tools-tutorial/"]')
     await expect(card.locator("h2")).to_have_text(title)
     await card.click()
-    await expect(page).to_have_url(home + "nasa/")
+    await expect(page).to_have_url(home + "ai-agents-document-tools-tutorial/")
     await expect(page).to_have_title(title)
     await expect(page.locator("article h1")).to_have_text(title)
     await expect(page.locator("#welcome--what-youll-learn + ul a").first).to_have_attribute(
@@ -219,7 +219,7 @@ async def check_routes(page: Page, home: str) -> None:
     await page.locator("footer a").first.click()
     await expect(page).to_have_url(home + "terminal/")
     await page.locator("a.brand").click()
-    await expect(page).to_have_url(home + "nasa/")
+    await expect(page).to_have_url(home + "ai-agents-document-tools-tutorial/")
     await page.get_by_role("link", name="All tutorials", exact=True).click()
     await expect(page).to_have_url(home)
     for bookmark in (
@@ -234,7 +234,9 @@ async def check_routes(page: Page, home: str) -> None:
     for width in (390, 1280):
         await page.set_viewport_size({"width": width, "height": 800})
         await page.goto(home)
-        await expect(page.locator('.course[href="/nasa/"]')).to_be_in_viewport()
+        await expect(
+            page.locator('.course[href="/ai-agents-document-tools-tutorial/"]')
+        ).to_be_in_viewport()
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for fragment in (
             "welcome",
@@ -280,7 +282,9 @@ async def main():
                 await check_policy(await browser.new_page(), home)
                 await check_routes(await browser.new_page(), home)
                 await check_routes(await browser.new_page(java_script_enabled=False), home)
-                await check_search(await browser.new_page(), home + "nasa/")
+                await check_search(
+                    await browser.new_page(), home + "ai-agents-document-tools-tutorial/"
+                )
         finally:
             server.shutdown()
     print("Catalog, legacy fragments, responsive navigation and guide search passed.")
