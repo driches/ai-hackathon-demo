@@ -16,7 +16,8 @@ Analytics](https://developers.cloudflare.com/web-analytics/) to measure
 page visits and performance. Cloudflare also runs a browser check for
 automated traffic and can set a `cf_clearance` cookie. The offline copy
 uses neither service. Each deployment [checks both services](../tests/README.md#check-live-analytics)
-with a real visit to the tutorial.
+with a real visit to the tutorial. A failed live check triggers an
+[automatic rollback](reader/README.md#recover-a-failed-deployment).
 
 For a local copy, run `make guide` and open `reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or
