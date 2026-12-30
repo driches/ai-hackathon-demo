@@ -33,3 +33,25 @@ to the canonical guide entry. Each page has its own canonical URL.
 
 The build writes only to `reports/`. The existing hosting configuration
 serves the static site with trailing slashes. No redirects are required.
+
+## Publish the site
+
+A push to `main` starts [NASA demo checks](../../.github/workflows/ci.yml).
+Python 3.15 builds the guide, runs the Chrome and Docker tests, and saves
+`reports/site/` and its Wrangler configuration. After all four Python jobs
+pass, the publish job downloads that same build. Deployments run one at a
+time. An older run skips publishing if `main` has moved on.
+
+The `learn-production` GitHub environment allows only the `main` branch.
+Its two secrets are `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
+When rotating the token, grant [Individual Workers Editor](https://developers.cloudflare.com/workers/authorization/workers/)
+only on `douglasriches-document-qa`. The workflow deploys a tagged version
+of the existing Worker and leaves the custom domain in place.
+
+Check **Actions → NASA demo checks → Publish learn.douglasriches.com**.
+The final step looks for the commit in the public guide's source links and
+compares the live search index with the tested file. A verification failure
+can happen after the version goes live. Inspect the site and the job log
+before retrying. For a transient failure, re-run the failed job on the
+current `main` push. If the seven-day artifact has expired, re-run all jobs
+on that push. **Run workflow** starts a test-only run.
