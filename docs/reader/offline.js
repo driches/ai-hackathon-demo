@@ -1,6 +1,6 @@
 const search = document.querySelector("nav input");
 const guideTitle = document.title;
-const links = [...document.querySelectorAll("nav a")];
+const links = [...document.querySelectorAll("nav section a")];
 search.oninput = () => {
   const term = search.value.toLowerCase().trim();
   for (const a of links) a.hidden = !a.textContent.toLowerCase().includes(term);

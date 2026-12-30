@@ -8,15 +8,19 @@ to coding or AI. For hands-on practice, [use the app](tutorial.md) or
 [Compare models](#compare-ollama-and-openai) · [NASA PDFs](#search-the-nasa-pdfs) ·
 [Your PDFs](#search-your-own-pdfs) · [Topics](#browse-the-ten-reviewed-notes)
 
+## Search and privacy
+
 The [web edition](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/) searches all chapters,
 including the code examples. Press Enter once to open the first result,
 even while the index loads. Edit the query or press Escape to cancel.
-Search runs in your browser. The hosted guide uses [Cloudflare Web
+The first search downloads the guide’s search index. Your browser matches
+the words locally. Search terms stay out of the page address and analytics.
+The hosted guide uses [Cloudflare Web
 Analytics](https://developers.cloudflare.com/web-analytics/) to measure
 page visits and performance. Cloudflare also runs a browser check for
 automated traffic and can set a `cf_clearance` cookie. The offline copy
 uses neither service. Each deployment [checks both services](../tests/README.md#check-live-analytics)
-with a real visit to the tutorial. If Chrome still sees the previous
+with visits to the tutorial and a chapter. If Chrome still sees the previous
 version, it waits briefly for the update. A failed live check triggers an
 [automatic rollback](reader/README.md#recover-a-failed-deployment).
 An independent [daily HTTPS check](reader/README.md#check-public-https)

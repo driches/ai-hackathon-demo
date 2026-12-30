@@ -126,6 +126,14 @@ def project_links(online: bool) -> str:
     )
 
 
+def search_privacy(online: bool) -> str:
+    commands = route("commands") if online else ""
+    return (
+        '<p id="search-privacy">Search runs in your browser. '
+        f'<a href="{commands}#commands--search-and-privacy">Privacy and analytics</a></p>'
+    )
+
+
 def catalog(head: str) -> str:
     cards = []
     for path, title, description, image in TUTORIALS:
@@ -137,7 +145,12 @@ def catalog(head: str) -> str:
             f'<div class="course-links"><a class="course" href="{escape(path)}">'
             f"Open tutorial →</a>{resources}</div></div></div>"
         )
-    return read("catalog.html").format(head=head, icon=read("planet.svg"), cards="".join(cards))
+    return read("catalog.html").format(
+        head=head,
+        icon=read("planet.svg"),
+        cards="".join(cards),
+        privacy=search_privacy(online=True),
+    )
 
 
 def route(key: str) -> str:
@@ -283,7 +296,9 @@ def build():
         home="#welcome",
         brand=GUIDE_BRAND,
         icon=read("planet.svg"),
-        search='<input type="search" aria-label="Filter chapter titles" placeholder="Find a chapter">',
+        search='<input type="search" aria-label="Filter chapter titles" '
+        'aria-describedby="search-privacy" placeholder="Find a chapter">'
+        + search_privacy(online=False),
         resources=project_links(online=False),
         menu=navigation(),
         credit="",
@@ -321,7 +336,9 @@ def web_page(path, key, title, description, content):
         icon=read("planet.svg"),
         search='<input hidden type="search" aria-label="Search the guide" '
         f'data-index-url="{GUIDE_ROOT}search.json" '
-        'placeholder="Search the guide"><div id="results" hidden></div>',
+        'aria-describedby="search-privacy" placeholder="Search the guide">'
+        + search_privacy(online=True)
+        + '<div id="results" hidden></div>',
         resources=project_links(online=True),
         menu=navigation(key),
         credit='<section><h2>Explore</h2><a href="/">All tutorials</a>'

@@ -11,10 +11,12 @@ import hashlib
 import os
 import re
 import secrets
+from contextlib import nullcontext
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import unquote_to_bytes, urljoin
 
 from guide_revision import require_revision, verify_after_propagation
 from playwright.async_api import Page, Route, async_playwright, expect
@@ -152,6 +154,7 @@ async def check_live_cloudflare(page: Page, revision: str | None, previous: str 
     assert any(c["name"] == "cf_clearance" for c in await page.context.cookies(host)), (
         "Cloudflare did not issue cf_clearance"
     )
+    await check_search_privacy(page, guide, live=True)
     assert not violations.is_set(), "Chrome reported a Content Security Policy violation"
     again = await page.request.get(guide)
     assert again.ok and again.url == guide, "Guide did not load directly on the nonce check"
@@ -159,6 +162,47 @@ async def check_live_cloudflare(page: Page, revision: str | None, previous: str 
         require_revision(await again.text(), revision, previous)
     assert check_live_policy(again.headers) != nonce, "CSP nonce did not rotate"
     print(f"Verified fresh nonces, JavaScript Detections POST ({result.status}) and cf_clearance.")
+
+
+async def check_search_privacy(page: Page, guide: str, *, live: bool = False) -> None:
+    # Exercise a unique miss and a real hit without ever using a reader's search.
+    marker = secrets.token_hex(16)
+    term = "source_id"
+    terms = (marker.encode(), term.encode())
+    leaked = False
+
+    def observe(request):
+        nonlocal leaked
+        url = unquote_to_bytes(request.url).lower()
+        body = unquote_to_bytes(request.post_data_buffer or b"").lower()
+        leaked |= any(value in url or value in body for value in terms)
+
+    # Context events include requests made as the first document is unloaded.
+    page.context.on("request", observe)
+    search = page.get_by_role("searchbox")
+    async with page.expect_response(guide + "search.json") as index:
+        await search.fill(marker)
+    assert (await index.value).ok, "Search index unavailable"
+    await expect(page.get_by_role("status")).to_contain_text("No results")
+    await expect(page).to_have_url(guide)
+    await search.fill(term)
+    await expect(page.locator("#results a").first).to_contain_text(term)
+    await expect(page).to_have_url(guide)
+
+    def analytics(request):
+        return request.method == "POST" and request.url.partition("?")[0] == urljoin(
+            guide, "/cdn-cgi/rum"
+        )
+
+    # A real navigation also sends analytics. Local previews send none.
+    async with page.expect_request(analytics) if live else nullcontext():
+        await search.press("Enter")
+        await expect(page).to_have_url(
+            guide + "workflow/#workflow--who-checks-the-shape-of-the-reply"
+        )
+        await expect(page.locator(":target")).to_be_visible()
+    assert not leaked, "A search term appeared in a request URL or body"
+    print("Search stayed local through index loading and chapter navigation.")
 
 
 async def check_search(page: Page, home: str) -> None:
@@ -237,6 +281,16 @@ async def check_routes(page: Page, home: str) -> None:
     card = page.locator('.course[href="/ai-agents-document-tools-tutorial/"]')
     await expect(page.locator(".course-card").filter(has=card).locator("h2")).to_have_text(title)
     await expect(repo).to_be_visible()
+    privacy = page.get_by_role("link", name="Privacy and analytics")
+    for start in (home, home + GUIDE):
+        await page.goto(start)
+        await expect(page.locator("#search-privacy")).to_contain_text(
+            "Search runs in your browser."
+        )
+        await privacy.click()
+        await expect(page).to_have_url(home + GUIDE + "commands/#commands--search-and-privacy")
+        await expect(page.locator("h2:target")).to_be_in_viewport()
+    await page.goto(home)
     await setup.click()
     await expect(page).to_have_url(setup_url)
     await page.go_back()
@@ -414,6 +468,9 @@ async def main():
                 await check_routes(await browser.new_page(java_script_enabled=False), home)
                 await check_lesson_starts(await browser.new_page(), home)
                 await check_source_links(await browser.new_page(), home)
+                privacy_page = await browser.new_page()
+                await privacy_page.goto(home + GUIDE)
+                await check_search_privacy(privacy_page, home + GUIDE)
                 await check_search(
                     await browser.new_page(), home + "ai-agents-document-tools-tutorial/"
                 )

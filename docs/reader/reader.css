@@ -50,6 +50,14 @@ nav input {
   padding: 8px 12px; width: 100%; border-radius: 5px; font-size: 15px;
 }
 nav input::placeholder {color: #c1d1d8}
+#search-privacy {font-size: 15px; line-height: 1.5}
+#search-privacy a {font-weight: 600; text-decoration: underline; text-underline-offset: .2em}
+nav #search-privacy {margin: 10px 8px 0; color: #c1d1d8; font-size: 14px}
+nav #search-privacy a {
+  display: block; width: fit-content; padding: 3px 0; font-size: inherit;
+  color: #bce6dd; text-decoration-color: #619b99;
+}
+nav #search-privacy a:hover {color: white; text-decoration-color: currentColor}
 nav section {margin-top: 23px}
 nav h2 {color: #ffac7d; margin: 0 8px 7px}
 nav a {display: block; padding: 7px 11px; color: #dae6ea; line-height: 1.47; font-size: 15px}

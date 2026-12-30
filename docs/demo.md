@@ -11,8 +11,10 @@ If an update is still in review, check **Codex review and approval** on
 the pull request. A [written security clearance](../tests/README.md#how-a-pull-request-reaches-production)
 covers only the security review.
 After the PR merges, check the [deployment result](reader/README.md#publish-the-site)
-before sharing the [searchable guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Try
-`source_id` and press Enter to jump to the first matching section.
+before sharing the [searchable guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Open
+**Privacy and analytics** below the search box to show what stays in the
+browser and which visits Cloudflare measures. Then search for `source_id`
+and press Enter to jump to the first matching section.
 If Chrome reports the previous version, wait for the deployment check to
 finish. If it fails, [confirm which version was restored](reader/README.md#recover-a-failed-deployment)
 before presenting new material. Enlarge the diagram in
