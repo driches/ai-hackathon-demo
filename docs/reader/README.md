@@ -48,7 +48,8 @@ Only the Actions bot can publish this way, and the event must name the
 current commit on `main`.
 
 The Python 3.15 job builds the guide, runs the Chrome, Worker and Docker tests,
-and saves `reports/site/`, the Worker and its Wrangler configuration.
+and saves `reports/site/`, the Worker, its Wrangler configuration and the
+Chrome test with its lockfile.
 After all four Python jobs pass, the publish job downloads that same build.
 Deployments run one at a time. An older run skips publishing if `main` has
 moved on.
@@ -60,9 +61,14 @@ only on `douglasriches-document-qa`. The workflow deploys a tagged version
 of the existing Worker and leaves the custom domain in place.
 
 Check **Actions → NASA demo checks → Publish learn.douglasriches.com**.
-The final step checks the catalog link, chapter URLs, script nonce and source
-links, and compares the live search index with the tested file.
-A verification failure can happen after the version goes live. Inspect the site and the job log
+The job checks the catalog link, chapter URLs, script nonce and revision.
+It also compares the live search index with the tested file. After each
+successful Worker deployment, the [live Chrome check](../../tests/README.md#check-live-analytics)
+runs against that commit, even if the earlier checks failed. Chrome uses
+the public site token. Only the publish step receives Cloudflare credentials.
+
+If verification fails, the job fails and the deployed version stays live.
+Inspect the failing step and [repeat the browser check](../../tests/README.md#check-live-analytics)
 before retrying. For a transient failure, re-run the failed job on the
 current `main` run. If the seven-day artifact has expired, re-run all jobs
 on that revision. **Run workflow** for NASA demo checks starts a test-only run.
@@ -92,8 +98,8 @@ The analytics tag must have no nonce so that both checks apply.
 To upgrade, obtain the [versioned URL and integrity value](https://developers.cloudflare.com/web-analytics/faq/#how-can-i-enforce-subresource-integrity-sri-with-the-js-beacon)
 from an automatically instrumented page in the zone. Review the new
 script and verify its SHA-512 digest against the tag's `integrity` value.
-Update the path and digest together. Run `make test-site` and repeat the
-[live check](../../tests/README.md#check-live-analytics) after deployment.
+Update the path and digest together. Run `make test-site` and check the
+live Chrome result in the deployment summary.
 
 ## Cloudflare JavaScript Detections
 

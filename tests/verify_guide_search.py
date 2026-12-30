@@ -8,6 +8,7 @@ import argparse
 import asyncio
 import base64
 import hashlib
+import os
 import re
 import secrets
 from functools import partial
@@ -44,7 +45,7 @@ def with_nonce(csp: str, nonce: str) -> str:
 
 
 async def check_policy(page: Page, home: str) -> None:
-    # Replace only the digest with a harmless fixture. Never fetch analytics in CI.
+    # Replace only the digest with a harmless fixture. Pre-deployment checks stay local.
     csp = policy()
     url, pin = beacon_pins(csp)
     script = (
@@ -93,8 +94,9 @@ def check_live_policy(headers: dict[str, str]) -> str:
     return match[1]
 
 
-async def check_live_cloudflare(page: Page) -> None:
+async def check_live_cloudflare(page: Page, revision: str | None) -> None:
     host = "https://learn.douglasriches.com"
+    guide = f"{host}/{GUIDE}"
     url, pin = beacon_pins(policy())
     violations = asyncio.Event()
 
@@ -121,8 +123,10 @@ async def check_live_cloudflare(page: Page) -> None:
         page.expect_response(url) as beacon,
         page.expect_response(is_detection) as detection,
     ):
-        document = await page.goto(host + "/ai-agents-document-tools-tutorial/")
-        assert document and document.ok
+        document = await page.goto(guide)
+        assert document and document.ok and document.url == guide, "Guide did not load directly"
+        if revision:
+            assert f"/blob/{revision}/" in await document.text(), "Chrome loaded the wrong revision"
         nonce = check_live_policy(document.headers)
         inline = page.locator("script:not([src])")
         await expect(inline).to_have_count(1)
@@ -133,15 +137,23 @@ async def check_live_cloudflare(page: Page) -> None:
         await expect(tag).to_have_attribute("src", url)
         await expect(tag).to_have_attribute("integrity", pin)
         assert not await tag.evaluate("script => script.nonce"), "Beacon must require both pins"
-    assert (await beacon.value).status == 200
-    assert (await report.value).status == 204
+    assert (await beacon.value).status == 200, "Pinned analytics script did not load"
+    analytics = await report.value
+    assert analytics.status == 204, f"Analytics POST returned HTTP {analytics.status}"
+    if site_token := os.getenv("WEB_ANALYTICS_SITE_TOKEN"):
+        assert analytics.request.post_data_json.get("siteToken") == site_token, (
+            "Analytics report used the wrong site token"
+        )
     print("Verified the pinned beacon and a same-origin POST to /cdn-cgi/rum (204).")
     result = await detection.value
     await result.finished()
-    assert result.ok and any(c["name"] == "cf_clearance" for c in await page.context.cookies(host))
+    assert result.ok, f"JavaScript Detections POST returned HTTP {result.status}"
+    assert any(c["name"] == "cf_clearance" for c in await page.context.cookies(host)), (
+        "Cloudflare did not issue cf_clearance"
+    )
     assert not violations.is_set(), "Chrome reported a Content Security Policy violation"
-    again = await page.request.get(host + "/ai-agents-document-tools-tutorial/")
-    assert again.ok and check_live_policy(again.headers) != nonce
+    again = await page.request.get(guide)
+    assert again.ok and check_live_policy(again.headers) != nonce, "CSP nonce did not rotate"
     print(f"Verified fresh nonces, JavaScript Detections POST ({result.status}) and cf_clearance.")
 
 
@@ -277,9 +289,13 @@ async def main():
         action="store_true",
         help="check analytics and bot detection on a real page view",
     )
-    if parser.parse_args().live_analytics:
+    parser.add_argument("--expected-revision", help="require this Git commit on the live guide")
+    args = parser.parse_args()
+    if args.expected_revision and not args.live_analytics:
+        parser.error("--expected-revision requires --live-analytics")
+    if args.live_analytics:
         async with async_playwright() as pw, await pw.chromium.launch(channel="chrome") as browser:
-            await check_live_cloudflare(await browser.new_page())
+            await check_live_cloudflare(await browser.new_page(), args.expected_revision)
         return
 
     handler = partial(GuideHandler, directory=str(SITE))

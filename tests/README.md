@@ -87,8 +87,8 @@ The first run may download these test dependencies.
 
 After a merge, [GitHub Actions](../.github/workflows/ci.yml) waits for every
 `main` check to pass, then publishes the tested site and checks the live
-revision, catalog, chapter URLs and search index. Pull requests and manual
-test runs never publish.
+revision, catalog, chapter URLs, search index, [analytics and bot detection](#check-live-analytics).
+Pull requests and manual test runs never publish or send real page views.
 See [site deployment](../docs/reader/README.md#publish-the-site) for the
 release steps and how to retry a failed deployment.
 
@@ -115,14 +115,19 @@ restrictions without sending analytics. An inline script needs the matching
 nonce. To check nonce rotation, caching and error responses in the Worker,
 run `node --test tests/guide_worker.test.mjs` with Node.js 22 or later.
 
-After publication, run this optional check from the deployed revision
-with Chrome installed. It sends a real page view to Cloudflare and checks
-[JavaScript Detections](../docs/reader/README.md#cloudflare-javascript-detections)
-in a fresh browser session.
+Each production deployment opens the tutorial in a fresh Chrome session.
+It checks the deployed commit, sends a real page view to the configured
+Cloudflare site and verifies [JavaScript Detections](../docs/reader/README.md#cloudflare-javascript-detections).
+A failure turns the publish job red. Skipped deployments send no page views.
+
+To repeat the check locally, use the deployed commit with Chrome installed.
+Each run sends another page view. The site ID comparison runs when the public
+`WEB_ANALYTICS_SITE_TOKEN` variable is set.
 
 ```sh
 make site
-uv run --locked --script tests/verify_guide_search.py --live-analytics
+uv run --locked --script tests/verify_guide_search.py --live-analytics \
+  --expected-revision "$(git rev-parse HEAD)"
 ```
 
 Expect the pinned script to load with HTTP 200 and a same-origin report
