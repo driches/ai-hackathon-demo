@@ -37,6 +37,11 @@ serves the static site with trailing slashes. No redirects are required.
 ## Publish the site
 
 A push to `main` starts [NASA demo checks](../../.github/workflows/ci.yml).
+When [GitHub Actions merges a PR](../../.github/workflows/merge.yml), it
+explicitly starts those same checks with a `guide-auto-merged` event.
+Only the Actions bot can publish this way, and the event must name the
+current commit on `main`.
+
 The Python 3.15 job builds the guide, runs the Chrome, Worker and Docker tests,
 and saves `reports/site/`, the Worker and its Wrangler configuration.
 After all four Python jobs pass, the publish job downloads that same build.
@@ -54,8 +59,8 @@ The final step checks the script nonce, looks for the commit in the public
 guide's source links and compares the live search index with the tested file.
 A verification failure can happen after the version goes live. Inspect the site and the job log
 before retrying. For a transient failure, re-run the failed job on the
-current `main` push. If the seven-day artifact has expired, re-run all jobs
-on that push. **Run workflow** starts a test-only run.
+current `main` run. If the seven-day artifact has expired, re-run all jobs
+on that revision. **Run workflow** for NASA demo checks starts a test-only run.
 
 ## Check Cloudflare Web Analytics
 

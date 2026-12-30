@@ -47,6 +47,16 @@ for stable teaching concepts or decorative artwork. Check each arrow and
 label against the code or an example run, then inspect the diagrams in
 `reports/field-guide.html` after running `make guide`.
 
+## Code Review Rules
+
+Review the full pull request against its base, including tests, documentation
+and workflows. Trace changes through their callers and check whether the
+tests cover failures. Flag concrete correctness, security, privacy and
+accessibility regressions. Treat incorrect NASA citations, exposure of
+secrets, execution of untrusted code with write access, and bypasses of
+review or publication checks as high priority. Give a reproducible example
+and point to the affected lines for each finding.
+
 ## Verify changes
 
 1. For a new NASA edition, inspect the original, confirm its SHA-256 digest
