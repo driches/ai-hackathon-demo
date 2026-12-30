@@ -26,7 +26,7 @@ The lab works independently of the paid comparison below.
 
 ## Run the comparison
 
-After [setup](../README.md#first-run), [configure both providers](README.md#compare-ollama-and-openai).
+After [setup](../README.md#setup), [configure both providers](README.md#compare-ollama-and-openai).
 Keep Ollama running and close any editor displaying credentials. From the
 project root, run this once. **It makes up to four billable OpenAI requests.**
 

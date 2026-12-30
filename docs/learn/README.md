@@ -4,6 +4,13 @@ An agent searches for a file and finds two matches. Should it open the
 first one or ask you to choose? You'll write that decision in Python,
 then see how a language model uses evidence to answer a question.
 
+## Project setup
+
+You can read along without installing anything. To try the code, open the
+[GitHub repository](https://github.com/driches/ai-hackathon-demo) and
+follow the instructions for **[macOS or Linux](../../README.md#setup)**
+or **[Windows](windows.md)**. The first search needs no AI account or API key.
+
 ## What you'll learn
 
 - **[Give an agent tools](lab.md#2-let-a-small-agent-choose-its-next-action).**
@@ -15,10 +22,6 @@ then see how a language model uses evidence to answer a question.
   selected passages and why a real quote can accompany a false claim.
 - **[Build and test your own app](../tutorial-build.md).** Search a library
   handbook and use a test to get the right lending rule to appear first.
-
-You can try the first exercise without installing anything or knowing Python.
-The core lessons work without an AI account.
-**[Using Windows? Start here.](windows.md)**
 
 ![An open book becomes the lunar surface beneath an orbiting CubeSat.](../art/orbit.jpg)
 

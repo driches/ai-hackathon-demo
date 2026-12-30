@@ -34,7 +34,8 @@ flowchart TD
 
 [Docker Compose](../../docker-compose.yaml) gives this configuration a name,
 `demo`. If you have [Docker and Compose running](../integrations.md#docker-compose),
-try these commands from the project folder.
+try these commands in the [project folder](../../README.md#get-the-code).
+Docker installs Python inside the image, so you can skip the local Python setup.
 
 ```sh
 docker compose build demo

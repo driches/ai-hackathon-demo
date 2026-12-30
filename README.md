@@ -4,6 +4,60 @@ This beginner’s tutorial includes a Python app that searches documents
 and shows you the passages it finds. You’ll learn how an agent chooses
 which tool to use and how to check an AI answer against its sources.
 
+**[Open the tutorial](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/)** · [Setup](#setup) · [First run](#first-run) · [GitHub repository](https://github.com/driches/ai-hackathon-demo)
+
+## Setup
+
+**On Windows?** Follow the [Windows setup guide](docs/learn/windows.md)
+to use a browser or Ubuntu, then join the same exercises.
+
+On macOS or Linux, open [Terminal](docs/learn/terminal.md#where-do-i-type).
+Type each command and press Return. You’ll need internet access for the
+first installation, but no AI account, model or API key.
+
+- **Git** downloads the project. **Make** runs shortcuts in later lessons.
+  Check both with `git --version` and `make --version`. If either is missing,
+  install [Apple’s command line tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/)
+  with `xcode-select --install` on macOS. On Ubuntu or Debian, run
+  `sudo apt update && sudo apt install git make`.
+- **uv** installs Python 3.12 or newer and the packages the app uses.
+  If `uv --version` fails, follow the [uv installation instructions](https://docs.astral.sh/uv/getting-started/installation/)
+  and reopen Terminal.
+
+### Get the code
+
+Already have a copy? Skip the download and
+[open the folder containing `main.py`](docs/learn/terminal.md#check-your-location).
+Otherwise, `git clone` copies the repository to your computer and `cd`
+opens the new folder.
+
+```sh
+git clone https://github.com/driches/ai-hackathon-demo.git
+cd ai-hackathon-demo
+```
+
+### First run
+
+In that same terminal, install the packages and ask one question. If you
+already ran `make setup`, you can skip `uv sync --locked`.
+
+```sh
+uv sync --locked
+uv run --locked python main.py "What were the planned objectives of Artemis I?"
+```
+
+Look for **Artemis I mission objectives**, Orion’s heat shield and PDF
+pages 3, 10 and 11. The app found a passage in the included notes.
+[Try the next two questions](docs/tutorial.md#2-ask-two-questions)
+or run `make run` for an interactive session. Type `quit` to stop.
+
+Coming from a lesson? Use your browser’s **Back** button to return to
+the exercise. Keep the terminal open in the folder containing `main.py`.
+
+![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
+
+## Start here
+
 **Should the agent open a file or ask for a better hint?** In the
 [Python lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action),
 you’ll write a rule that decides based on how many filenames match.
@@ -14,12 +68,6 @@ For the search exercises, try a question about NASA’s mission plans.
 the [mission objectives note](knowledge/artemis-i.md), which says **10**.
 You can check that number on
 [page 11 of the Artemis I press kit](https://www.nasa.gov/wp-content/uploads/static/artemis-i-press-kit/img/Artemis%20I_Press%20Kit.pdf#page=11).
-
-**[Open the tutorial](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/)** · [First run](#first-run) · [Code](common/README.md) · [All tutorials](https://learn.douglasriches.com/)
-
-![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
-
-## Start here
 
 | I want to… | Start with |
 | --- | --- |
@@ -33,29 +81,7 @@ The website is the published edition. For the lessons in this checkout,
 run `make guide` after setup and open `reports/field-guide.html`.
 The first build downloads the guide tools.
 
-## Get the code
-
-On macOS or Linux, use Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-[Windows setup](docs/learn/windows.md) covers browser and Ubuntu options. If you already
-have the project, open the folder containing `main.py` and skip the clone.
-
-```sh
-git clone https://github.com/driches/ai-hackathon-demo.git
-cd ai-hackathon-demo
-```
-
-## First run
-
-```sh
-uv sync --locked
-uv run --locked python main.py "What were the planned objectives of Artemis I?"
-```
-
-The first command downloads locked packages and, if needed, Python 3.12 or
-newer. With Make installed, `make setup` does the same job. The second
-command needs no model, PDF download, server or API key. Look for **Artemis I
-mission objectives**, Orion’s heat shield and PDF pages 3, 10 and 11.
-Try `make run` for more questions. Type `quit` to stop.
+[Code](common/README.md) · [All tutorials](https://learn.douglasriches.com/)
 
 ## How the app is designed
 
