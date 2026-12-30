@@ -305,5 +305,8 @@ See the [change log](../knowledge/log.md) and
 
 [Installation](../README.md#setup) · [Presenter walkthrough](demo.md) ·
 [Docker and MCP](integrations.md) · [Tests](../tests/README.md) ·
-[Review and approval](../tests/README.md#how-a-pull-request-reaches-production) ·
 [Troubleshooting](troubleshooting.md)
+
+To follow a guide update, check **Codex review and approval** on the
+pull request. The [review guide](../tests/README.md#how-a-pull-request-reaches-production)
+explains when a written security clearance counts.

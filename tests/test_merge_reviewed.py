@@ -425,8 +425,8 @@ def writes(monkeypatch):
     requests = []
 
     def record(path, *options):
-        if not options:
-            return read(path)
+        if not options or path == "graphql":
+            return read(path, *options)
         requests.append((path, *options))
         if path.endswith(f"/statuses/{HEAD}"):
             return {"creator": {"id": PUBLISHER}}
@@ -604,3 +604,204 @@ def test_private_security_result_needs_fresh_connector_all_clear(pr):
         assert gate.eligible(pr)
     pr["comments"] = page(summary(code=private))
     assert gate.eligible(pr)
+
+
+PRIVATE = CLEAN | {"has_any_findings": None, "has_unresolved_findings": None}
+DECISION = """<!-- codex-review-receipt:v1 -->
+
+### 🛡️ Codex Security Review
+
+Security review completed. No security issues were found in this pull request.
+
+**Reviewed commit:** `aaaaaaaaaa`
+
+[View security finding report](https://chatgpt.com/codex/cloud/tasks/task_e_0123456789abcdef0123456789abcdef)
+
+_Only the user who started this review can view the report in Codex._
+
+<details> <summary>ℹ️ About Codex security reviews in GitHub</summary>
+Help
+</details>"""
+
+
+@pytest.fixture
+def written(pr, monkeypatch):
+    # As on PR #26, the written decision precedes completion by one second.
+    current = summary(security=PRIVATE) | {
+        "id": "summary",
+        "editor": {"id": gate.BOT},
+        "lastEditedAt": "t4",
+        "updatedAt": "t5",
+    }
+    decision = summary() | {"body": DECISION, "createdAt": "t3", "updatedAt": "t3"}
+    pr["comments"] = page(current, decision)
+    running = summary(security=PRIVATE | {"status": "running"})
+    edit = {"editor": {"id": gate.BOT}, "deletedAt": None}
+    edits = [
+        edit | {"editedAt": "t4", "diff": current["body"]},
+        edit | {"editedAt": "t2", "diff": running["body"]},
+    ]
+    data = {
+        "repository": {"object": {"__typename": "Commit", "oid": HEAD}},
+        "node": {"userContentEdits": {"nodes": edits}},
+    }
+    read = gate.api
+
+    def with_history(path, *options):
+        if path == "graphql":
+            assert "id=summary" in options and f"short={HEAD[:10]}" in options
+            return {"data": data}
+        return read(path, *options)
+
+    monkeypatch.setattr(gate, "api", with_history)
+    return data
+
+
+def test_written_clearance_permits_pinned_merge_and_dispatch(pr, written, writes, monkeypatch):
+    green = reported(pr)
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=[pr, pr, green, green]))
+    gate.process(5, merge=True)
+    allow, merge, dispatch = writes
+    assert "state=success" in allow
+    assert f"sha={HEAD}" in merge and f"client_payload[sha]={MERGED}" in dispatch
+
+
+def test_security_can_finish_before_code_review(pr, written):
+    current, decision = pr["comments"]["nodes"]
+    edits = written["node"]["userContentEdits"]["nodes"]
+    # Security finishes at t4. Code finishes at t6 and edits the same summary.
+    running = PRIVATE | {"status": "running"}
+    edits[1]["diff"] = summary(code=running, security=running)["body"]
+    edits[0]["diff"] = summary(code=running, security=PRIVATE)["body"]
+    current.update(lastEditedAt="t6", updatedAt="t6")
+    edits.insert(0, edits[0] | {"editedAt": "t6", "diff": current["body"]})
+    assert gate.preflight(pr) is None
+    # A later code update must not extend the time allowed for security clearance.
+    decision.update(createdAt="t5", updatedAt="t5")
+    assert gate.preflight(pr)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"editor": {}},
+        {"deletedAt": "t4"},
+        {"diff": None},
+        {"diff": summary(security=PRIVATE | {"commit_sha": BASE})["body"]},
+        {"diff": summary(security=PRIVATE | {"has_unresolved_findings": True})["body"]},
+        {"diff": summary(security=PRIVATE | {"status": "running"})["body"]},
+    ],
+)
+def test_never_skip_intervening_review_or_missing_history(pr, written, change):
+    edits = written["node"]["userContentEdits"]["nodes"]
+    edits.insert(1, edits[0] | {"editedAt": "t3"} | change)
+    assert gate.preflight(pr)
+
+
+def test_lost_history_before_merge_revokes_written_clearance(pr, written, writes, monkeypatch):
+    green = reported(pr)
+
+    def snapshots():
+        yield pr
+        yield pr
+        written["node"] = None
+        yield green
+
+    monkeypatch.setattr(gate, "snapshot", Mock(side_effect=snapshots()))
+    gate.process(5, merge=True)
+    allow, revoke = writes
+    assert "state=success" in allow and "state=pending" in revoke
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"author": {"id": "other"}},
+        {"isMinimized": True},
+        {"editor": {"id": gate.BOT}, "lastEditedAt": "t3"},
+        {"editor": {}},
+        {"updatedAt": "t4"},
+        {"createdAt": "t2", "updatedAt": "t2"},
+        {"createdAt": "t5", "updatedAt": "t5"},
+        {"body": DECISION.replace(HEAD[:10], BASE[:10])},
+        {"body": DECISION.replace("No security issues", "Security issues")},
+        {"body": DECISION.replace("**Reviewed", "One open finding.\n\n**Reviewed")},
+        {"body": DECISION.replace("chatgpt.com", "example.org")},
+        {"body": DECISION + "\nAdditional findings"},
+        {"body": DECISION + "\n<details>Conflicting result</details>"},
+    ],
+)
+def test_only_original_unambiguous_connector_decision_counts(pr, written, changes):
+    pr["comments"]["nodes"][1].update(changes)
+    assert gate.preflight(pr)
+
+
+def test_written_decision_must_be_unique_in_current_review(pr, written):
+    current, decision = pr["comments"]["nodes"]
+    older = decision | {"createdAt": "t1", "updatedAt": "t1"}
+    pr["comments"] = page(older, current, decision)
+    assert gate.preflight(pr) is None
+    pr["comments"] = page(current, decision, decision)
+    assert gate.preflight(pr)
+    pr["comments"] = page(current, older)
+    assert gate.preflight(pr)
+
+
+@pytest.mark.parametrize("commit", [None, {"__typename": "Commit", "oid": HEAD[:10] + "b" * 30}])
+def test_written_decision_requires_full_commit_resolution(pr, written, commit):
+    written["repository"]["object"] = commit
+    assert gate.preflight(pr)
+
+
+@pytest.mark.parametrize(
+    ("index", "changes"),
+    [
+        (0, {"editor": {}}),
+        (0, {"diff": "more recent edit"}),
+        (0, {"editedAt": "t6"}),
+        (1, {"editor": {"id": "other"}}),
+        (1, {"deletedAt": "t4"}),
+        (1, {"editedAt": "t3"}),  # A repeated review, even on the same commit.
+        (1, {"diff": summary(security=PRIVATE)["body"]}),
+        (
+            1,
+            {"diff": summary(security=PRIVATE | {"status": "running", "commit_sha": BASE})["body"]},
+        ),
+    ],
+)
+def test_written_decision_requires_matching_summary_history(pr, written, index, changes):
+    written["node"]["userContentEdits"]["nodes"][index].update(changes)
+    assert gate.preflight(pr)
+
+
+def test_no_history_cannot_substitute_for_a_fresh_reaction(pr, written):
+    written["node"] = None
+    assert gate.preflight(pr)
+    pr["reactions"] = page({"user": {"id": gate.BOT}, "createdAt": "t6"})
+    assert gate.preflight(pr) is None
+
+
+def test_written_clearance_cannot_override_other_requirements(pr, written):
+    assert gate.preflight(pr) is None
+    assert gate.preflight(pr | {"reviewThreads": page({"isResolved": False})})
+    assert gate.preflight(pr | {"author": OUTSIDER})
+    assert gate.preflight(pr | {"reviewDecision": "CHANGES_REQUESTED"})
+    gate.rollup(pr)["contexts"]["nodes"].append(check("Lint", "FAILURE"))
+    assert gate.preflight(pr)
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        summary(code=CLEAN | {"has_unresolved_findings": True}, security=PRIVATE),
+        summary(code=PRIVATE, security=PRIVATE),
+        summary(security=PRIVATE | {"status": "running"}),
+        summary(security=PRIVATE | {"has_any_findings": False}),
+        summary(security=PRIVATE | {"has_unresolved_findings": True}),
+        summary(security=PRIVATE | {"commit_sha": BASE}),
+    ],
+)
+def test_written_clearance_never_overrules_summary(pr, written, replacement):
+    pr["comments"]["nodes"][0]["body"] = replacement["body"]
+    written["node"]["userContentEdits"]["nodes"][0]["diff"] = replacement["body"]
+    assert gate.preflight(pr)
