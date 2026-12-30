@@ -87,7 +87,8 @@ The first run may download these test dependencies.
 
 After a merge, [GitHub Actions](../.github/workflows/ci.yml) waits for every
 `main` check to pass, then publishes the tested site and checks the live
-revision and search index. Pull requests and manual test runs never publish.
+revision, catalog, chapter URLs and search index. Pull requests and manual
+test runs never publish.
 See [site deployment](../docs/reader/README.md#publish-the-site) for the
 release steps and how to retry a failed deployment.
 

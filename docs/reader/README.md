@@ -60,8 +60,8 @@ only on `douglasriches-document-qa`. The workflow deploys a tagged version
 of the existing Worker and leaves the custom domain in place.
 
 Check **Actions → NASA demo checks → Publish learn.douglasriches.com**.
-The final step checks the script nonce, looks for the commit in the public
-guide's source links and compares the live search index with the tested file.
+The final step checks the catalog link, chapter URLs, script nonce and source
+links, and compares the live search index with the tested file.
 A verification failure can happen after the version goes live. Inspect the site and the job log
 before retrying. For a transient failure, re-run the failed job on the
 current `main` run. If the seven-day artifact has expired, re-run all jobs
