@@ -94,7 +94,7 @@ def reviewed(comment, sha):
         return False
     if not isinstance(receipt, dict) or set(receipt) != {"code_review", "security_review"}:
         return False
-    for name, review in receipt.items():
+    for review in receipt.values():
         if not isinstance(review, dict) or set(review) != {
             "commit_sha",
             "status",
@@ -102,8 +102,6 @@ def reviewed(comment, sha):
             "has_unresolved_findings",
         }:
             return False
-        if name == "security_review" and all(value is None for value in review.values()):
-            continue  # Separate security review was not requested.
         if not (
             review["status"] == "completed"
             and review["commit_sha"] == sha
@@ -169,7 +167,7 @@ def eligible(pr):
         if (c["author"] or {}).get("id") == BOT and c["body"].startswith(MARKER)
     ]
     if len(receipts) != 1 or not reviewed(receipts[0], sha):
-        return "waiting for a clean Codex review of this commit"
+        return "waiting for clean Codex code and security reviews of this commit"
     if any(not t["isResolved"] for t in pr["reviewThreads"]["nodes"]):
         return "unresolved review threads"
     reviews = pr["latestOpinionatedReviews"]["nodes"]

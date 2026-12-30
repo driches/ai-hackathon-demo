@@ -19,8 +19,8 @@ CLEAN = {
 }
 
 
-def summary(code=CLEAN, security=None):
-    receipt = {"code_review": code, "security_review": security or dict.fromkeys(CLEAN)}
+def summary(code=CLEAN, security=CLEAN):
+    receipt = {"code_review": code, "security_review": security}
     return {
         "body": f"{gate.MARKER}\n<!-- codex-review-state:v1 {json.dumps(receipt)} -->",
         "author": {"id": gate.BOT},
@@ -53,6 +53,7 @@ def test_untrusted_summary(changes):
     [
         {"commit_sha": BASE},
         {"status": "pending"},
+        dict.fromkeys(CLEAN),
         {"has_any_findings": True, "has_unresolved_findings": True},
         {"has_unresolved_findings": 0},
         {"has_any_findings": None},
