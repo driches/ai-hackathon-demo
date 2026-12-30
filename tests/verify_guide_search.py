@@ -435,7 +435,13 @@ async def check_source_links(page: Page, home: str) -> None:
 
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--walkthrough",
+        action="store_true",
+        help="visit every chapter and search target in the web and offline guides",
+    )
+    modes.add_argument(
         "--live-analytics",
         action="store_true",
         help="check analytics and bot detection on a real page view",
@@ -463,6 +469,12 @@ async def main():
                 await pw.chromium.launch(channel="chrome") as browser,
             ):
                 home = f"http://127.0.0.1:{server.server_port}/"
+                if args.walkthrough:
+                    # The production analytics probe ships without the local walkthrough.
+                    from walkthrough_browser import check_walkthrough
+
+                    await check_walkthrough(browser, home, SITE, GUIDE)
+                    return
                 await check_policy(await browser.new_page(), home)
                 await check_routes(await browser.new_page(), home)
                 await check_routes(await browser.new_page(java_script_enabled=False), home)

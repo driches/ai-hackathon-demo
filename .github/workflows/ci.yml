@@ -3,6 +3,7 @@ name: NASA demo checks
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches: [main]
   workflow_dispatch:
@@ -55,6 +56,9 @@ jobs:
       - name: Build and test the Docker image
         if: matrix.python == '3.15'
         run: make docker-test
+      - name: Rehearse every tutorial chapter from a fresh clone
+        if: matrix.python == '3.15'
+        run: make test-walkthrough
       - name: Download NASA PDFs and verify citations
         if: github.event_name == 'workflow_dispatch' && matrix.python == '3.15'
         run: make verify-sources

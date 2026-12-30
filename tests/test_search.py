@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from pypdf import PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+from sample_pdf import write_pages
 
 import ingest
 from common.nasa_search import Evidence, Note, load_bundle, search
@@ -43,23 +43,7 @@ def test_no_wrong_mission_or_unrelated_match(question, tmp_path):
 
 
 def make_pdf(path: Path, words: str) -> None:
-    writer = PdfWriter()
-    writer.add_blank_page(width=600, height=800)
-    page = writer.add_blank_page(width=600, height=800)
-    font = DictionaryObject(
-        {
-            NameObject("/Type"): NameObject("/Font"),
-            NameObject("/Subtype"): NameObject("/Type1"),
-            NameObject("/BaseFont"): NameObject("/Helvetica"),
-        }
-    )
-    page[NameObject("/Resources")][NameObject("/Font")] = DictionaryObject(
-        {NameObject("/F1"): font}
-    )
-    content = DecodedStreamObject()
-    content.set_data(f"BT /F1 12 Tf 40 700 Td ({words}) Tj ET".encode("ascii"))
-    page[NameObject("/Contents")] = content
-    writer.write(path)
+    write_pages(path, ["", words])
 
 
 def test_note_keywords_do_not_hide_indexed_facts(tmp_path):

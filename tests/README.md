@@ -54,6 +54,7 @@ replacement, stale files, model changes, missing vectors and scans.
 | `make guide` | Rebuild the browser guide, render the Mermaid diagrams and check local links and chapter anchors. The first run may download the guide tools. |
 | `make site` | Build the public chapters and compare every search entry with its rendered heading, text and code. Check links, canonical URLs and the sitemap. Requires a Git checkout. |
 | `make test-site` | Run `make site` and exercise the catalog, tutorial fragments, mobile navigation and keyboard search in a local headless Chrome browser. Requires Google Chrome. |
+| `make test-walkthrough` | Start each chapter in a fresh clone of the current commit. Requires Git, uv, Make, Chrome and Docker Compose v2. |
 | `make test-retrieval` | Exercise reviewed notes, mission identifiers, PDF extraction, repeat ingestion and index recovery. |
 | `make mcp-test` | Start temporary stdio and loopback HTTP servers. Check tool behavior, file boundaries, limits, errors and stopping the HTTP server with Ctrl+C. No existing server is needed. |
 | `make verify-sources` | Download missing NASA PDFs, verify checksums, rebuild the local index and run two [source tests](verify_sources.py). |
@@ -68,6 +69,33 @@ After changing the dependencies at the top of [the builder](../docs/reader/build
 run `uv lock --script docs/reader/build.py` and rebuild with `make guide`.
 Open `reports/field-guide.html` and check the diagrams against the examples.
 CI builds both editions on Python 3.15.
+
+### Rehearse every chapter
+
+Run `make test-walkthrough` from a trusted checkout with Docker running and
+Google Chrome installed. Commit changes first. The [walkthrough](verify_walkthrough.py)
+clones the exact local Git commit once per chapter, including the proposed
+merge in CI. Uncommitted edits, private settings, previous lessons and
+downloaded PDFs stay out of the clones. The first run needs internet access
+for packages and the Docker build.
+
+Each result names the chapter. For example, to repeat just the agent lab,
+run `uv run --locked python -m pytest -v 'tests/verify_walkthrough.py::test_chapter[lab]'`.
+The walkthrough checks representative exercises, including the intended
+failing test and one-line fix in the library project. It starts the real
+MCP server on a free port. The Windows case runs the shared Linux steps in CI.
+It doesn't install WSL or provision a Codespace.
+
+The check generates a small practice PDF for page numbers and ranking. A
+loopback server returns predictable vectors so Python still has to build
+and reopen the index. To check the originals or real models, run
+[`make verify-sources`](#choose-a-check) or the [vector lab](#vector-lab)
+separately. No chat model, API key or model download is needed for CI.
+
+The `welcome` case builds both editions. Chrome visits every chapter and
+searchable heading at phone and desktop widths, including the offline guide
+with networking turned off. When adding a chapter, add its exercise to
+`CHAPTERS` in the walkthrough. A missing exercise fails the build.
 
 ### Preview the searchable guide
 
@@ -256,7 +284,11 @@ requests targeting `main`, pushes to `main` and automatic merges.
 Each Ubuntu job installs the locked environment and runs `make check`
 with uv offline on one Python version from 3.12 through 3.15. The 3.15
 job also runs `make guide test-site`, the Worker tests, the offline HTTPS
-tests, a locked Wrangler installation check and `make docker-test`.
+tests, a locked Wrangler installation check, `make docker-test` and
+`make test-walkthrough`. A failed walkthrough blocks automatic merging
+and prevents that build from being published. Pull requests targeting
+other branches run the same [walkthrough on its own](../.github/workflows/walkthrough.yml)
+with read-only access. Their results cannot qualify a merge into `main`.
 
 Select **Actions → NASA demo checks → Run workflow** to include
 `make verify-sources` in the 3.15 job.

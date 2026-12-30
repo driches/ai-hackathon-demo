@@ -31,6 +31,11 @@ Filter the contents by chapter title, select a diagram to enlarge it or
 use **Copy** above a code example. The guide renders its Mermaid diagrams
 locally. You can read the lessons offline after the first build.
 
+Every pull request runs a [fresh-clone walkthrough](../tests/README.md#rehearse-every-chapter).
+To try it locally after committing your changes, run `make test-walkthrough`
+with Chrome installed and Docker running. You can follow the lessons without running
+this check yourself.
+
 Start with [project setup](../README.md#setup) or the separate
 [Windows instructions](learn/windows.md). Run the commands from the folder
 containing `main.py`. Use the same terminal for commands that share variables.

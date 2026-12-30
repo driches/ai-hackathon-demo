@@ -7,6 +7,12 @@ For a coding session after the demo, [trace the search and build a small
 Q&A app](tutorial-build.md). The exercises work without a model. Before
 presenting, run `make guide` and open `reports/field-guide.html` to show
 the illustrated lessons without Wi-Fi, web analytics or bot checks.
+
+To rehearse the committed lessons from scratch, run
+[`make test-walkthrough`](../tests/README.md#rehearse-every-chapter).
+It uses a practice PDF and simulated embeddings. Use the
+[presenter rehearsal](#rehearse-before-presenting) for the original NASA files.
+
 If an update is still in review, check **Codex review and approval** on
 the pull request. A [written security clearance](../tests/README.md#how-a-pull-request-reaches-production)
 covers only the security review.
