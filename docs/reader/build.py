@@ -113,7 +113,7 @@ TUTORIALS = [
 ]
 
 
-def catalog(head: str, welcome: str) -> str:
+def catalog(head: str) -> str:
     cards = []
     for path, title, description, image in TUTORIALS:
         cards.append(
@@ -122,9 +122,7 @@ def catalog(head: str, welcome: str) -> str:
             f"<div><h2>{escape(title)}</h2><p>{escape(description)}</p>"
             "<strong>Open tutorial →</strong></div></a>"
         )
-    return read("catalog.html").format(
-        head=head, icon=read("planet.svg"), cards="".join(cards), welcome=welcome
-    )
+    return read("catalog.html").format(head=head, icon=read("planet.svg"), cards="".join(cards))
 
 
 def route(key: str) -> str:
@@ -285,7 +283,7 @@ def web_page(path, key, title, description, content):
     <meta property="og:image" content="{ORIGIN}{GUIDE_ROOT}art/orbit.jpg">
     <link rel="stylesheet" href="/reader.css">"""
     if hub:
-        return catalog(head, content)
+        return catalog(head)
     return read("reader.html").format(
         head=head,
         home=route("welcome"),
@@ -308,7 +306,6 @@ def website():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     search = []
     pages = {}
-    # The catalog reuses the introductory article for existing fragment links.
     for i, (key, _, _) in enumerate(PAGES):
         content, sections = chapter(i, revision)
         for section in sections:
@@ -325,7 +322,7 @@ def website():
                 "catalog",
                 "Tutorials · Douglas Riches",
                 "Explore hands-on programming tutorials by Douglas Riches.",
-                content,
+                "",
             )
 
     pages[GUIDE_ROOT.lstrip("/") + "search.json"] = json.dumps(search, ensure_ascii=False)

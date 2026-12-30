@@ -164,9 +164,6 @@ body.hub {display: block}
 .hub main {margin: auto; max-width: 880px; width: 90%; padding: clamp(28px, 4vw, 52px) 0}
 .catalog h1 {display: flex; align-items: center; gap: 24px}
 .catalog h1::after {content: ""; height: 1px; flex: 1; background: var(--rule)}
-/* Show the original introduction only for bookmarks into that article. */
-.hub #welcome:not(:target):not(:has(:target)) {display: none}
-.hub #welcome {margin-top: 48px}
 .course {
   display: block; color: var(--ink); text-decoration: none; overflow: hidden;
   border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 24px;

@@ -8,12 +8,10 @@ including `/ai-agents-document-tools-tutorial/terminal/` and
 and illustrations are in the same folder. The catalog and guide share the
 site stylesheet and icon. The offline reader still starts at `#welcome`.
 
-Existing root links like `/#welcome--try-a-question-on-paper` must keep
-working. The catalog uses a separate template without the chapter sidebar,
-search or reader scripts. CSS reveals the original welcome article when
-the article or one of its headings is the fragment target. The page stays
-at the old URL. New chapter links, the guide logo and search results point
-to the canonical guide entry. Each page has its own canonical URL.
+The catalog uses a separate template without the tutorial's introductory
+article, chapter sidebar, search or reader scripts. Chapter links, the guide
+logo and search results point inside the tutorial folder. Each page has its
+own canonical URL.
 
 ## Add another tutorial
 

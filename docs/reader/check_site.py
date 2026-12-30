@@ -140,11 +140,8 @@ def check_routes(pages):
         page = pages[path]
         if page.current != [path] or not (required | {"/"}) <= set(page.links):
             raise SystemExit(f"Incomplete guide navigation on {path}")
-    welcome = {
-        id_ for id_ in pages[GUIDE_ROOT].ids if id_ == "welcome" or id_.startswith("welcome--")
-    }
-    if not welcome <= home.ids:
-        raise SystemExit("Missing legacy welcome fragments at /")
+    if any(id_ == "welcome" or id_.startswith("welcome--") for id_ in home.ids):
+        raise SystemExit("The catalog must not contain the tutorial's introductory article")
 
 
 def main():

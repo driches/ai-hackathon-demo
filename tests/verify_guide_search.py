@@ -210,7 +210,7 @@ async def check_routes(page: Page, home: str) -> None:
     title = "How AI Agents Use Tools and Find Answers"
     await page.goto(home)
     await expect(page.locator("aside, nav, input, script, dialog")).to_have_count(0)
-    await expect(page.locator("#welcome")).to_be_hidden()
+    await expect(page.locator("#welcome")).to_have_count(0)
     card = page.locator('.course[href="/ai-agents-document-tools-tutorial/"]')
     await expect(card.locator("h2")).to_have_text(title)
     await card.click()
@@ -255,10 +255,10 @@ async def check_routes(page: Page, home: str) -> None:
             "welcome--testing-and-sharing",
             "welcome--keep-these-nearby",
         ):
-            await page.goto(home + "#" + fragment)
+            await page.goto(home + GUIDE + "#" + fragment)
             await expect(page.locator(":target")).to_be_in_viewport()
         await page.goto(home + "#tutorials")
-        await expect(page.locator("#welcome")).to_be_hidden()
+        await expect(page.locator("#welcome")).to_have_count(0)
         await page.goto(home + GUIDE + "lab/#lab--6-build-a-persistent-pdf-index")
         await expect(page.locator(":target")).to_be_in_viewport()
 
@@ -299,7 +299,7 @@ async def main():
                 )
         finally:
             server.shutdown()
-    print("Catalog, legacy fragments, responsive navigation and guide search passed.")
+    print("Catalog, tutorial fragments, responsive navigation and guide search passed.")
 
 
 if __name__ == "__main__":
