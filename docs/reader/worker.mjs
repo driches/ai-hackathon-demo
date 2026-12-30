@@ -1,3 +1,22 @@
+// Automatic Web Analytics injection would also grant the beacon the bot nonce.
+// Use the reviewed pins from _headers, with no nonce and no cross-origin reports.
+function addAnalytics(response, policy, token) {
+  const url = policy.match(/https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/v[0-9a-f]+/)?.[0];
+  const digest = policy.match(/'(sha512-[A-Za-z0-9+/]{86}==)'/)?.[1];
+  if (!url || !digest || !/^[0-9a-f]{32}$/.test(token)) return response;
+
+  const config = JSON.stringify({ token, spa: 2, send: { to: "/cdn-cgi/rum" } });
+  return new HTMLRewriter().on("body", {
+    element(body) {
+      body.append(
+        `<script type="module" src="${url}" integrity="${digest}" crossorigin="anonymous" ` +
+          `data-cf-beacon='${config}'></script>`,
+        { html: true },
+      );
+    },
+  }).transform(response);
+}
+
 // Cloudflare reads this response header before it injects JavaScript Detections.
 // Never copy a nonce from the request or apply one to the page's own scripts.
 export default {
@@ -25,6 +44,10 @@ export default {
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.delete("ETag");
     response.headers.delete("Last-Modified");
+    if (request.method === "GET" && response.status === 200 &&
+        request.headers.get("Sec-Fetch-Dest") === "document") {
+      return addAnalytics(response, csp, env.WEB_ANALYTICS_SITE_TOKEN);
+    }
     return response;
   },
 };

@@ -72,3 +72,36 @@ test("HTML without a policy fails closed", async () => {
   assert.equal(response.status, 500);
   assert.doesNotMatch(await response.text(), /<script/);
 });
+
+test("only document visits get one pinned analytics tag without a nonce", async (t) => {
+  const tags = [];
+  globalThis.HTMLRewriter = class {
+    on(selector, handler) {
+      assert.equal(selector, "body");
+      handler.element({ append: tag => tags.push(tag) });
+      return this;
+    }
+    transform(response) { return response; }
+  };
+  t.after(() => { delete globalThis.HTMLRewriter; });
+  const token = "a".repeat(32);
+  const request = new Request(url, { headers: { "Sec-Fetch-Dest": "document" } });
+  const ASSETS = { fetch: () => new Response(html, { headers: security }) };
+  const env = { ASSETS, WEB_ANALYTICS_SITE_TOKEN: token };
+  await worker.fetch(new Request(url), env);
+  await worker.fetch(request, { ASSETS });
+  await worker.fetch(request, { ASSETS, WEB_ANALYTICS_SITE_TOKEN: "bad'input" });
+  assert.equal(tags.length, 0);
+
+  await worker.fetch(request, env);
+  assert.equal(tags.length, 1);
+  const [tag] = tags;
+  const policy = security.get(csp);
+  assert.doesNotMatch(tag, /nonce/i);
+  assert.match(tag, /crossorigin="anonymous"/);
+  assert.equal(tag.match(/src="([^"]+)"/)[1], policy.match(/https:\/\/[^ ]+/)[0]);
+  assert.equal(tag.match(/integrity="([^"]+)"/)[1], policy.match(/'(sha512-[^']+)'/)[1]);
+  const config = JSON.parse(tag.match(/data-cf-beacon='([^']+)'/)[1]);
+  assert.equal(config.token, token);
+  assert.equal(config.send.to, "/cdn-cgi/rum");
+});
