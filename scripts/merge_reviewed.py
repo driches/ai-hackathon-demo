@@ -80,7 +80,7 @@ query($id: ID!, $short: String!) {
   }
   node(id: $id) {
     ... on IssueComment {
-      userContentEdits(first: 2) {
+      userContentEdits(first: 100) {
         nodes { editor { ... on Bot { id } } editedAt deletedAt diff }
       }
     }
@@ -154,6 +154,37 @@ def clean_decision(body, short):
     )
 
 
+def security_window(summary, sha, edits):
+    """Find the latest security completion, even if code review finished later."""
+    if not edits or not edits[0] or edits[0]["diff"] != summary["body"]:
+        return None
+    if edits[0]["editedAt"] != summary["lastEditedAt"]:
+        return None
+    completed = {
+        "commit_sha": sha,
+        "status": "completed",
+        "has_any_findings": None,
+        "has_unresolved_findings": None,
+    }
+    finished = None
+    # Newest first. Cross only uninterrupted, trusted edits with the same
+    # security result. Never search past a rerun or a gap for an older pass.
+    for edit in edits:
+        if not edit or edit["deletedAt"] or (edit["editor"] or {}).get("id") != BOT:
+            return None
+        state = review_state(edit["diff"] or "")
+        if not state or (finished and edit["editedAt"] > finished):
+            return None
+        security = state["security_review"]
+        if security == completed:
+            finished = edit["editedAt"]
+        elif finished and security == (completed | {"status": "running"}):
+            return edit["editedAt"], finished
+        else:
+            return None
+    return None
+
+
 def written_clearance(summary, sha, comments):
     """Pair one unedited connector decision with its running → completed transition."""
     decisions = [
@@ -178,29 +209,17 @@ def written_clearance(summary, sha, comments):
     if result["repository"]["object"] != {"__typename": "Commit", "oid": sha}:
         return False
     edits = ((result["node"] or {}).get("userContentEdits") or {}).get("nodes") or []
-    if len(edits) != 2 or any(
-        not e or e["deletedAt"] or not e["diff"] or (e["editor"] or {}).get("id") != BOT
-        for e in edits
-    ):
+    window = security_window(summary, sha, edits)
+    if not window:
         return False
-    finished, started = edits
-    if finished["diff"] != summary["body"] or finished["editedAt"] != summary["lastEditedAt"]:
-        return False
-    previous = review_state(started["diff"])
-    if not previous or previous["security_review"] != {
-        "commit_sha": sha,
-        "status": "running",
-        "has_any_findings": None,
-        "has_unresolved_findings": None,
-    }:
-        return False
+    started, finished = window
     # Codex posts the decision *before* editing the summary to completed.
-    recent = [c for c in decisions if c["createdAt"] > started["editedAt"]]
+    recent = [c for c in decisions if c["createdAt"] > started]
     if len(recent) != 1:
         return False
     decision = recent[0]
     return (
-        decision["createdAt"] <= finished["editedAt"]
+        decision["createdAt"] <= finished
         and decision["isMinimized"] is False
         and decision["editor"] is None
         and decision["lastEditedAt"] is None

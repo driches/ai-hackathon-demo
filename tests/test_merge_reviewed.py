@@ -666,6 +666,38 @@ def test_written_clearance_permits_pinned_merge_and_dispatch(pr, written, writes
     assert f"sha={HEAD}" in merge and f"client_payload[sha]={MERGED}" in dispatch
 
 
+def test_security_can_finish_before_code_review(pr, written):
+    current, decision = pr["comments"]["nodes"]
+    edits = written["node"]["userContentEdits"]["nodes"]
+    # Security finishes at t4. Code finishes at t6 and edits the same summary.
+    running = PRIVATE | {"status": "running"}
+    edits[1]["diff"] = summary(code=running, security=running)["body"]
+    edits[0]["diff"] = summary(code=running, security=PRIVATE)["body"]
+    current.update(lastEditedAt="t6", updatedAt="t6")
+    edits.insert(0, edits[0] | {"editedAt": "t6", "diff": current["body"]})
+    assert gate.preflight(pr) is None
+    # A later code update must not extend the time allowed for security clearance.
+    decision.update(createdAt="t5", updatedAt="t5")
+    assert gate.preflight(pr)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"editor": {}},
+        {"deletedAt": "t4"},
+        {"diff": None},
+        {"diff": summary(security=PRIVATE | {"commit_sha": BASE})["body"]},
+        {"diff": summary(security=PRIVATE | {"has_unresolved_findings": True})["body"]},
+        {"diff": summary(security=PRIVATE | {"status": "running"})["body"]},
+    ],
+)
+def test_never_skip_intervening_review_or_missing_history(pr, written, change):
+    edits = written["node"]["userContentEdits"]["nodes"]
+    edits.insert(1, edits[0] | {"editedAt": "t3"} | change)
+    assert gate.preflight(pr)
+
+
 def test_lost_history_before_merge_revokes_written_clearance(pr, written, writes, monkeypatch):
     green = reported(pr)
 
