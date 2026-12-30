@@ -2,11 +2,11 @@
 
 Start with [project setup](../README.md#setup) and run the examples from the
 folder containing `main.py`. See the [test guide](../tests/README.md) for verification.
-For a guided exercise, [trace the CubeSat search and build a smaller Q&A app](../docs/tutorial-build.md).
+For a guided exercise, [trace the CubeSat search and build a smaller Q&A app](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/build/).
 
 ## Trace a search
 
-For an introduction to the code, [read a Python search one line at a time](../docs/learn/python.md).
+For an introduction to the code, [read a Python search one line at a time](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/python/).
 
 Start at [main.py](../main.py). By default it loads the reviewed notes once per session,
 searches locally for each question and prints the matches directly unless the

@@ -1,5 +1,7 @@
 """Opt-in rehearsal. Each chapter starts at the checked-out commit, even on a PR merge."""
 
+import hashlib
+import json
 import os
 import re
 import shlex
@@ -17,6 +19,7 @@ from sample_pdf import write_pages
 from walkthrough_ollama import embedding_server
 
 ROOT = Path(__file__).resolve().parents[1]
+EXERCISES = "https://learn.douglasriches.com/ai-agents-document-tools-tutorial/exercises.json"
 PY = ".venv/bin/python"
 UV = "uv run --locked python"
 COUNT = '"How many CubeSats?"'
@@ -59,9 +62,14 @@ def fresh_clone(source, folder):
 
 
 class Lesson:
-    def __init__(self, folder, source):
+    def __init__(self, folder, source, exercises):
         self.root = fresh_clone(ROOT, folder)
-        self.text = (self.root / source).read_text(encoding="utf-8")
+        self.exercises = exercises
+        self.text = (
+            exercises[source]
+            if source in exercises
+            else (self.root / source).read_text(encoding="utf-8")
+        )
         # Share the package cache and interpreter, never an existing environment,
         # model settings, shell variables, generated files or credentials.
         path = os.environ["PATH"].split(os.pathsep)
@@ -94,14 +102,10 @@ class Lesson:
 
 
 def welcome(r):
-    r.run("make guide site")
-    site = r.root / "reports/site/ai-agents-document-tools-tutorial"
-    chapters = {p.parent.name for p in site.glob("*/index.html")} | {"welcome"}
-    assert chapters == set(CHAPTERS), "Every published chapter needs an independent exercise"
-    output = r.run(
-        "uv run --locked --script tests/verify_guide_search.py --walkthrough", timeout=240
-    )
-    print("\n".join(line for line in output.splitlines() if "sections in" in line))
+    r.run("make guide")
+    guide = (r.root / "reports/field-guide.html").read_text(encoding="utf-8")
+    chapters = re.findall(r'<article id="([^"]+)"', guide)
+    assert sorted(chapters) == sorted(CHAPTERS), "Every chapter needs one exercise"
 
 
 def setup(r):
@@ -185,7 +189,7 @@ def scoring(r):
 def citations(r):
     assert "retrieval.md#run-the-experiment" in r.text
     sample(r)
-    r.text = (r.root / "docs/tutorial-build.md").read_text()
+    r.text = r.exercises["docs/tutorial-build.md"]
     output = r.run(PY + " -", stdin=r.example("for number in (1, 2)"))
     assert output.count("Could not verify supporting text.") == 2
     assert "1 The kit describes" in output and "2 The kit describes" in output
@@ -424,11 +428,40 @@ CHAPTERS = {
 }
 
 
+def fetch_exercises():
+    # Some blocks become Python input. Only the exact bytes reviewed with the demo may run.
+    expected = (ROOT / "tests/exercises.sha256").read_text(encoding="ascii").strip()
+    data = subprocess.check_output(
+        ["curl", "-q", "-fsS", "--max-time", "30", "--max-filesize", "1048576", EXERCISES],
+        timeout=35,
+    )
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(
+            "Exercise SHA-256 mismatch. Review the published examples before repinning."
+        )
+    lessons = json.loads(data)
+    moved = {
+        path for path, _ in CHAPTERS.values() if path.startswith(("docs/learn/", "docs/tutorial"))
+    }
+    if (
+        not isinstance(lessons, dict)
+        or lessons.keys() != moved
+        or not all(isinstance(text, str) for text in lessons.values())
+    ):
+        raise ValueError("Expected one exercise text per Learn lesson")
+    return lessons
+
+
+@pytest.fixture(scope="session")
+def exercises():
+    return fetch_exercises()
+
+
 @pytest.mark.parametrize("chapter", CHAPTERS)
-def test_chapter(chapter):
+def test_chapter(chapter, exercises):
     source, exercise = CHAPTERS[chapter]
     with TemporaryDirectory(prefix="guide-") as folder:
-        reader = Lesson(Path(folder), source)
+        reader = Lesson(Path(folder), source, exercises)
         if chapter not in {"terminal", "setup", "windows", "tests", "errors", "docker"}:
             reader.run("uv sync --locked")
         exercise(reader)

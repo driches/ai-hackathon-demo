@@ -1,7 +1,6 @@
 """Exercise the Part 2 tutorial with the sample file and an in-memory Ollama reply."""
 
 import json
-import re
 from pathlib import Path
 
 import httpx
@@ -13,13 +12,6 @@ ROOT = Path(__file__).resolve().parents[1]
 BOOK = ROOT / "examples" / "loans.txt"
 QUESTION = "What is the telescope loan period?"
 ANSWER = {"source_id": 1, "statement": "Two weeks.", "quote": "period is fourteen days"}
-
-
-def test_tutorial_blocks_build_the_reference_program():
-    guide = (ROOT / "docs" / "tutorial-build.md").read_text(encoding="utf-8")
-    blocks = re.findall(r"^### [A-E] · .*?^```python\n(.*?)^```", guide, re.MULTILINE | re.DOTALL)
-    assert len(blocks) == 5
-    assert "\n\n".join(blocks) == (ROOT / "examples" / "loan_desk.py").read_text(encoding="utf-8")
 
 
 def mock_ollama(monkeypatch, answer):

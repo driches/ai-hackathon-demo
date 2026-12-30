@@ -1,14 +1,12 @@
 RUN = uv run --locked
 PYTHON = $(RUN) python
 
-.PHONY: help setup guide site test-site test-walkthrough run run-no-mcp run-ai run-ollama compare fetch-data ingest test lint check debug \
+.PHONY: help setup guide test-walkthrough run run-no-mcp run-ai run-ollama compare fetch-data ingest test lint check debug \
         verify-sources test-retrieval test-live test-ollama verify-all mcp-start mcp-http mcp-test \
         docker-build docker-interactive docker-test clean
 
 help:
-	@echo 'make guide                Build the illustrated offline HTML guide'
-	@echo 'make site                 Build and check the searchable website'
-	@echo 'make test-site            Build the website and test search in Chrome'
+	@echo 'make guide                Download the published guide for offline reading'
 	@echo 'make test-walkthrough     Rehearse every chapter in clean clones of the current commit'
 	@echo 'make setup                Install the locked Python environment'
 	@echo 'make run                  Explore reviewed notes locally'
@@ -31,14 +29,7 @@ setup:
 	./setup.sh
 
 guide:
-	uv run --locked --script docs/reader/build.py
-
-site:
-	uv run --locked --script docs/reader/build.py --site
-	$(PYTHON) docs/reader/check_site.py
-
-test-site: site
-	uv run --locked --script tests/verify_guide_search.py
+	$(PYTHON) scripts/download_guide.py
 
 test-walkthrough:
 	$(PYTHON) -m pytest -v --tb=short tests/verify_walkthrough.py
@@ -68,7 +59,7 @@ lint:
 	uv lock --check
 	$(RUN) ruff check .
 	$(RUN) ruff format --check .
-	uv pip check
+	uv pip check --python .venv/bin/python
 
 check debug: lint test
 

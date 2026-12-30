@@ -4,11 +4,13 @@
 documents support?
 
 For a coding session after the demo, [trace the search and build a small
-Q&A app](tutorial-build.md). The exercises work without a model. Before
-presenting, run `make guide` and open `reports/field-guide.html` to show
-the illustrated lessons without Wi-Fi, web analytics or bot checks.
+Q&A app](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/build/).
+The exercises work without a model. Before presenting, run `make guide`
+with internet access to download the published edition. Open
+`reports/field-guide.html` and rehearse the illustrated lessons without
+Wi-Fi, web analytics or bot checks. Open external sources ahead of time.
 
-To rehearse the committed lessons from scratch, run
+To rehearse the committed demo against the published lessons, run
 [`make test-walkthrough`](../tests/README.md#rehearse-every-chapter).
 It uses a practice PDF and simulated embeddings. Use the
 [presenter rehearsal](#rehearse-before-presenting) for the original NASA files.
@@ -16,27 +18,27 @@ It uses a practice PDF and simulated embeddings. Use the
 If an update is still in review, check **Codex review and approval** on
 the pull request. A [written security clearance](../tests/README.md#how-a-pull-request-reaches-production)
 covers only the security review.
-After the PR merges, check the [deployment result](reader/README.md#publish-the-site)
+After the PR merges, check the [deployment result](publishing.md#publish-the-site)
 before sharing the [searchable guide](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/). Open
 **Privacy and analytics** below the search box to show what stays in the
 browser and which visits Cloudflare measures. Then search for `source_id`
 and press Enter to jump to the first matching section.
 If Chrome reports the previous version, wait for the deployment check to
-finish. If it fails, [confirm which version was restored](reader/README.md#recover-a-failed-deployment)
+finish. If it fails, [confirm which version was restored](publishing.md#recover-a-failed-deployment)
 before presenting new material. Enlarge the diagram in
-[the ranking lesson](learn/retrieval.md) to show how changing one word
+[the ranking lesson](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/retrieval/) to show how changing one word
 can move the same page down the list.
 
 If the browser warns about the connection, use the offline guide and
-check the [HTTPS monitor](reader/README.md#check-public-https) before
+check the [HTTPS monitor](publishing.md#check-public-https) before
 sharing the link again.
 
 ## Teach it hands-on
 
-For a first Python session, use [the fuel gauge lab](learn/lab.md).
+For a first Python session, use [the fuel gauge lab](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/).
 Pause after the first search and ask the student to predict what the agent
 will open. Then compare the two fuel questions and the IM-1 result.
-Then [build the two-page PDF index](learn/lab.md#6-build-a-persistent-pdf-index).
+Then [build the two-page PDF index](https://learn.douglasriches.com/ai-agents-document-tools-tutorial/lab/#lab--6-build-a-persistent-pdf-index).
 Ask about freezing and open the returned page before adding a chat model.
 The lab works independently of the paid comparison below.
 

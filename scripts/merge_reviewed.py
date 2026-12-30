@@ -18,7 +18,6 @@ MATRIX = {f"Python 3.{minor}" for minor in range(12, 16)}
 GATE = "Codex review and approval"
 PUBLISHER = 375730805  # driches-tutorial-review-gate[bot], GitHub App 6470940
 SHARED_HEAD = "Commit must belong to exactly one open pull request targeting main"
-PUBLISH = "Publish learn.douglasriches.com"
 
 # Fetch review, thread and check state together. An incomplete page cannot approve a PR.
 QUERY = """
@@ -294,7 +293,6 @@ def passing_run(commit):
         return None
     pending_gate = False
     matrix = {}
-    skipped_publish = set()
     for check in rollup["contexts"]["nodes"]:
         if check["__typename"] == "StatusContext":
             # This workflow supersedes its own pending decision, never other checks.
@@ -318,14 +316,11 @@ def passing_run(commit):
             if check["name"] in matrix:
                 return None
             matrix[check["name"]] = run["databaseId"]
-        elif ours and check["name"] == PUBLISH and check["conclusion"] == "SKIPPED":
-            skipped_publish.add(run["databaseId"])
-            continue
         if check["conclusion"] != "SUCCESS":
             return None
     if rollup["state"] == "PENDING" and not pending_gate:
         return None
-    if matrix.keys() == MATRIX and len(set(matrix.values()) | skipped_publish) == 1:
+    if matrix.keys() == MATRIX and len(set(matrix.values())) == 1:
         return next(iter(matrix.values()))
     return None
 
