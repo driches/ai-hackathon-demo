@@ -18,8 +18,6 @@ automated traffic and can set a `cf_clearance` cookie. The offline copy
 uses neither service. Each deployment [checks both services](../tests/README.md#check-live-analytics)
 with a real visit to the tutorial. A failed live check triggers an
 [automatic rollback](reader/README.md#recover-a-failed-deployment).
-Maintainers can [check the review and approval requirements](../tests/README.md#how-a-pull-request-reaches-production)
-before publishing changes.
 
 For a local copy, run `make guide` and open `reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or
@@ -305,4 +303,5 @@ See the [change log](../knowledge/log.md) and
 
 [Installation](../README.md#setup) · [Presenter walkthrough](demo.md) ·
 [Docker and MCP](integrations.md) · [Tests](../tests/README.md) ·
+[Review and approval](../tests/README.md#how-a-pull-request-reaches-production) ·
 [Troubleshooting](troubleshooting.md)
