@@ -75,8 +75,11 @@ async def check_search(page: Page, home: str) -> None:
 
 async def check_routes(page: Page, home: str) -> None:
     await page.goto(home)
+    await expect(page.locator("aside, nav, input, script, dialog")).to_have_count(0)
+    await expect(page.locator("#welcome")).to_be_hidden()
     await page.locator('.course[href="/nasa/"]').click()
     await expect(page).to_have_url(home + "nasa/")
+    await expect(page.get_by_role("navigation")).to_be_visible()
     await page.locator("footer a").first.click()
     await expect(page).to_have_url(home + "terminal/")
     await page.locator("a.brand").click()
@@ -90,11 +93,19 @@ async def check_routes(page: Page, home: str) -> None:
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for fragment in (
             "welcome",
+            "welcome--a-field-guide-to-document-qa",
             "welcome--try-a-question-on-paper",
+            "welcome--choose-a-starting-point",
+            "welcome--explore-the-systems",
+            "welcome--getting-started",
+            "welcome--from-documents-to-answers",
+            "welcome--testing-and-sharing",
             "welcome--keep-these-nearby",
         ):
             await page.goto(home + "#" + fragment)
             await expect(page.locator(":target")).to_be_in_viewport()
+        await page.goto(home + "#tutorials")
+        await expect(page.locator("#welcome")).to_be_hidden()
         await page.goto(home + "lab/#lab--6-build-a-persistent-pdf-index")
         await expect(page.locator(":target")).to_be_in_viewport()
 
@@ -110,7 +121,8 @@ async def main():
             ):
                 home = f"http://127.0.0.1:{server.server_port}/"
                 await check_routes(await browser.new_page(), home)
-                await check_search(await browser.new_page(), home)
+                await check_routes(await browser.new_page(java_script_enabled=False), home)
+                await check_search(await browser.new_page(), home + "nasa/")
         finally:
             server.shutdown()
     print("Catalog, legacy fragments, responsive navigation and guide search passed.")

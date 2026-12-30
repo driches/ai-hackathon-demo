@@ -136,7 +136,10 @@ def check_routes(pages):
         page = pages[path]
         if page.current != [path] or not (required | {"/"}) <= set(page.links):
             raise SystemExit(f"Incomplete guide navigation on {path}")
-    if not pages["/nasa/"].ids <= home.ids:
+    welcome = {
+        id_ for id_ in pages["/nasa/"].ids if id_ == "welcome" or id_.startswith("welcome--")
+    }
+    if not welcome <= home.ids:
         raise SystemExit("Missing legacy welcome fragments at /")
 
 
