@@ -9,6 +9,7 @@ import time
 from urllib.parse import quote
 
 REPO = "driches/ai-hackathon-demo"
+ACTIONS_BOT = 41898282  # github-actions[bot]
 OWNER_ID = "MDQ6VXNlcjMyMjAwNzA="  # driches
 BOT = "BOT_kgDOC98s_g"  # chatgpt-codex-connector
 MARKER = "<!-- codex-pull-request-review-summary -->"
@@ -232,6 +233,28 @@ def dispatch(sha):
             time.sleep(5)
 
 
+def recover_missing_run():
+    """An accepted merge may outlive a failed dispatch or even a lost merge response."""
+    sha = api(f"repos/{REPO}/git/ref/heads/main")["object"]["sha"]
+    runs = api(
+        f"repos/{REPO}/actions/workflows/ci.yml/runs?branch=main&head_sha={sha}&per_page=100"
+    )
+    if any(
+        run["event"] == "push"
+        or (run["event"] == "repository_dispatch" and run["actor"]["id"] == ACTIONS_BOT)
+        for run in runs["workflow_runs"]
+    ):
+        return  # Includes queued and failed runs. Never retry a failed check here.
+    for pr in api(f"repos/{REPO}/commits/{sha}/pulls"):
+        if pr["base"]["ref"] != "main" or pr["merge_commit_sha"] != sha or not pr["merged_at"]:
+            continue
+        merged = api(f"repos/{REPO}/pulls/{pr['number']}")
+        if (merged["merged_by"] or {}).get("id") == ACTIONS_BOT:
+            print(f"PR #{pr['number']}: recovering missing main checks for {sha}")
+            dispatch(sha)
+            return
+
+
 def process(number, merge):
     pr = snapshot(number)
     reason = eligible(pr)
@@ -263,6 +286,8 @@ def main():
         os.getenv("GITHUB_REPOSITORY") != REPO or os.getenv("GITHUB_REF") != "refs/heads/main"
     ):
         raise SystemExit("Only the main workflow can merge")
+    if merge:
+        recover_missing_run()
     pages = api(f"repos/{REPO}/pulls?state=open&base=main&per_page=100", "--paginate", "--slurp")
     failed = False
     for page in pages:

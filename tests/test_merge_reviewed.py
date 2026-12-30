@@ -246,3 +246,49 @@ def test_merge_pins_reviewed_sha_and_retests_merge_sha(monkeypatch, pr):
     assert dispatch.args[0] == f"repos/{gate.REPO}/dispatches"
     assert "event_type=guide-auto-merged" in dispatch.args
     assert f"client_payload[sha]={MERGED}" in dispatch.args
+
+
+@pytest.mark.parametrize("event", ["push", "repository_dispatch"])
+def test_recovery_leaves_existing_main_checks_alone(monkeypatch, event):
+    run = {"event": event, "actor": {"id": 41898282}, "conclusion": "failure"}
+    api = Mock(side_effect=[{"object": {"sha": MERGED}}, {"workflow_runs": [run]}])
+    monkeypatch.setattr(gate, "api", api)
+    gate.recover_missing_run()
+    assert f"head_sha={MERGED}" in api.call_args.args[0]
+
+
+@pytest.mark.parametrize(
+    ("merge_sha", "actor", "retry"),
+    [(MERGED, 41898282, True), (HEAD, 41898282, False), (MERGED, 42, False)],
+)
+def test_recover_only_missing_bot_merge_even_without_open_prs(monkeypatch, merge_sha, actor, retry):
+    pr = {"base": {"ref": "main"}, "merged_at": "t1", "merge_commit_sha": merge_sha, "number": 5}
+
+    def read(path, *options):
+        if path.endswith("/git/ref/heads/main"):
+            return {"object": {"sha": MERGED}}
+        if "workflows/ci.yml/runs" in path:
+            return {
+                "workflow_runs": [
+                    {"event": "workflow_dispatch"},
+                    {"event": "repository_dispatch", "actor": {"id": 42}},
+                ]
+            }
+        if path.endswith(f"/commits/{MERGED}/pulls"):
+            return [pr]
+        if path.endswith("/pulls/5"):
+            return {"merged_by": {"id": actor}}
+        assert "pulls?state=open" in path
+        return [[]]
+
+    send = Mock()
+    monkeypatch.setattr(gate, "api", read)
+    monkeypatch.setattr(gate, "dispatch", send)
+    monkeypatch.setattr(gate.sys, "argv", ["merge_reviewed.py", "--merge"])
+    monkeypatch.setenv("GITHUB_REPOSITORY", gate.REPO)
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    assert gate.main() == 0
+    if retry:
+        send.assert_called_once_with(MERGED)
+    else:
+        send.assert_not_called()
