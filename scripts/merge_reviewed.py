@@ -15,6 +15,7 @@ BOT = "BOT_kgDOC98s_g"  # chatgpt-codex-connector
 MARKER = "<!-- codex-pull-request-review-summary -->"
 MATRIX = {f"Python 3.{minor}" for minor in range(12, 16)}
 GATE = "Codex review and approval"
+PUBLISHER = 375730805  # driches-tutorial-review-gate[bot], GitHub App 6470940
 PUBLISH = "Publish learn.douglasriches.com"
 
 # Fetch review, thread and check state together. An incomplete page cannot approve a PR.
@@ -130,24 +131,14 @@ def reviewed(comment, sha, thumbs_up=()):
     return True
 
 
-def publisher_id():
-    """The App's bot account ID is distinct from its app and installation IDs."""
-    value = os.environ.get("REVIEW_APP_BOT_ID", "")
-    if not re.fullmatch(r"[1-9][0-9]*", value) or int(value) == ACTIONS_BOT:
-        raise RuntimeError("Configure the dedicated review App's bot ID")
-    return int(value)
-
-
 def verify_publisher():
     """Check the token issuer against the protected bot ID before any status writes."""
     slug = os.getenv("REVIEW_APP_SLUG")
     token = os.getenv("REVIEW_APP_TOKEN")
-    if not (slug or token or os.getenv("REVIEW_APP_BOT_ID")):
-        return  # Before installation the existing merge policy applies.
     if not slug or not token or token == os.getenv("GH_TOKEN"):
         raise RuntimeError("Incomplete review App authentication")
     account = api("users/" + quote(f"{slug}[bot]", safe=""))
-    if account["type"] != "Bot" or account["id"] != publisher_id():
+    if account["type"] != "Bot" or account["id"] != PUBLISHER:
         raise RuntimeError("The installed App does not match the configured publisher")
 
 
@@ -155,7 +146,7 @@ def gate_status(check):
     if check["__typename"] != "StatusContext" or check["context"] != GATE:
         return False
     author = check["creator"] or {}
-    return author.get("__typename") == "Bot" and author.get("databaseId") == publisher_id()
+    return author.get("__typename") == "Bot" and author.get("databaseId") == PUBLISHER
 
 
 def passing_run(commit):
@@ -305,7 +296,6 @@ def status_matches(pr, reason):
 def publish(pr, reason, *, force=False):
     if not force and status_matches(pr, reason):
         return
-    expected = publisher_id()
     posted = api(
         f"repos/{REPO}/statuses/{pr['headRefOid']}",
         "-f",
@@ -317,7 +307,7 @@ def publish(pr, reason, *, force=False):
         "-f",
         f"target_url=https://github.com/{REPO}/pull/{pr['number']}",
     )
-    if (posted.get("creator") or {}).get("id") != expected:
+    if (posted.get("creator") or {}).get("id") != PUBLISHER:
         raise RuntimeError("Unexpected review status publisher")
 
 
@@ -363,23 +353,19 @@ def recover_missing_run():
 
 def process(number, merge):
     pr = snapshot(number)
-    # Before the App is installed, retain the existing reviewer and GitHub
-    # checks. This path cannot create a status or satisfy a missing one.
-    publishing = merge and bool(os.getenv("REVIEW_APP_BOT_ID"))
-    reason = preflight(pr) if publishing else eligible(pr)
+    reason = preflight(pr) if merge else eligible(pr)
     if not merge or pr["state"] != "OPEN" or pr["baseRefName"] != "main":
         print(f"PR #{number}: {reason or 'eligible (dry run)'}")
         return
     if reason:
-        if publishing:
-            publish(pr, reason)
+        publish(pr, reason)
         print(f"PR #{number}: {reason}")
         return
     if snapshot(number) != pr:
         print(f"PR #{number}: state changed, waiting for next evaluation")
         return
 
-    result = publish_and_merge(pr) if publishing else merge_commit(pr)
+    result = publish_and_merge(pr)
     if result:
         print(f"PR #{number}: merged {result}, requesting main checks")
         dispatch(result)
@@ -415,11 +401,6 @@ def merge_if_clear(pr):
     if reason or current["baseRefOid"] != pr["baseRefOid"] or snapshot(number) != current:
         print(f"PR #{number}: state changed, waiting for next evaluation")
         return
-    return merge_commit(current)
-
-
-def merge_commit(pr):
-    number = pr["number"]
     result = api(
         f"repos/{REPO}/pulls/{number}/merge",
         "--method",

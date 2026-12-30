@@ -254,8 +254,7 @@ run checks again twice an hour for approvals and resolved discussions.
 **Actions → Merge reviewed pull requests → Run workflow** on `main` checks
 all open PRs immediately and can merge any eligible one. To inspect the
 decision without merging, run `python3 -I scripts/merge_reviewed.py` with
-an authenticated GitHub CLI from a trusted copy of `main`. Once the publisher
-is installed, export the public `REVIEW_APP_BOT_ID` for this read-only check. The
+an authenticated GitHub CLI from a trusted copy of `main`. The
 [policy tests](test_merge_reviewed.py) run offline in `make check`.
 
 If GitHub returns only part of the review or check history, the script
@@ -270,25 +269,24 @@ run needs [separate investigation](../docs/reader/README.md#publish-the-site).
 
 ### Require the review decision in GitHub
 
-Before installation, automatic merges still require the reviews and checks
-above. To enforce the decision for other merge clients too, configure a
-[dedicated GitHub App](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/making-authenticated-api-requests-with-a-github-app-in-a-github-actions-workflow).
+Automatic merges require **Driches Tutorial Review Gate**. This
+[dedicated GitHub App](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/making-authenticated-api-requests-with-a-github-app-in-a-github-actions-workflow)
+publishes the review decision. A missing token or unexpected bot ID stops
+the merger. When maintaining this integration, check the following settings.
 
 1. Install a private App on this repository alone. Grant **Commit statuses**
    read and write and the mandatory metadata access. Disable webhooks.
 2. Restrict the `review-gate` environment to the **branch** `main` before
    adding credentials. Keep the private key in the environment secret
-   `REVIEW_APP_PRIVATE_KEY`. Set its environment variables
-   `REVIEW_APP_CLIENT_ID` and `REVIEW_APP_BOT_ID`. The latter is the numeric
-   user ID from `gh api 'users/APP-SLUG[bot]' --jq .id`. The workflow
-   checks this ID against the App that issued the installation token
-   before publishing any review decision.
+   `REVIEW_APP_PRIVATE_KEY`. Store the client ID as `REVIEW_APP_CLIENT_ID`
+   in the same environment. The script verifies the App’s bot user ID
+   (`375730805`) before publishing a decision and checks the status author.
 3. Run **Merge reviewed pull requests** on `main`. Check that the App
    publishes **Codex review and approval** on an open PR. A pending decision
    states what is missing. The workflow uses its ordinary GitHub token for
    review data, merging and starting the deployment checks.
 4. Add **Codex review and approval** to the [required checks on main](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-status-checks-to-pass-before-merging).
-   Select this App as the expected source using its **App ID**. Keep the
+   Select this App as the expected source using **App ID 6470940**. Keep the
    Python checks and conversation resolution required. Accepting any source
    or the shared GitHub Actions identity would let other workflows grant
    clearance.

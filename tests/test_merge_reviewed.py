@@ -11,7 +11,7 @@ import yaml
 from scripts import merge_reviewed as gate
 
 HEAD, BASE, MERGED = "a" * 40, "b" * 40, "c" * 40
-PUBLISHER = 1234567
+PUBLISHER = 375730805
 WRITER = {"__typename": "User", "login": "writer", "id": "user1"}
 OWNER = {"__typename": "User", "login": "driches", "id": gate.OWNER_ID}
 OUTSIDER = {"__typename": "User", "login": "visitor", "id": "user2"}
@@ -117,7 +117,6 @@ def run():
 
 @pytest.fixture
 def pr(monkeypatch, run):
-    monkeypatch.setenv("REVIEW_APP_BOT_ID", str(PUBLISHER))
 
     def read(path):
         if path == f"repos/{gate.REPO}/actions/runs/7":
@@ -250,16 +249,15 @@ def test_status_creator_must_be_a_bot(pr):
 def test_confirm_the_token_issuer_before_evaluating_any_pr(monkeypatch):
     monkeypatch.setenv("GITHUB_REPOSITORY", gate.REPO)
     monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
-    monkeypatch.setenv("REVIEW_APP_SLUG", "example-review")
+    monkeypatch.setenv("REVIEW_APP_SLUG", "driches-tutorial-review-gate")
     monkeypatch.setenv("REVIEW_APP_TOKEN", "publisher")
-    monkeypatch.setenv("REVIEW_APP_BOT_ID", str(PUBLISHER))
     monkeypatch.setattr(gate.sys, "argv", ["merge_reviewed.py", "--merge"])
     monkeypatch.setattr(gate, "recover_missing_run", Mock())
     account = Mock(return_value={"type": "Bot", "id": gate.ACTIONS_BOT})
     monkeypatch.setattr(gate, "api", account)
     with pytest.raises(RuntimeError, match="installed App"):
         gate.main()
-    account.assert_called_once_with("users/example-review%5Bbot%5D")
+    account.assert_called_once_with("users/driches-tutorial-review-gate%5Bbot%5D")
     account.return_value = {"type": "Bot", "id": PUBLISHER}
     gate.verify_publisher()
     monkeypatch.delenv("REVIEW_APP_TOKEN")
@@ -267,11 +265,18 @@ def test_confirm_the_token_issuer_before_evaluating_any_pr(monkeypatch):
         gate.verify_publisher()
 
 
-@pytest.mark.parametrize("identity", ["", "not-a-bot", "0", str(gate.ACTIONS_BOT)])
-def test_no_clearance_without_a_dedicated_publisher(pr, monkeypatch, identity):
-    monkeypatch.setenv("REVIEW_APP_BOT_ID", identity)
-    with pytest.raises(RuntimeError, match="bot ID"):
-        gate.publish(pr, None)
+def test_no_automatic_merge_without_app_authentication(monkeypatch):
+    monkeypatch.delenv("REVIEW_APP_TOKEN", raising=False)
+    monkeypatch.delenv("REVIEW_APP_SLUG", raising=False)
+    monkeypatch.setenv("GITHUB_REPOSITORY", gate.REPO)
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setattr(gate.sys, "argv", ["merge_reviewed.py", "--merge"])
+    monkeypatch.setattr(gate, "recover_missing_run", Mock())
+    api = Mock()
+    monkeypatch.setattr(gate, "api", api)
+    with pytest.raises(RuntimeError, match="Incomplete"):
+        gate.main()
+    api.assert_not_called()
 
 
 @pytest.mark.parametrize("token", ["", "workflow"])
@@ -318,6 +323,7 @@ def test_only_trusted_main_job_mints_a_status_only_token():
     assert job["environment"]["name"] == "review-gate"
     assert job["steps"][0]["with"]["ref"] == "refs/heads/main"
     issuer = next(s for s in job["steps"] if s.get("id") == "publisher")
+    assert "if" not in issuer
     assert issuer["uses"].startswith("actions/create-github-app-token@")
     assert issuer["with"] == {
         "client-id": "${{ vars.REVIEW_APP_CLIENT_ID }}",
@@ -328,7 +334,6 @@ def test_only_trusted_main_job_mints_a_status_only_token():
         "GH_TOKEN": "${{ github.token }}",
         "REVIEW_APP_TOKEN": "${{ steps.publisher.outputs.token }}",
         "REVIEW_APP_SLUG": "${{ steps.publisher.outputs.app-slug }}",
-        "REVIEW_APP_BOT_ID": "${{ vars.REVIEW_APP_BOT_ID }}",
     }
 
 
@@ -440,24 +445,6 @@ def reported(pr, reason=None):
     return updated
 
 
-def test_before_installation_existing_review_and_github_rules_still_apply(pr, writes, monkeypatch):
-    monkeypatch.delenv("REVIEW_APP_BOT_ID")
-    monkeypatch.delenv("REVIEW_APP_TOKEN", raising=False)
-    for changes in (
-        {"mergeStateStatus": "BLOCKED"},
-        {"comments": page()},
-        {"reviewThreads": page({"isResolved": False})},
-    ):
-        monkeypatch.setattr(gate, "snapshot", Mock(return_value=pr | changes))
-        gate.process(5, merge=True)
-        assert not writes
-    monkeypatch.setattr(gate, "snapshot", Mock(return_value=pr))
-    gate.process(5, merge=True)
-    merge, dispatch = writes
-    assert merge[0].endswith("/pulls/5/merge") and f"sha={HEAD}" in merge
-    assert dispatch[0].endswith("/dispatches")
-
-
 def test_gate_pends_on_thread_and_does_not_repeat_unchanged_status(pr, writes, monkeypatch):
     pr["reviewThreads"] = page({"isResolved": False})
     pending = reported(pr, "unresolved review threads")
@@ -549,6 +536,7 @@ def test_recover_only_missing_bot_merge_even_without_open_prs(monkeypatch, merge
     send = Mock()
     monkeypatch.setattr(gate, "api", read)
     monkeypatch.setattr(gate, "dispatch", send)
+    monkeypatch.setattr(gate, "verify_publisher", Mock())
     monkeypatch.setattr(gate.sys, "argv", ["merge_reviewed.py", "--merge"])
     monkeypatch.setenv("GITHUB_REPOSITORY", gate.REPO)
     monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
