@@ -23,7 +23,7 @@
   async function load() {
     loading = true;
     try {
-      const response = await fetch("/search.json", {mode: "same-origin"});
+      const response = await fetch(input.dataset.indexUrl, {mode: "same-origin"});
       if (!response.ok) throw new Error("Search unavailable");
       const entries = await response.json();
       if (!Array.isArray(entries)) throw new Error("Invalid search index");

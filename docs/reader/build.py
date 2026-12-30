@@ -27,6 +27,7 @@ OUTPUT = ROOT / "reports" / "field-guide.html"
 SITE = ROOT / "reports" / "site"
 ORIGIN = "https://learn.douglasriches.com"
 REPO = "https://github.com/driches/ai-hackathon-demo"
+GUIDE_ROOT = "/ai-agents-document-tools-tutorial/"
 
 # Apply the reader's palette locally. GitHub can use its own light or dark theme.
 THEME = """---
@@ -101,7 +102,7 @@ PUBLISHED_SLUGS = {
 }
 TUTORIALS = [
     (
-        "/ai-agents-document-tools-tutorial/",
+        GUIDE_ROOT,
         GUIDE_TITLE,
         (
             "Build a Python agent that decides when to open a file and when to ask for help. "
@@ -112,22 +113,20 @@ TUTORIALS = [
 ]
 
 
-def catalog(head: str, welcome: str) -> str:
+def catalog(head: str) -> str:
     cards = []
     for path, title, description, image in TUTORIALS:
         cards.append(
             f'<a class="course" href="{escape(path)}">'
-            f'<img src="/art/{escape(image)}" alt="">'
+            f'<img src="{escape(path)}art/{escape(image)}" alt="">'
             f"<div><h2>{escape(title)}</h2><p>{escape(description)}</p>"
             "<strong>Open tutorial →</strong></div></a>"
         )
-    return read("catalog.html").format(
-        head=head, icon=read("planet.svg"), cards="".join(cards), welcome=welcome
-    )
+    return read("catalog.html").format(head=head, icon=read("planet.svg"), cards="".join(cards))
 
 
 def route(key: str) -> str:
-    return "/ai-agents-document-tools-tutorial/" if key == "welcome" else f"/{key}/"
+    return GUIDE_ROOT if key == "welcome" else f"{GUIDE_ROOT}{key}/"
 
 
 def link(page: Path, href: str, revision: str) -> str:
@@ -152,7 +151,7 @@ def picture(page: Path, src: str, revision: str) -> str:
     if path.suffix != ".jpg":
         raise ValueError(f"Use a Mermaid block for diagrams in {page.name}")
     if revision:
-        return f"/art/{path.name}"
+        return f"{GUIDE_ROOT}art/{path.name}"
     return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()
 
 
@@ -281,23 +280,25 @@ def web_page(path, key, title, description, content):
     <meta property="og:type" content="{"website" if hub else "article"}">
     <meta property="og:title" content="{title}">
     <meta property="og:description" content="{description}">
-    <meta property="og:image" content="{ORIGIN}/art/orbit.jpg">
+    <meta property="og:image" content="{ORIGIN}{GUIDE_ROOT}art/orbit.jpg">
     <link rel="stylesheet" href="/reader.css">"""
     if hub:
-        return catalog(head, content)
+        return catalog(head)
     return read("reader.html").format(
         head=head,
         home=route("welcome"),
         brand=GUIDE_BRAND,
         icon=read("planet.svg"),
         search='<input hidden type="search" aria-label="Search the guide" '
+        f'data-index-url="{GUIDE_ROOT}search.json" '
         'placeholder="Search the guide"><div id="results" hidden></div>',
         menu=navigation(key),
         credit='<section><h2>Explore</h2><a href="/">All tutorials</a>'
         '<a href="https://douglasriches.com/">Douglas Riches ↗</a>'
         f'<a href="{REPO}">Source on GitHub ↗</a></section>',
         chapters=content,
-        scripts='<script src="/reader.js"></script><script src="/search.js"></script>',
+        scripts=f'<script src="{GUIDE_ROOT}reader.js"></script>'
+        f'<script src="{GUIDE_ROOT}search.js"></script>',
     )
 
 
@@ -305,7 +306,6 @@ def website():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     search = []
     pages = {}
-    # The catalog reuses the introductory article for existing fragment links.
     for i, (key, _, _) in enumerate(PAGES):
         content, sections = chapter(i, revision)
         for section in sections:
@@ -322,13 +322,13 @@ def website():
                 "catalog",
                 "Tutorials · Douglas Riches",
                 "Explore hands-on programming tutorials by Douglas Riches.",
-                content,
+                "",
             )
 
-    pages["search.json"] = json.dumps(search, ensure_ascii=False)
+    pages[GUIDE_ROOT.lstrip("/") + "search.json"] = json.dumps(search, ensure_ascii=False)
     pages["reader.css"] = read("reader.css") + "\n" + read("search.css")
-    pages["reader.js"] = read("reader.js")
-    pages["search.js"] = read("search.js")
+    pages[GUIDE_ROOT.lstrip("/") + "reader.js"] = read("reader.js")
+    pages[GUIDE_ROOT.lstrip("/") + "search.js"] = read("search.js")
     pages["robots.txt"] = f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n"
     urls = f"<url><loc>{ORIGIN}/</loc></url>" + "".join(
         f"<url><loc>{ORIGIN}{route(key)}</loc></url>" for key, _, _ in PAGES
@@ -339,14 +339,14 @@ def website():
     pages["404.html"] = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found · {escape(GUIDE_TITLE)}</title><link rel="stylesheet" href="/reader.css">
-<article><h1>Page not found</h1><a href="/ai-agents-document-tools-tutorial/">Return to the field guide</a></article></html>"""
+<article><h1>Page not found</h1><a href="{GUIDE_ROOT}">Return to the field guide</a></article></html>"""
     pages["_headers"] = read("_headers")
     pages["planet.svg"] = read("planet.svg")
 
     # A deploy must never include a local report, env file or an old, removed page.
     files = {name: body.encode() for name, body in pages.items()}
     for image in ("orbit.jpg", "library.jpg", "model.jpg"):
-        files["art/" + image] = (ROOT / "docs/art" / image).read_bytes()
+        files[GUIDE_ROOT.lstrip("/") + "art/" + image] = (ROOT / "docs/art" / image).read_bytes()
     if SITE.is_symlink():
         raise ValueError(f"Unexpected symlink: {SITE}")
     for path in SITE.rglob("*"):

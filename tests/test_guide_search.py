@@ -4,6 +4,8 @@ import pytest
 
 from docs.reader.check_site import Page, check_search
 
+WORKFLOW = "/ai-agents-document-tools-tutorial/workflow/"
+
 
 @pytest.fixture
 def guide(tmp_path):
@@ -22,11 +24,11 @@ def guide(tmp_path):
         encoding="utf-8",
     )
     entries = [
-        ("/workflow/", "Answers & sources", "Check the evidence."),
-        ("/workflow/#workflow--checks", "Checks", ""),
-        ("/workflow/#workflow--code", "Code", "Follow a source. source_id: int"),
+        (WORKFLOW, "Answers & sources", "Check the evidence."),
+        (WORKFLOW + "#workflow--checks", "Checks", ""),
+        (WORKFLOW + "#workflow--code", "Code", "Follow a source. source_id: int"),
     ]
-    return {"/workflow/": Page(page)}, [
+    return {WORKFLOW: Page(page)}, [
         {"title": "Workflow", "url": url, "heading": heading, "text": text}
         for url, heading, text in entries
     ]
@@ -52,8 +54,8 @@ def test_rejects_empty_index_bodies(guide):
 @pytest.mark.parametrize(
     ("field", "value", "error"),
     [
-        ("url", "/workflow/#workflow--checks", "duplicate search target"),
-        ("url", "/workflow/#workflow--missing", "Unknown"),
+        ("url", WORKFLOW + "#workflow--checks", "duplicate search target"),
+        ("url", WORKFLOW + "#workflow--missing", "Unknown"),
         ("title", "", "Search title"),
         ("heading", "Outdated", "Search heading"),
         ("text", "Follow a source.", "Search text"),
