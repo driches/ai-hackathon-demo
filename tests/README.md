@@ -202,12 +202,51 @@ use different wording. Check the facts before adjusting a keyword assertion.
 ## GitHub Actions
 
 The [NASA demo checks workflow](../.github/workflows/ci.yml) runs on pull
-requests targeting `main` and pushes to `main`. Each Ubuntu job installs the
-locked environment and runs `make check` with uv offline on one Python version
-from 3.12 through 3.15. The 3.15 job also runs `make guide test-site`, the Worker tests
-and `make docker-test`.
+requests targeting `main`, pushes to `main` and automatic merges.
+Each Ubuntu job installs the locked environment and runs `make check`
+with uv offline on one Python version from 3.12 through 3.15. The 3.15
+job also runs `make guide test-site`, the Worker tests and `make docker-test`.
 
 Select **Actions → NASA demo checks → Run workflow** to include
 `make verify-sources` in the 3.15 job.
 No workflow runs the live model tests or downloads model weights. Run
 `make verify-all` locally before a demo that needs both providers.
+
+### How a pull request reaches production
+
+Open a ready PR against `main`. Each push starts fresh tests and requests
+exhaustive code review and security review in [Codex](https://chatgpt.com/settings/code-review).
+The Codex summary on the PR shows which commit each review covers. The
+[merge workflow](../.github/workflows/merge.yml) checks that same commit
+again just before merging.
+
+| If the PR is waiting | What to check |
+| --- | --- |
+| Tests are incomplete | All four Python jobs and any other PR checks must pass. The publish job skips PRs by design. If the tested base has changed, update the branch from `main`. |
+| Codex is still reviewing | Both reviews must finish on the latest commit without unresolved findings. If a completed security review omits finding counts, the script also requires a fresh thumbs-up from the Codex bot. A reaction alone cannot release a PR. |
+| Someone found a problem | Address the feedback, resolve the discussion and clear any requests for changes. An outdated thread can still be open. |
+| The change comes from outside | For any fork or author without write access, **driches** must approve the latest commit on GitHub. Another push requires fresh approval. A writer using a branch in this repository can merge automatically without human approval. |
+
+[GitHub code review limits](https://github.com/driches/ai-hackathon-demo/settings/code_review_limits)
+restrict approvals and requests for changes to people with explicit repository access. If you
+add a collaborator, GitHub may let them click **Approve**. The [merge
+script](../scripts/merge_reviewed.py) accepts only the owner's account ID
+and login for outside contributions.
+
+Successful CI and Codex summary updates trigger an evaluation. The scheduled
+run checks again twice an hour for approvals and resolved discussions.
+**Actions → Merge reviewed pull requests → Run workflow** on `main` checks
+all open PRs immediately and can merge any eligible one. To inspect the
+decision without merging, run `python3 -I scripts/merge_reviewed.py` with
+an authenticated GitHub CLI from a trusted copy of `main`. The
+[policy tests](test_merge_reviewed.py) run offline in `make check`.
+
+If GitHub returns only part of the review or check history, the script
+leaves the PR open. Check the workflow log if a PR has more than 100
+comments, review threads, reviewers or checks. A changed Codex summary
+format also stops automatic merging until the parser and tests are updated.
+
+After the bot merges, look for a new **NASA demo checks** run on the merge
+commit. If the request to start it was lost, the next evaluation checks
+the current tip of `main` and starts the missing run. An existing failed
+run needs [separate investigation](../docs/reader/README.md#publish-the-site).
