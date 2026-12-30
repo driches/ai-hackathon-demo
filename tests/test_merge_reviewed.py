@@ -127,6 +127,7 @@ def pr(monkeypatch, run):
         "mergeable": "MERGEABLE",
         "mergeStateStatus": "CLEAN",
         "reviewDecision": None,
+        "reactions": page(),
         "comments": page(summary()),
         "reviewThreads": page({"isResolved": True}),
         "latestOpinionatedReviews": page(),
@@ -292,3 +293,21 @@ def test_recover_only_missing_bot_merge_even_without_open_prs(monkeypatch, merge
         send.assert_called_once_with(MERGED)
     else:
         send.assert_not_called()
+
+
+def test_private_security_result_needs_fresh_connector_all_clear(pr):
+    private = CLEAN | {"has_any_findings": None, "has_unresolved_findings": None}
+    comment = summary(security=private)
+    pr["comments"] = page(comment)
+    assert gate.eligible(pr)
+    positive = {"user": {"id": gate.BOT}, "createdAt": "t2"}
+    for invalid in (positive | {"user": {"id": "other"}}, positive | {"createdAt": "t0"}):
+        pr["reactions"] = page(invalid)
+        assert gate.eligible(pr)
+    pr["reactions"] = page(positive)
+    assert gate.eligible(pr) is None
+    for changes in ({"status": "running"}, {"has_unresolved_findings": True}, {"commit_sha": BASE}):
+        pr["comments"] = page(summary(security=private | changes))
+        assert gate.eligible(pr)
+    pr["comments"] = page(summary(code=private))
+    assert gate.eligible(pr)

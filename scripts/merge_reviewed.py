@@ -24,6 +24,7 @@ query($number: Int!) {
       number state isDraft baseRefOid baseRefName headRefName headRefOid mergeable mergeStateStatus reviewDecision
       headRepository { nameWithOwner }
       author { __typename login }
+      reactions(content: THUMBS_UP, last: 100) { nodes { user { id } createdAt } }
       comments(last: 100) {
         pageInfo { hasPreviousPage }
         nodes {
@@ -74,7 +75,7 @@ def snapshot(number):
     return data["data"]["repository"]["pullRequest"]
 
 
-def reviewed(comment, sha):
+def reviewed(comment, sha, thumbs_up=()):
     """Only the connector's own unmodified, machine-readable summary can authorize."""
     if (comment["author"] or {}).get("id") != BOT or comment["isMinimized"]:
         return False
@@ -95,7 +96,7 @@ def reviewed(comment, sha):
         return False
     if not isinstance(receipt, dict) or set(receipt) != {"code_review", "security_review"}:
         return False
-    for review in receipt.values():
+    for name, review in receipt.items():
         if not isinstance(review, dict) or set(review) != {
             "commit_sha",
             "status",
@@ -103,12 +104,19 @@ def reviewed(comment, sha):
             "has_unresolved_findings",
         }:
             return False
-        if not (
-            review["status"] == "completed"
-            and review["commit_sha"] == sha
-            and isinstance(review["has_any_findings"], bool)
-            and review["has_unresolved_findings"] is False
-        ):
+        if review["status"] != "completed" or review["commit_sha"] != sha:
+            return False
+        # The security report can omit both findings flags. In that case require
+        # the connector's all-clear reaction posted after this summary update.
+        findings = review["has_any_findings"]
+        unresolved = review["has_unresolved_findings"]
+        if name == "security_review" and findings is None and unresolved is None:
+            if not any(
+                (r["user"] or {}).get("id") == BOT and r["createdAt"] >= comment["updatedAt"]
+                for r in thumbs_up
+            ):
+                return False
+        elif not isinstance(findings, bool) or unresolved is not False:
             return False
     return True
 
@@ -167,7 +175,7 @@ def eligible(pr):
         for c in pr["comments"]["nodes"]
         if (c["author"] or {}).get("id") == BOT and c["body"].startswith(MARKER)
     ]
-    if len(receipts) != 1 or not reviewed(receipts[0], sha):
+    if len(receipts) != 1 or not reviewed(receipts[0], sha, pr["reactions"]["nodes"]):
         return "waiting for clean Codex code and security reviews of this commit"
     if any(not t["isResolved"] for t in pr["reviewThreads"]["nodes"]):
         return "unresolved review threads"
