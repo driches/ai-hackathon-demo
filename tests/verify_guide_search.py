@@ -73,6 +73,32 @@ async def check_search(page: Page, home: str) -> None:
     await expect(page).to_have_url(home)
 
 
+async def check_routes(page: Page, home: str) -> None:
+    await page.goto(home)
+    await page.locator('.course[href="/nasa/"]').click()
+    await expect(page).to_have_url(home + "nasa/")
+    await page.locator("footer a").first.click()
+    await expect(page).to_have_url(home + "terminal/")
+    await page.locator("a.brand").click()
+    await expect(page).to_have_url(home + "nasa/")
+    await page.get_by_role("link", name="All tutorials", exact=True).click()
+    await expect(page).to_have_url(home)
+    for width in (390, 1280):
+        await page.set_viewport_size({"width": width, "height": 800})
+        await page.goto(home)
+        await expect(page.locator('.course[href="/nasa/"]')).to_be_in_viewport()
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for fragment in (
+            "welcome",
+            "welcome--try-a-question-on-paper",
+            "welcome--keep-these-nearby",
+        ):
+            await page.goto(home + "#" + fragment)
+            await expect(page.locator(":target")).to_be_in_viewport()
+        await page.goto(home + "lab/#lab--6-build-a-persistent-pdf-index")
+        await expect(page.locator(":target")).to_be_in_viewport()
+
+
 async def main():
     handler = partial(SimpleHTTPRequestHandler, directory=str(SITE))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -82,12 +108,12 @@ async def main():
                 async_playwright() as pw,
                 await pw.chromium.launch(channel="chrome") as browser,
             ):
-                await check_search(
-                    await browser.new_page(), f"http://127.0.0.1:{server.server_port}/"
-                )
+                home = f"http://127.0.0.1:{server.server_port}/"
+                await check_routes(await browser.new_page(), home)
+                await check_search(await browser.new_page(), home)
         finally:
             server.shutdown()
-    print("Guide search passed delayed Enter, editing, Escape, focus and retry checks.")
+    print("Catalog, legacy fragments, responsive navigation and guide search passed.")
 
 
 if __name__ == "__main__":

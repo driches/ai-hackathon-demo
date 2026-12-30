@@ -8,7 +8,7 @@ to coding or AI. For hands-on practice, [use the app](tutorial.md) or
 [Compare models](#compare-ollama-and-openai) · [NASA PDFs](#search-the-nasa-pdfs) ·
 [Your PDFs](#search-your-own-pdfs) · [Topics](#browse-the-ten-reviewed-notes)
 
-The [web edition](https://learn.douglasriches.com/) searches all chapters,
+The [web edition](https://learn.douglasriches.com/nasa/) searches all chapters,
 including the code examples. Press Enter once to open the first result,
 even while the index loads. Edit the query or press Escape to cancel.
 

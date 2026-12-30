@@ -1,6 +1,6 @@
 # NASA document Q&A
 
-**[Open the tutorial site](https://learn.douglasriches.com/)** · [First run](#first-run) · [Python lab](docs/learn/lab.md) · [How it works](common/README.md)
+[All tutorials](https://learn.douglasriches.com/) · **[Open the NASA tutorial](https://learn.douglasriches.com/nasa/)** · [First run](#first-run) · [Python lab](docs/learn/lab.md) · [How it works](common/README.md)
 
 ![An open book becomes the lunar surface beneath an orbiting CubeSat.](docs/art/orbit.jpg)
 
@@ -13,7 +13,7 @@ Then check whether a generated answer says more than that page supports.
 
 | I want to… | Start with |
 | --- | --- |
-| Learn before installing anything | [The illustrated field guide](https://learn.douglasriches.com/) |
+| Learn before installing anything | [The illustrated field guide](https://learn.douglasriches.com/nasa/) |
 | Run my first Python search | [Part 1 · Find and check an answer](docs/tutorial.md) |
 | Build a smaller app | [Part 2 · Write a library assistant](docs/tutorial-build.md) |
 | Call a tool and follow an agent’s decisions | [The read-only MCP lab](docs/learn/lab.md#2-let-a-small-agent-choose-its-next-action) |

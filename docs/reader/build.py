@@ -88,8 +88,35 @@ PAGES = [page for group in CONTENTS.values() for page in group]
 ROUTES = {ROOT / path: key for key, _, path in PAGES}
 
 
+GUIDE_BRAND = "NASA document Q&amp;A<small>Illustrated field guide</small>"
+TUTORIALS = [
+    (
+        "/nasa/",
+        "NASA document Q&A",
+        (
+            "Follow a question from a lunar mission brief to a cited answer. "
+            "Learn Python search, MCP tools and local vector retrieval at your own pace."
+        ),
+        "orbit.jpg",
+    ),
+]
+
+
+def catalog(welcome: str) -> str:
+    cards = []
+    for path, title, description, image in TUTORIALS:
+        cards.append(
+            f'<a class="course" href="{escape(path)}">'
+            f'<img src="/art/{escape(image)}" alt="">'
+            f"<div><h2>{escape(title)}</h2><p>{escape(description)}</p>"
+            "<strong>Open tutorial →</strong></div></a>"
+        )
+    # Native disclosure keeps old /#welcome--… bookmarks working even without scripts.
+    return read("catalog.html").format(cards="".join(cards), welcome=welcome)
+
+
 def route(key: str) -> str:
-    return "/" if key == "welcome" else f"/{key}/"
+    return "/nasa/" if key == "welcome" else f"/{key}/"
 
 
 def link(page: Path, href: str, revision: str) -> str:
@@ -215,6 +242,7 @@ def build():
         + read("reader.css")
         + "</style>",
         home="#welcome",
+        brand=GUIDE_BRAND,
         icon=read("planet.svg"),
         search='<input type="search" aria-label="Filter chapter titles" placeholder="Find a chapter">',
         menu=navigation(),
@@ -231,56 +259,73 @@ def build():
     print(f"Built {len(PAGES)} pages. Open {OUTPUT}")
 
 
+def web_page(path, key, title, description, content):
+    hub = path == "/"
+    url = ORIGIN + path
+    head = f"""<title>{title}</title>
+    <meta name="description" content="{description}">
+    <link rel="canonical" href="{url}">
+    <link rel="icon" href="/planet.svg" type="image/svg+xml">
+    <meta property="og:url" content="{url}">
+    <meta property="og:type" content="{"website" if hub else "article"}">
+    <meta property="og:title" content="{title}">
+    <meta property="og:description" content="{description}">
+    <meta property="og:image" content="{ORIGIN}/art/orbit.jpg">
+    <link rel="stylesheet" href="/reader.css">"""
+    return read("reader.html").format(
+        head=head,
+        home="/" if hub else route("welcome"),
+        brand="Douglas Riches<small>Tutorials</small>" if hub else GUIDE_BRAND,
+        icon=read("planet.svg"),
+        search='<input hidden type="search" aria-label="Search the guide" '
+        'placeholder="Search the guide"><div id="results" hidden></div>',
+        menu=navigation(key),
+        credit='<section><h2>Explore</h2><a href="/">All tutorials</a>'
+        '<a href="https://douglasriches.com/">Douglas Riches ↗</a>'
+        f'<a href="{REPO}">Source on GitHub ↗</a></section>',
+        chapters=content,
+        scripts='<script src="/reader.js"></script><script src="/search.js"></script>',
+    )
+
+
 def website():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    template = read("reader.html")
     search = []
     pages = {}
+    # The catalog reuses the introductory article for existing fragment links.
     for i, (key, _, _) in enumerate(PAGES):
         content, sections = chapter(i, revision)
         for section in sections:
             section["text"] = " ".join(section["text"].split())
         search.extend(sections)
+        path = route(key)
         title = escape(sections[0]["heading"]) + " · NASA document Q&amp;A"
         description = escape(textwrap.shorten(sections[0]["text"], 170, placeholder="…"))
-        url = ORIGIN + route(key)
-        head = f"""<title>{title}</title>
-  <meta name="description" content="{description}">
-  <link rel="canonical" href="{url}">
-  <link rel="icon" href="/planet.svg" type="image/svg+xml">
-  <meta property="og:url" content="{url}">
-  <meta property="og:type" content="article">
-  <meta property="og:title" content="{title}">
-  <meta property="og:description" content="{description}">
-  <meta property="og:image" content="{ORIGIN}/art/orbit.jpg">
-  <link rel="stylesheet" href="/reader.css">"""
-        pages[route(key).lstrip("/") + "index.html"] = template.format(
-            head=head,
-            home="/",
-            icon=read("planet.svg"),
-            search='<input hidden type="search" aria-label="Search the guide" '
-            'placeholder="Search the guide"><div id="results" hidden></div>',
-            menu=navigation(key),
-            credit="<section><h2>About this guide</h2>"
-            '<a href="https://douglasriches.com/">Douglas Riches ↗</a>'
-            f'<a href="{REPO}">Source on GitHub ↗</a></section>',
-            chapters=content,
-            scripts='<script src="/reader.js"></script><script src="/search.js"></script>',
-        )
+        pages[path.lstrip("/") + "index.html"] = web_page(path, key, title, description, content)
+        if key == "welcome":
+            pages["index.html"] = web_page(
+                "/",
+                "catalog",
+                "Tutorials · Douglas Riches",
+                "Explore hands-on programming tutorials by Douglas Riches.",
+                catalog(content),
+            )
 
     pages["search.json"] = json.dumps(search, ensure_ascii=False)
     pages["reader.css"] = read("reader.css") + "\n" + read("search.css")
     pages["reader.js"] = read("reader.js")
     pages["search.js"] = read("search.js")
     pages["robots.txt"] = f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n"
-    urls = "".join(f"<url><loc>{ORIGIN}{route(key)}</loc></url>" for key, _, _ in PAGES)
+    urls = f"<url><loc>{ORIGIN}/</loc></url>" + "".join(
+        f"<url><loc>{ORIGIN}{route(key)}</loc></url>" for key, _, _ in PAGES
+    )
     pages["sitemap.xml"] = (
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     )
     pages["404.html"] = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found · NASA document Q&amp;A</title><link rel="stylesheet" href="/reader.css">
-<article><h1>Page not found</h1><a href="/">Return to the field guide</a></article></html>"""
+<article><h1>Page not found</h1><a href="/nasa/">Return to the field guide</a></article></html>"""
     pages["_headers"] = read("_headers")
     pages["planet.svg"] = read("planet.svg")
 
@@ -297,7 +342,9 @@ def website():
         path = SITE / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    print(f"Built {len(PAGES)} pages and {len(search)} searchable sections in {SITE}")
+    print(
+        f"Built the catalog, {len(PAGES)} chapters and {len(search)} searchable sections in {SITE}"
+    )
 
 
 if __name__ == "__main__":

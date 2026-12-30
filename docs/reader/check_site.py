@@ -17,6 +17,8 @@ class Page(HTMLParser):
         super().__init__()
         self.ids = set()
         self.links = []
+        self.cards = []
+        self.current = []
         self.canonicals = []
         self.sections = {}
         self._title = None
@@ -28,6 +30,10 @@ class Page(HTMLParser):
         values = dict(attrs)
         if "id" in values:
             self.ids.add(values["id"])
+        if tag == "a" and values.get("class") == "course":
+            self.cards.append(values.get("href"))
+        if values.get("aria-current") == "page":
+            self.current.append(values.get("href"))
         if tag == "link" and values.get("rel") == "canonical":
             self.canonicals.append(values.get("href"))
         for key in ("href", "src"):
@@ -68,7 +74,7 @@ def check_search(pages, results):
         raise SystemExit("Expected an array in search.json")
     expected = {}
     for route, page in pages.items():
-        if route == "/404.html":
+        if route in {"/", "/404.html"}:
             continue
         if "" not in page.sections:
             raise SystemExit(f"Missing chapter heading on {route}")
@@ -111,6 +117,29 @@ def check_target(source, link, pages):
         raise SystemExit(error)
 
 
+def check_routes(pages):
+    # These are public bookmarks. Keep the contract independent of the generator.
+    keys = (
+        "nasa terminal python documents retrieval models workflow citations testing "
+        "docker mcp lab use build setup commands demo integrations errors code tests windows"
+    )
+    required = {f"/{key}/" for key in keys.split()}
+    missing = (required | {"/"}) - pages.keys()
+    if missing:
+        raise SystemExit(f"Missing published routes: {sorted(missing)}")
+    home = pages["/"]
+    if "/nasa/" not in home.cards or len(set(home.cards)) != len(home.cards):
+        raise SystemExit("Expected a NASA tutorial card and distinct tutorial destinations")
+    if any(path == "/" or path not in pages for path in home.cards):
+        raise SystemExit("Each tutorial card must point to a local tutorial page")
+    for path in required:
+        page = pages[path]
+        if page.current != [path] or not (required | {"/"}) <= set(page.links):
+            raise SystemExit(f"Incomplete guide navigation on {path}")
+    if not pages["/nasa/"].ids <= home.ids:
+        raise SystemExit("Missing legacy welcome fragments at /")
+
+
 def main():
     pages = {}
     for path in SITE.rglob("*.html"):
@@ -122,8 +151,7 @@ def main():
         if path.name != "index.html" or name.count("/") > 1 or page.canonicals != [ORIGIN + route]:
             raise SystemExit(f"Invalid page path or canonical URL in {name}")
     chapters = set(pages) - {"/404.html"}
-    if len(chapters) != 22 or not {"/", "/lab/", "/windows/"} <= chapters:
-        raise SystemExit("Expected 22 chapters including home, the lab and Windows setup")
+    check_routes(pages)
     for route, page in pages.items():
         for link in page.links:
             check_target(route, link, pages)
@@ -135,7 +163,7 @@ def main():
 
     results = json.loads((SITE / "search.json").read_text(encoding="utf-8"))
     check_search(pages, results)
-    print(f"Checked {len(chapters)} chapters, links, sitemap and {len(results)} search entries.")
+    print(f"Checked {len(chapters)} pages, links, sitemap and {len(results)} search entries.")
 
 
 if __name__ == "__main__":
