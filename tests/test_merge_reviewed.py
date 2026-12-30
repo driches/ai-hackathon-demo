@@ -127,7 +127,6 @@ def pr(monkeypatch, run):
 
     monkeypatch.setattr(gate, "api", read)
     checks = [check(f"Python 3.{minor}") for minor in range(12, 16)]
-    checks.append(check("Publish learn.douglasriches.com", "SKIPPED"))
     commit = {"oid": HEAD, "statusCheckRollup": {"state": "SUCCESS", "contexts": page(*checks)}}
     return {
         "number": 5,
@@ -176,7 +175,7 @@ def test_blocked_pr(pr, changes):
     [
         check("Lint", "FAILURE"),
         check("Lint", "SKIPPED"),
-        check(gate.PUBLISH, "SKIPPED", run=8),
+        check("Publish learn.douglasriches.com", "SKIPPED"),
         check("Python 3.12", run=8),
         check("Lint") | {"status": "IN_PROGRESS"},
         status("Lint"),
