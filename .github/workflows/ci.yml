@@ -122,12 +122,18 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WEB_ANALYTICS_SITE_TOKEN: ${{ vars.WEB_ANALYTICS_SITE_TOKEN }}
           WRANGLER_HIDE_BANNER: 'true'
           WRANGLER_SEND_METRICS: 'false'
         run: |
           config=docs/reader/wrangler.toml
           tag="ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          wrangler versions upload --config "$config" --tag "$tag" --message "Guide $GITHUB_SHA"
+          [[ "$WEB_ANALYTICS_SITE_TOKEN" =~ ^[0-9a-f]{32}$ ]] || {
+            echo "::error::Set the public Web Analytics site token in learn-production."
+            exit 1
+          }
+          wrangler versions upload --config "$config" --tag "$tag" --message "Guide $GITHUB_SHA" \
+            --var "WEB_ANALYTICS_SITE_TOKEN:$WEB_ANALYTICS_SITE_TOKEN"
           wrangler versions deploy --config "$config" --version-tag "$tag@100%" --yes --message "Guide $GITHUB_SHA"
       - name: Verify the live revision, script policy and search index
         if: steps.tip.outputs.current == 'true'

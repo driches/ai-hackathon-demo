@@ -57,17 +57,25 @@ of the existing Worker and leaves the custom domain in place.
 Check **Actions → NASA demo checks → Publish learn.douglasriches.com**.
 The final step checks the script nonce, looks for the commit in the public
 guide's source links and compares the live search index with the tested file.
-A verification failure
-can happen after the version goes live. Inspect the site and the job log
+A verification failure can happen after the version goes live. Inspect the site and the job log
 before retrying. For a transient failure, re-run the failed job on the
 current `main` run. If the seven-day artifact has expired, re-run all jobs
 on that revision. **Run workflow** for NASA demo checks starts a test-only run.
 
 ## Check Cloudflare Web Analytics
 
-Cloudflare [automatically adds a versioned beacon](https://developers.cloudflare.com/web-analytics/faq/#how-can-i-enforce-subresource-integrity-sri-with-the-js-beacon)
-to eligible web pages. The offline edition has no beacon. Reports go to
-`/cdn-cgi/rum` on the guide's own origin.
+Cloudflare adds the script nonce to **both** automatically injected tags.
+To keep the analytics script subject to both pins, a [Web Analytics rule](https://developers.cloudflare.com/web-analytics/configuration-options/rules/)
+excludes only `learn.douglasriches.com` on all paths from automatic
+injection. Leave the default rule for the rest of the zone in place.
+The [Worker](worker.mjs) adds the beacon without a nonce on successful
+browser document visits. Local builds and the offline edition omit it.
+
+Set `WEB_ANALYTICS_SITE_TOKEN` in the `learn-production` GitHub environment
+variables to the public site token from Cloudflare's Web Analytics snippet.
+The deployment passes it to the Worker. Never use an API credential here.
+The reviewed beacon supports `send.to`, which we set to `/cdn-cgi/rum` to
+keep reports on this origin. Recheck this option when upgrading.
 
 The comma in [the CSP header](_headers) separates
 [two enforced policies](https://www.w3.org/TR/CSP3/#csp-header).
@@ -76,9 +84,9 @@ script. The second requires the versioned Cloudflare script path. Putting
 both in one source list would allow either to authorize a script.
 The analytics tag must have no nonce so that both checks apply.
 
-When Cloudflare changes the beacon, analytics stops until the new version
-is reviewed. Check the injected tag on `/nasa/`, review the versioned
-script and compare its SHA-512 digest with the tag's `integrity` value.
+To upgrade, obtain the [versioned URL and integrity value](https://developers.cloudflare.com/web-analytics/faq/#how-can-i-enforce-subresource-integrity-sri-with-the-js-beacon)
+from an automatically instrumented page in the zone. Review the new
+script and verify its SHA-512 digest against the tag's `integrity` value.
 Update the path and digest together. Run `make test-site` and repeat the
 [live check](../../tests/README.md#check-live-analytics) after deployment.
 
