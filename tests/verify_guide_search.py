@@ -259,6 +259,10 @@ async def check_routes(page: Page, home: str) -> None:
         await expect(page.locator("h1:target")).to_be_in_viewport()
         if bookmark.startswith("setup/"):
             await expect(page.locator("h1")).to_have_text(title)
+            await expect(page).to_have_title(f"Setup & project README · {title}")
+            await expect(page.locator('meta[property="og:title"]')).to_have_attribute(
+                "content", f"Setup & project README · {title}"
+            )
     for width in (390, 1280):
         await page.set_viewport_size({"width": width, "height": 800})
         await page.goto(home)

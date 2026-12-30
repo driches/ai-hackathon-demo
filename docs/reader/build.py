@@ -322,14 +322,16 @@ def website():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     search = []
     pages = {}
-    for i, (key, _, _) in enumerate(PAGES):
+    for i, (key, label, _) in enumerate(PAGES):
         content, sections = chapter(i, revision)
         for section in sections:
             section["text"] = " ".join(section["text"].split())
         search.extend(sections)
         path = route(key)
         heading = sections[0]["heading"]
-        title = escape(heading if heading == GUIDE_TITLE else f"{heading} · {GUIDE_TITLE}")
+        if key != "welcome" and heading == GUIDE_TITLE:
+            heading = label
+        title = escape(heading if key == "welcome" else f"{heading} · {GUIDE_TITLE}")
         description = escape(textwrap.shorten(sections[0]["text"], 170, placeholder="…"))
         pages[path.lstrip("/") + "index.html"] = web_page(path, key, title, description, content)
         if key == "welcome":
