@@ -149,3 +149,16 @@ dialog img {min-width: 800px}
   h1,h2,h3 {break-after: avoid}
   img, tr {break-inside: avoid}
 }
+
+.catalog, .preview {max-width: 800px; margin-inline: auto}
+.course {
+  display: block; color: var(--ink); text-decoration: none; overflow: hidden;
+  border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 24px;
+}
+.course img {aspect-ratio: 5/2; object-fit: cover}
+.course div {padding: clamp(18px, 4vw, 32px)}
+.course h2 {font: 500 clamp(1.65rem, 4vw, 2.35rem)/1.12 var(--display); margin-bottom: 12px}
+.course strong {color: var(--teal); text-decoration: underline; text-underline-offset: .22em}
+.course:hover {color: var(--ink); border-color: var(--teal)}
+.course:hover strong {color: var(--rust)}
+.preview article {padding-top: 28px}

@@ -72,7 +72,7 @@ new term crops up in the tutorials.
 [Command reference](../README.md) · [Troubleshooting](../troubleshooting.md) ·
 [Five-minute demo](../demo.md) · [Code reference](../../common/README.md)
 
-Search the [web edition](https://learn.douglasriches.com/) for a phrase,
+Search the [web edition](https://learn.douglasriches.com/nasa/) for a phrase,
 command or function name. On a phone, open **Contents** to search.
 The search runs in your browser.
 
