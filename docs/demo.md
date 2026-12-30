@@ -6,7 +6,7 @@ documents support?
 For a coding session after the demo, [trace the search and build a small
 Q&A app](tutorial-build.md). The exercises work without a model. Before
 presenting, run `make guide` and open `reports/field-guide.html` to show
-the illustrated lessons without Wi-Fi. For attendees following along,
+the illustrated lessons without Wi-Fi or web analytics. For attendees following along,
 share the [searchable guide](https://learn.douglasriches.com/nasa/). Try
 `source_id` and press Enter to jump to the first matching section.
 Enlarge the diagram in
