@@ -315,6 +315,35 @@ async def check_routes(page: Page, home: str) -> None:
     )
 
 
+async def check_lesson_starts(page: Page, home: str) -> None:
+    # A search result can drop a reader into a lesson without any prior steps.
+    for lesson, prerequisite in (
+        (
+            "lab/#lab--7-ask-a-question-the-index-has-never-seen",
+            "lab/#lab--6-build-a-persistent-pdf-index",
+        ),
+        ("build/#build--7-test-and-improve-the-ranking", "build/#build--2-start-a-new-program"),
+        ("mcp/#mcp--ask-for-three-lines", "mcp/#mcp--start-the-server"),
+    ):
+        await page.goto(home + GUIDE + lesson)
+        await page.locator(f':target + p a[href="/{GUIDE}{prerequisite}"]').click()
+        await expect(page).to_have_url(home + GUIDE + prerequisite)
+        await expect(page.locator(":target")).to_be_in_viewport()
+        await page.go_back()
+        await expect(page).to_have_url(home + GUIDE + lesson)
+
+    # Neither a fresh checkout nor project setup includes the Artemis PDF.
+    for lesson in (
+        "use/#use--6-build-a-small-collection",
+        "commands/#commands--search-your-own-pdfs",
+    ):
+        await page.goto(home + GUIDE + lesson)
+        block = page.locator(":target ~ .snippet code.language-sh").first
+        commands = (await block.text_content()).splitlines()
+        assert commands[0] == "make fetch-data", f"Missing PDF download in {lesson}"
+        assert any(line.startswith("cp data/artemis_i_press_kit.pdf ") for line in commands)
+
+
 async def check_source_links(page: Page, home: str) -> None:
     await page.goto(home + GUIDE + "tests/")
     article = page.locator("article")
@@ -374,6 +403,7 @@ async def main():
                 await check_policy(await browser.new_page(), home)
                 await check_routes(await browser.new_page(), home)
                 await check_routes(await browser.new_page(java_script_enabled=False), home)
+                await check_lesson_starts(await browser.new_page(), home)
                 await check_source_links(await browser.new_page(), home)
                 await check_search(
                     await browser.new_page(), home + "ai-agents-document-tools-tutorial/"

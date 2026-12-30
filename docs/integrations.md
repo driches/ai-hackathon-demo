@@ -42,6 +42,9 @@ with `--user`. Host files and bind mounts retain their own permissions.
 
 ### Add PDFs
 
+Starting here? [Build the Docker image](#docker-compose) first, then stay in
+the folder containing `docker-compose.yaml`.
+
 If `make verify-sources` already ran on the host, skip to the read-only search
 below. For Docker-only setup, create a dedicated directory for the public
 NASA files and give just these two setup commands write access to it.
@@ -68,6 +71,9 @@ use the same `--user "$(id -u):$(id -g)"` option before `demo` on the search.
 Repeat ingestion after changing the documents.
 
 ### Connect a provider
+
+Run these optional commands from the [Docker Compose project folder](#docker-compose)
+after building the image. You can skip the PDF download.
 
 For [Ollama](README.md#ollama) on the Docker Desktop host, substitute your
 installed local model and use
@@ -109,7 +115,8 @@ with `make mcp-test`.
 
 ### Try the four tools over HTTP
 
-In terminal A, from the project root, start the foreground server.
+After [Python setup](../README.md#setup), open two terminals in the folder
+containing `main.py`. In terminal A, start the server and leave it running.
 
 ```sh
 make mcp-http
@@ -133,26 +140,39 @@ uv run --locked python main.py --mcp get_file_info '{"file_path":"index.md"}'
 | `get_file_info` | The size, modification time, directory flag and `.md` extension of the index. |
 
 Press Ctrl+C in terminal A to stop your server. Restart it after changing
-the notes. If port 8000 is occupied, use matching settings in both terminals.
-The server reads `FASTMCP_PORT` from its process environment. The client reads
+the notes.
+
+### Use a different port
+
+If port 8000 is busy, use matching settings in both terminals. The server
+reads `FASTMCP_PORT` from its process environment. The client reads
 `MCP_SERVER_URL` from the environment or `.env`.
 
+In **terminal A**, start the server on port 8001.
+
 ```sh
-# Terminal A
 FASTMCP_PORT=8001 make mcp-http
 ```
 
+In **terminal B**, set the matching address and check the connection.
+`export` keeps this setting for later commands in the same terminal.
+
 ```sh
-# Terminal B
-MCP_SERVER_URL=http://127.0.0.1:8001/mcp uv run --locked python main.py --mcp list_directory
+export MCP_SERVER_URL=http://127.0.0.1:8001/mcp
+uv run --locked python main.py --mcp list_directory
 ```
+
+Once you see the list of files, continue the exercise in terminal B.
+When you're done, press Ctrl+C in A and run `unset MCP_SERVER_URL` in B
+to go back to the address in `.env` or the default.
 
 Streamable HTTP binds to `127.0.0.1`. The server has no authentication.
 Keep it on loopback and serve public material only.
 
 ### Connect a stdio client
 
-After `make setup`, use `pwd` at the project root to find its absolute path.
+After [Python setup](../README.md#setup), use `pwd` at the project root
+to find its absolute path. You can leave the HTTP server stopped.
 For clients that accept a JSON `mcpServers` object, replace both occurrences
 of `/absolute/project` below. Preserve the separate arguments even if the
 folder name contains spaces.

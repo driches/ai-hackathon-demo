@@ -61,6 +61,9 @@ responses. No account, Docker service or GPU is required.
 
 ## 2. Ask two questions
 
+**Starting here?** Finish [project setup](../README.md#setup) and open
+the folder containing `main.py`. You can leave the NASA PDFs for step 3.
+
 The command-line interface (CLI) takes a question in quotes and prints its
 matches. Start with the ten [reviewed notes](README.md#browse-the-ten-reviewed-notes).
 The first command makes an empty folder and remembers its path as
@@ -90,8 +93,8 @@ second question would be to say the evidence is insufficient.
 
 ## 3. Find the missing fact
 
-Keep the wording of the weight question fixed. Change the documents the
-search can see. If you can't download the PDFs, you can still
+After [setup](../README.md#setup), try the same weight question with the
+NASA PDFs available. If you can't download them, you can still
 [try the citation checker](#4-test-a-citation-yourself).
 
 ```sh
@@ -159,6 +162,7 @@ flowchart LR
 New to Python? [Learn to read a loop](learn/python.md#watch-the-program-score-each-line)
 or follow the [word-matching example](learn/retrieval.md) without running code.
 
+If you jumped here, [index the NASA PDFs](#3-find-the-missing-fact) first.
 Paste this whole block into the terminal. It calls the same search function
 as the CLI and prints just the search terms and ranked sources.
 
@@ -260,9 +264,10 @@ Imagine a briefing that says “NASA successfully deployed ten CubeSats.”
 The press kit describes a plan. Could a program still attach a valid
 citation to that sentence?
 
-Run the real citation checker with three hand-written examples. This exercise
-uses the reviewed note and makes no model calls. Predict which examples the
-checker will accept before you run it.
+Run the real citation checker with three hand-written examples.
+[Project setup](../README.md#setup) is enough for this exercise. The
+checker uses the included note, so you can skip the PDFs and model.
+Predict which examples the checker will accept before you run it.
 
 ```sh
 .venv/bin/python - <<'PY'
@@ -346,10 +351,14 @@ was the measured peak as unsupported.
 
 ## 6. Build a small collection
 
-Practise on a copy first. This creates a temporary collection with one PDF
-under a new name. The last command prints its location.
+After [project setup](../README.md#setup), run this in the folder containing
+`main.py`. The first command downloads any missing NASA PDFs and checks
+existing copies. You can skip the earlier indexing exercise. The next two
+commands put a copy of the Artemis I press kit in a temporary folder under
+a new name. The last command prints the folder's location.
 
 ```sh
+make fetch-data
 PDF_DIR="$(mktemp -d)"
 cp data/artemis_i_press_kit.pdf "$PDF_DIR/mission.pdf"
 .venv/bin/python ingest.py --data-dir "$PDF_DIR"

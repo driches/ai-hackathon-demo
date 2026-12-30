@@ -6,7 +6,8 @@ explain it. Your test question comes from a lunar mission plan.
 
 **Which device checks remaining fuel?**
 
-Start in the project folder after [setup](../../README.md#setup).
+After [setup](../../README.md#setup), run the commands from the
+[folder containing `main.py`](terminal.md#check-your-location).
 Steps 1–2 need no model. Use macOS, Linux or WSL for the MCP server.
 Steps 3–8 use [Ollama](https://ollama.com/) on your computer. Downloads
 need internet access and disk space. No API key or hosted chat is needed.
@@ -24,21 +25,30 @@ indexed, this search missed the answer in our run. The default search scores
 matching words, giving extra weight to titles and tags, and can look up words
 in PDF pages with SQLite FTS5.
 
-Now try “RFMG”. Read [the payload note](../../knowledge/im-1-payloads.md).
+Now try the instrument's abbreviation.
+
+```sh
+uv run --locked python main.py "RFMG"
+```
+
+Read [the payload note](../../knowledge/im-1-payloads.md).
 Underline **RFMG would gauge propellant**. Why might a person connect
 “fuel” with “propellant” even when the spelling is different?
 
 ## 2. Let a small agent choose its next action
 
 A **tool** is a function another program can ask to run. **MCP** is the
-shared language for making that request and reading the reply. Start the
-read-only [server](../../mcp_filesystem.py) in terminal A.
+shared language for making that request and reading the reply.
+After [setup](../../README.md#setup), open two terminals in the
+[project folder](terminal.md#check-your-location). Start the read-only
+[server](../../mcp_filesystem.py) in terminal A.
 
 ```sh
 make mcp-http
 ```
 
-Leave it running. In terminal B, in the same folder, use the
+Leave it running. The terminal may go quiet while it waits for a request.
+In terminal B, in the same folder, use the
 [client](../../common/mcp_client.py) to request one tool by name.
 
 ```sh
@@ -49,7 +59,8 @@ The text in braces gives the starting folder and a piece of a filename.
 Find two names in the response, `im-1.md` and `im-1-payloads.md`. This is a
 real request over HTTP to the server on your own computer. The server
 searches a copy of the public Markdown files it took at startup.
-[See how the connection works](mcp.md) if you get a connection error.
+If the port is busy, [change it in both terminals](../integrations.md#use-a-different-port).
+For other connection errors, [check how the client finds the server](mcp.md).
 
 An **agent** pursues a goal by observing a result and choosing an action.
 Our goal is to open one unambiguous note. Read [find_note](../../common/agent.py).
@@ -68,16 +79,18 @@ uv run --locked python main.py --agent zzz
 
 ### Write your own decision rule
 
-Keep the server running. Paste this block into terminal B. You'll use the
+Keep the [server from step 2](#2-let-a-small-agent-choose-its-next-action)
+running in terminal A. Paste this block into terminal B. You'll use the
 same two tools to build an agent that previews the first three lines of
 one note. The `return` statements stop the search as soon as the agent
 knows what to do.
 
 ```sh
 uv run --locked python - <<'PY'
+from common.config import AppConfig
 from common.mcp_client import call_tool
 
-server = "http://127.0.0.1:8000/mcp"
+server = AppConfig.load().mcp_url
 
 def preview(topic):
     result = call_tool(server, "search_files", {"directory": ".", "pattern": topic})
@@ -111,9 +124,10 @@ optional chat model only writes from evidence the program has selected.
 
 ## 3. Turn text into numbers
 
-Start Ollama (open the app or run `ollama serve` in another terminal).
-Download the small embedding model once, about 45 MB. Check that it appears
-in the list.
+After [project setup](../../README.md#setup), [install Ollama](https://ollama.com/download)
+in the environment where you run Python. Open the app or run `ollama serve`
+in another terminal. Leave it running. From the project folder, download
+the small embedding model once, about 45 MB. Check that it appears in the list.
 
 ```sh
 ollama pull all-minilm
@@ -167,9 +181,16 @@ PY
 
 ## 4. Keep score
 
-Omit the question after `--rankings` to try these in one session. Type
-`quit` to finish. Count the first passage that actually contains the
-expected words. A matching title alone doesn't count.
+You'll need [Ollama and all-minilm from step 3](#3-turn-text-into-numbers).
+Run this command without a question to start an interactive session.
+
+```sh
+uv run --locked python main.py --embed ollama --rankings
+```
+
+At `Ask >`, type the questions one at a time. Count the first passage
+that actually contains the expected words. A matching title alone doesn't
+count. Type `quit` when you're done experimenting.
 
 | Question | Look for | Word rank | Vector rank |
 | --- | --- | --- | --- |
@@ -193,11 +214,12 @@ running it and compare. [Run the same benchmark](../../tests/README.md#vector-la
 
 So far you have retrieved evidence. **Retrieval-augmented generation (RAG)**
 adds the selected passages to the question and asks a chat model to write
-an answer. Choose an installed local chat model from `ollama list`.
-Replace `YOUR_CHAT_MODEL` with its full name. If you only have all-minilm,
-you can stop here or download a chat model that fits your machine
-(see [local setup](../README.md#configure-a-provider)). Chat models can
-take several GB and small ones may struggle with the answer format.
+an answer. Start with [Ollama and all-minilm from step 3](#3-turn-text-into-numbers).
+Run `ollama list` and choose a **local chat model**. Skip cloud tags.
+Replace `YOUR_CHAT_MODEL` with the full name from the list. If you only
+have all-minilm, [skip to step 6](#6-build-a-persistent-pdf-index) or
+[download a local chat model](../README.md#ollama). Chat models can take
+several GB and small ones may struggle with the answer format.
 
 ```sh
 uv run --locked python main.py --embed ollama --provider ollama --model YOUR_CHAT_MODEL "Which device checks remaining fuel?"
@@ -224,6 +246,8 @@ start here after [setup](../../README.md#setup) with Ollama running.
 Open the [Ollama app](https://ollama.com/download) or run `ollama serve`
 in another terminal. The first pull needs internet access for about 45 MB.
 This part needs no API key, chat model, NASA download or MCP server.
+If you already created `data/practice/manual.pdf`, skip the line with
+`make_lab_pdf.py` to keep your copy.
 
 ```sh
 ollama pull all-minilm
@@ -233,8 +257,8 @@ uv run --locked python ingest.py --data-dir data/practice --embed ollama
 
 Open `data/practice/manual.pdf`. Which page might help a cold walker?
 The [example script](../../examples/make_lab_pdf.py) writes only the two
-passages. Skip that script if the file already exists. The second Python
-command reads the PDF itself. Trace what happens before anyone asks a question.
+passages. The second Python command reads the PDF itself. Trace what
+happens before anyone asks a question.
 
 1. **Extract.** [The index builder](../../common/pdf_index.py) reads each
    page with pypdf. Start counting at 1 from the cover. Skip empty pages
@@ -281,6 +305,10 @@ PY
 
 ## 7. Ask a question the index has never seen
 
+Start by [building the practice index in step 6](#6-build-a-persistent-pdf-index).
+This creates the two-page manual and its search index in `data/practice`.
+If you've already built it, leave Ollama running and use the project folder.
+
 ```sh
 uv run --locked python main.py --pdf --data-dir data/practice --embed ollama --rankings
 ```
@@ -308,7 +336,9 @@ index gives an error. Try rebuilding and checking that there are still two rows.
 
 ## 8. Retrieve a NASA page, then generate
 
-Run these commands in order. The first downloads and checks the original
+You'll need [Ollama and all-minilm from step 3](#3-turn-text-into-numbers).
+You can skip the practice manual. Run these commands in order from the
+project folder. The first downloads and checks the original
 PDFs and builds a word index. The second adds vector search by rebuilding
 both indexes. Allow time for several thousand chunks. The practice folder
 is ignored because ingestion only reads PDFs at the top level.
@@ -325,23 +355,34 @@ contained “RFMG is a fuel gauge”. Check the text yourself on
 [physical page 12](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12).
 Several chunks can come from one page. Try “RFMG” and “IM-999 landing site”.
 Both methods found page 12 for the abbreviation and rejected the absent
-mission. Now try the penguin question again. On the larger collection the
+mission. Now try “Where do penguins breed?” On the larger collection the
 vectors found passages about the lunar South Pole. **Similarity alone
 doesn't establish an answer.**
 
-Ask a more specific question. Inspect the evidence first, then repeat the
-same question with a local chat model from `ollama list` in place of
-`YOUR_CHAT_MODEL`.
+Ask a more specific question. Inspect the evidence first.
 
 ```sh
 uv run --locked python main.py --pdf --embed ollama "Which instrument measures how much fuel is left in a spacecraft tank?"
+```
+
+**Optional.** To generate an answer, replace `YOUR_CHAT_MODEL` with the
+[local chat model you chose in step 5](#5-generate-a-cited-answer).
+
+```sh
 uv run --locked python main.py --pdf --embed ollama --provider ollama --model YOUR_CHAT_MODEL "Which instrument measures how much fuel is left in a spacecraft tank?"
 ```
 
-The second command sends the question and selected PDF chunks to the writer.
+This command sends the question and selected PDF chunks to the writer.
 The app checks the quote and builds the citation from the stored filename
 and page. Look for **Radio Frequency Mass Gauge** and **clps_press_kit.pdf ·
-PDF page 12**. Read the page before accepting the answer.
+PDF page 12**.
+
+**Check the heading.** On [page 12](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=12),
+which instrument has three telescopes? Read the caption just above the
+RFMG heading. It describes the [Navigation Doppler Lidar (NDL)](https://www.nasa.gov/wp-content/uploads/2024/01/np-2023-12-016-jsc-clps-im-press-kit-web-508.pdf#page=11).
+A single search result can span both instruments. Reject any claim
+that assigns those telescopes to the fuel
+gauge, even if the model cites the right page.
 
 Keep the PDF originals and index together. Rebuild with `--embed ollama`
 after changing the files or embedding model. Plain `make ingest` and

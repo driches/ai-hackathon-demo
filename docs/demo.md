@@ -54,9 +54,10 @@ means for this run and use the page links to judge accuracy separately.
 
 ## Present manually
 
-For a local demo without an OpenAI account, follow the steps below with
-Ollama. Use one terminal in the project root and a PDF viewer. The manual
-steps also let you pause between questions and take suggestions.
+After [project setup](../README.md#setup), open a terminal in the folder
+containing `main.py`. Minutes 1 and 5 work with the included notes.
+Minute 2 uses the NASA PDFs. Minutes 3 and 4 use a local chat model.
+You can also [present offline](#if-time-wi-fi-or-the-model-runs-out).
 
 ### Rehearse before presenting
 
@@ -91,6 +92,9 @@ splashdown. Point to **PDF pages 3, 10 and 11**. Explain that the text is a
 
 ### Minute 2 — Check a number against the original
 
+If you skipped the [rehearsal](#rehearse-before-presenting), run
+`make verify-sources` first to download and index the PDFs.
+
 ```sh
 .venv/bin/python main.py --pdf "How much do CubeSats weigh?"
 ```
@@ -105,14 +109,14 @@ check the planned deployment of **10** against Artemis I page 11.
 
 ### Minute 3 — Generate a briefing
 
-Use the same shell for the last three steps. The temporary directory keeps
-the evidence limited to the public notes. Leave `PROVIDER=ollama` for a local
-demo. Changing it to `openai` makes the next two requests billable.
+Start [Ollama with a local chat model](README.md#ollama). The temporary
+directory limits the evidence to public notes. Replacing `--provider ollama`
+with `--provider openai` sends a billable request to OpenAI.
 
 ```sh
 NOTES_ONLY="$(mktemp -d)"
-PROVIDER=ollama
-.venv/bin/python main.py --provider "$PROVIDER" --data-dir "$NOTES_ONLY" "What does NASA buy under CLPS?"
+.venv/bin/python main.py --provider ollama --data-dir "$NOTES_ONLY" "What does NASA buy under CLPS?"
+rmdir "$NOTES_ONLY"
 ```
 
 Look for **lunar delivery services** and a numbered reference to
@@ -123,8 +127,13 @@ Ask a volunteer to check that the wording actually follows from the source.
 
 ### Minute 4 — Ask for a fact the sources lack
 
+With [Ollama running](README.md#ollama), try a question the notes can't
+answer. This block works on its own, even in a new terminal.
+
 ```sh
-.venv/bin/python main.py --provider "$PROVIDER" --data-dir "$NOTES_ONLY" "What was the exact, measured peak temperature on the actual Artemis I flight?"
+NOTES_ONLY="$(mktemp -d)"
+.venv/bin/python main.py --provider ollama --data-dir "$NOTES_ONLY" "What was the exact, measured peak temperature on the actual Artemis I flight?"
+rmdir "$NOTES_ONLY"
 ```
 
 The expected response is **I couldn't find enough evidence in these documents
@@ -136,7 +145,6 @@ alone cannot prove a claim.
 ### Minute 5 — Let the audience try
 
 ```sh
-rmdir "$NOTES_ONLY"
 .venv/bin/python main.py
 ```
 
@@ -147,7 +155,7 @@ Type `quit` to close the session.
 
 ## If time, Wi-Fi or the model runs out
 
-With setup complete, this version works offline even without the PDFs.
+After [setup](../README.md#setup), this version works offline even without the PDFs.
 
 ```sh
 NOTES_ONLY="$(mktemp -d)"

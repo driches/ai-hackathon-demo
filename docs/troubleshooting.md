@@ -38,7 +38,8 @@ New here? [Check which prompt is listening](learn/terminal.md#where-do-i-type) o
 
 ## Start with a small check
 
-Run from the directory containing `pyproject.toml`. These commands do not
+First [get the code](../README.md#get-the-code) if you haven't already.
+Run from the directory containing `main.py`. These commands do not
 print your API key or send questions to a model.
 
 ```sh
@@ -135,12 +136,12 @@ search works. Diagnose the failing component below.
   [Docker Desktop example](integrations.md#connect-a-provider) or run the
   native CLI alongside Ollama. Compose requires explicit provider settings.
 - **MCP connection refused** — Start `make mcp-http`. Ensure the client and
-  server [use the same port](integrations.md#try-the-four-tools-over-http).
+  server [use the same port](integrations.md#use-a-different-port).
   `make mcp-start` uses stdio and opens no HTTP port.
 - **MCP tool failed** — List `.` and use a returned filename. Restart the
   server to pick up edits. Send a JSON object with the documented parameter
-  names. Pressing Ctrl+C can end the foreground server with a
-  `KeyboardInterrupt` and status 130.
+  names. Ctrl+C stops the HTTP server. After `MCP server stopped.`,
+  Make may still report an interrupted command.
 - **A check still fails** — Use the [test guide](../tests/README.md) to
   isolate the failure. When reporting it, include the revision, OS, Python
   version, command and redacted error. Remove credentials and private text.
