@@ -240,7 +240,7 @@ again just before merging.
 | Someone found a problem | Address the feedback, resolve the discussion and clear any requests for changes. An outdated thread can still be open. |
 | The change comes from outside | For any fork or author without write access, **driches** must approve the latest commit on GitHub. Another push requires fresh approval. A writer using a branch in this repository can merge automatically without human approval. |
 
-[GitHub code review limits](https://github.com/driches/ai-hackathon-demo/settings/code_review_limits)
+[GitHub code review limits](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/managing-pull-request-reviews-in-your-repository)
 restrict approvals and requests for changes to people with explicit repository access. If you
 add a collaborator, GitHub may let them click **Approve**. The [merge
 script](../scripts/merge_reviewed.py) accepts only the owner's account ID

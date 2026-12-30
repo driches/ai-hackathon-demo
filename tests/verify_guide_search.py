@@ -282,6 +282,37 @@ async def check_routes(page: Page, home: str) -> None:
     )
 
 
+async def check_source_links(page: Page, home: str) -> None:
+    await page.goto(home + GUIDE + "tests/")
+    article = page.locator("article")
+    source = (
+        r"https://github\.com/driches/ai-hackathon-demo/blob/[0-9a-f]{40}/docs/reader/README\.md"
+    )
+    for label, fragment in (
+        ("site deployment", "publish-the-site"),
+        ("JavaScript Detections", "cloudflare-javascript-detections"),
+        ("restore the last verified version", "recover-a-failed-deployment"),
+        ("beacon update instructions", "check-cloudflare-web-analytics"),
+        ("separate investigation", "publish-the-site"),
+    ):
+        await expect(article.get_by_role("link", name=label, exact=True)).to_have_attribute(
+            "href", re.compile(source + "#" + fragment + "$")
+        )
+    await expect(article.get_by_role("link", name="GitHub code review limits")).to_have_attribute(
+        "href",
+        "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/"
+        "managing-repository-settings/managing-pull-request-reviews-in-your-repository",
+    )
+    await page.goto(home + GUIDE + "demo/")
+    await expect(page.get_by_role("link", name="deployment result")).to_have_attribute(
+        "href", re.compile(source + "#publish-the-site$")
+    )
+    await page.goto(home + GUIDE + "setup/")
+    await expect(page.get_by_role("link", name="inspect the design review")).to_have_attribute(
+        "href", re.compile(r"/REVIEW\.md#why-this-design-fits-the-demo$")
+    )
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -310,6 +341,7 @@ async def main():
                 await check_policy(await browser.new_page(), home)
                 await check_routes(await browser.new_page(), home)
                 await check_routes(await browser.new_page(java_script_enabled=False), home)
+                await check_source_links(await browser.new_page(), home)
                 await check_search(
                     await browser.new_page(), home + "ai-agents-document-tools-tutorial/"
                 )
