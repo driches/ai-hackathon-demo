@@ -16,6 +16,7 @@ HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 class Page(HTMLParser):
     def __init__(self, path):
         super().__init__()
+        self.path = path
         self.ids = set()
         self.links = []
         self.cards = []
@@ -29,6 +30,8 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
+        if tag == "style" or "style" in values:
+            raise SystemExit(f"Inline style on <{tag}> in {self.path} at line {self.getpos()[0]}")
         if "id" in values:
             self.ids.add(values["id"])
         if tag == "a" and values.get("class") == "course":
@@ -55,7 +58,7 @@ class Page(HTMLParser):
             self._section = {"title": self._title, "heading": "", "text": ""}
             self.sections[fragment] = self._section
             self._field = "heading"
-        elif tag == "img" and values.get("class") == "plate":
+        elif tag == "img" and "plate" in values.get("class", "").split():
             self.handle_data(f" {values['alt']} ")
 
     def handle_endtag(self, tag):

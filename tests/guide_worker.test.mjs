@@ -23,6 +23,8 @@ test("HTML gets a fresh nonce for all three script directives and keeps both bea
     assert.equal(response.status, status);
     assert.equal(await response.text(), body ?? "");
     const policy = response.headers.get(csp);
+    const styles = policy.split(/[;,]/).map(s => s.trim()).filter(s => s.startsWith("style-src"));
+    assert.deepEqual(styles, ["style-src 'self'"]);
     assert.equal(policy.match(/'nonce-/g)?.length, 3);
     const matches = [...policy.matchAll(/([\w-]+) 'self' 'nonce-([A-Za-z0-9+/]{24})'/g)];
     const nonce = matches[0]?.[2];

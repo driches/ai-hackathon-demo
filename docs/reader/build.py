@@ -28,6 +28,11 @@ SITE = ROOT / "reports" / "site"
 ORIGIN = "https://learn.douglasriches.com"
 REPO = "https://github.com/driches/ai-hackathon-demo"
 GUIDE_ROOT = "/ai-agents-document-tools-tutorial/"
+TABLE_ALIGNMENTS = {
+    "text-align:left": "align-left",
+    "text-align:center": "align-center",
+    "text-align:right": "align-right",
+}
 
 # Apply the reader's palette locally. GitHub can use its own light or dark theme.
 THEME = """---
@@ -170,19 +175,19 @@ def picture(page: Path, src: str, revision: str) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()
 
 
-def diagram(source: str) -> str:
+def diagram(source: str, styles: set[str]) -> str:
     # Keep each diagram isolated as an image, with its own SVG IDs and styles.
     svg = mmdr.render(THEME + source).svg()
     root = ElementTree.fromstring(svg)
     alt = root.findtext("{*}desc")
     if not root.findtext("{*}title") or not alt:
         raise ValueError(f"Mermaid diagram needs an accTitle and accDescr: {source}")
-    width = float(root.attrib["viewBox"].split()[2])
+    # Keep the exact width limit without allowing inline styles on the public site.
+    width = f"{float(root.attrib['viewBox'].split()[2]) * 1.25:g}"
+    size = "plate-w" + width.replace(".", "-")
+    styles.add(f".{size} {{max-width: {width}px}}")
     data = base64.b64encode(svg.encode()).decode()
-    return (
-        f'<img class="plate" alt="{escape(alt)}" style="max-width:{width * 1.25:g}px" '
-        f'src="data:image/svg+xml;base64,{data}">'
-    )
+    return f'<img class="plate {size}" alt="{escape(alt)}" src="data:image/svg+xml;base64,{data}">'
 
 
 def colour(code, language, _attrs):
@@ -190,7 +195,7 @@ def colour(code, language, _attrs):
     return highlight(code, lexer(), HtmlFormatter(nowrap=True)) if lexer else escape(code)
 
 
-def chapter(index: int, revision: str = "") -> tuple[str, list[dict[str, str]]]:
+def chapter(index: int, styles: set[str], revision: str = "") -> tuple[str, list[dict[str, str]]]:
     key, label, name = PAGES[index]
     page = ROOT / name
     text = page.read_text(encoding="utf-8")
@@ -207,7 +212,10 @@ def chapter(index: int, revision: str = "") -> tuple[str, list[dict[str, str]]]:
                     " " + token.content.split("accDescr:", 1)[-1].splitlines()[0]
                 )
             token.type = "html_block"
-            token.content = diagram(token.content)
+            token.content = diagram(token.content, styles)
+        elif token.type in {"th_open", "td_open"} and "style" in token.attrs:
+            # Markdown tables express column alignment as a style attribute.
+            token.attrSet("class", TABLE_ALIGNMENTS[token.attrs.pop("style")])
         if token.type == "heading_open":
             title = tokens[i + 1].content
             slug = re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
@@ -263,9 +271,15 @@ def read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
+def stylesheet(styles: set[str]) -> str:
+    return "\n".join([read("reader.css"), *sorted(styles), ""])
+
+
 def build():
+    styles = set()
+    chapters = "".join(chapter(i, styles)[0] for i in range(len(PAGES)))
     html = read("reader.html").format(
-        head=f"<title>{escape(GUIDE_TITLE)}</title><style>" + read("reader.css") + "</style>",
+        head=f"<title>{escape(GUIDE_TITLE)}</title><style>{stylesheet(styles)}</style>",
         home="#welcome",
         brand=GUIDE_BRAND,
         icon=read("planet.svg"),
@@ -273,7 +287,7 @@ def build():
         resources=project_links(online=False),
         menu=navigation(),
         credit="",
-        chapters="".join(chapter(i)[0] for i in range(len(PAGES))),
+        chapters=chapters,
         scripts="<script>" + read("reader.js") + read("offline.js") + "</script>",
     )
     ids = set(re.findall(r' id="([^"]+)"', html))
@@ -322,8 +336,9 @@ def website():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     search = []
     pages = {}
+    styles = set()
     for i, (key, label, _) in enumerate(PAGES):
-        content, sections = chapter(i, revision)
+        content, sections = chapter(i, styles, revision)
         for section in sections:
             section["text"] = " ".join(section["text"].split())
         search.extend(sections)
@@ -344,7 +359,7 @@ def website():
             )
 
     pages[GUIDE_ROOT.lstrip("/") + "search.json"] = json.dumps(search, ensure_ascii=False)
-    pages["reader.css"] = read("reader.css") + "\n" + read("search.css")
+    pages["reader.css"] = stylesheet(styles) + read("search.css")
     pages[GUIDE_ROOT.lstrip("/") + "reader.js"] = read("reader.js")
     pages[GUIDE_ROOT.lstrip("/") + "search.js"] = read("search.js")
     pages["robots.txt"] = f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n"

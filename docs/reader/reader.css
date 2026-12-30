@@ -88,6 +88,9 @@ details[open] summary {margin-bottom: 12px}
 .table {overflow: auto; margin: 22px auto}
 table {border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.5; overflow-wrap: normal}
 td, th {text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); padding: 10px 12px}
+.align-left {text-align: left}
+.align-center {text-align: center}
+.align-right {text-align: right}
 th {background: #ebeee9; border-top: 2px solid var(--teal)}
 code {font: .88em/1.55 var(--mono)}
 :not(pre) > code {padding: .1em .23em; background: #eeede5; color: #78351e; border-radius: 3px}
