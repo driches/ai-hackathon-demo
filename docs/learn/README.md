@@ -1,18 +1,20 @@
-# A field guide to document Q&A
+# How AI Agents Use Tools and Find Answers
 
-Learn how a search program and a language model work together to answer
-questions about documents. You'll start on paper with NASA's Artemis I
-press kit and finish with a working Python app.
+An agent searches for a file and finds two matches. Should it open the
+first one or ask you to choose? You'll write that decision in Python,
+then see how a language model uses evidence to answer a question.
 
 ## What you'll learn
 
-- **[Find evidence](../tutorial.md).** Search notes about small satellites
-  called CubeSats, then search the original PDF for a detail the notes omit.
-- **[Check an answer](citations.md).** Follow a citation back to the page
-  and decide whether the source supports the whole claim.
-- **[Build and test your own app](../tutorial-build.md).** Write Python to
-  search a library handbook and cite line numbers. Use a test to fix a
-  search that puts the wrong rule first.
+- **[Give an agent tools](lab.md#2-let-a-small-agent-choose-its-next-action).**
+  Write a rule that tells it when to open a note and when to ask for a
+  more specific filename.
+- **[Find evidence](../tutorial.md).** Search NASA mission notes and PDFs.
+  See why changing one word can move the best passage down the list.
+- **[Check an AI answer](citations.md).** Learn how a language model uses
+  selected passages and why a real quote can accompany a false claim.
+- **[Build and test your own app](../tutorial-build.md).** Search a library
+  handbook and use a test to get the right lending rule to appear first.
 
 You can try the first exercise without installing anything or knowing Python.
 The core lessons work without an AI account.
@@ -22,8 +24,8 @@ The core lessons work without an AI account.
 
 ## Try a question on paper
 
-Imagine someone asks, **“How many CubeSats did NASA plan to deploy?”**
-You have two pieces of evidence.
+NASA's Artemis I press kit describes small satellites called CubeSats.
+**How many did NASA plan to deploy?** You have two pieces of evidence.
 
 > **Mission objectives** · An additional objective was to deploy 10 CubeSats
 > from the Orion stage adapter.
@@ -44,14 +46,13 @@ writing step is called **retrieval-augmented generation**, or **RAG**.
 
 ## Choose a starting point
 
-- **I want to try agents and RAG.** [Find the fuel gauge](lab.md) with
-  Python, MCP and local embeddings.
-
+- **I want to try agents and RAG.** [Run the Python lab](lab.md) to call
+  tools, compare search methods and generate a cited answer.
 - **I've never run code.** [Open a terminal and ask your first question](terminal.md).
   Learn which commands to type and what a successful run looks like.
 - **I want to understand AI first.** [See what a language model receives](models.md).
   Follow a short example with no downloads.
-- **I'm ready to experiment.** [Use the NASA app](../tutorial.md), then
+- **I'm ready to experiment.** [Search the mission documents](../tutorial.md), then
   [build the library app](../tutorial-build.md).
 
 ## Explore the systems

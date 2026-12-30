@@ -1,4 +1,4 @@
-# Find an answer in NASA documents
+# Find evidence and check an answer
 
 [Learning guide](learn/README.md) · **Part 1** · [Part 2 · Read the code and build your own](tutorial-build.md)
 

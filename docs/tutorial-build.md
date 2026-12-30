@@ -1,6 +1,6 @@
 # Build your own document Q&A app
 
-[Learning guide](learn/README.md) · [Part 1 · Use the NASA app](tutorial.md) · **Part 2**
+[Learning guide](learn/README.md) · [Part 1 · Find and check evidence](tutorial.md) · **Part 2**
 
 In Part 2 you'll build a Python app that searches a fictional library
 handbook and cites the line where it found each passage. You'll learn how

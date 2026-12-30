@@ -1,8 +1,10 @@
-# Find the fuel gauge
+# Build a Python agent that uses tools
 
-A spacecraft is descending towards the Moon. **Which device checks remaining
-fuel?** Try to find the instrument in the mission plan, then check whether a
-model can explain its job.
+You'll write a small agent that chooses what to do after a search. Then
+you'll compare two ways to find evidence and ask a language model to
+explain it. Your test question comes from a lunar mission plan.
+
+**Which device checks remaining fuel?**
 
 Start in the project folder after [setup](../../README.md#first-run).
 Steps 1–2 need no model. Use macOS, Linux or WSL for the MCP server.
@@ -64,10 +66,41 @@ uv run --locked python main.py --agent zzz
 - Exactly one? Pass the returned filename to `read_file`. Find RFMG in the reply.
 - Zero? Stop after searching and suggest a shorter fragment.
 
-**Edit and run.** Change the hint in the `if not names` branch to suggest
-“payloads”. Run the third command again. Which other commands should change?
-Restore the hint. Stop terminal A with Ctrl+C and repeat the second command
-to see why the server matters. The remaining steps work with that server off.
+### Write your own decision rule
+
+Keep the server running. Paste this block into terminal B. You'll use the
+same two tools to build an agent that previews the first three lines of
+one note. The `return` statements stop the search as soon as the agent
+knows what to do.
+
+```sh
+uv run --locked python - <<'PY'
+from common.mcp_client import call_tool
+
+server = "http://127.0.0.1:8000/mcp"
+
+def preview(topic):
+    result = call_tool(server, "search_files", {"directory": ".", "pattern": topic})
+    names = result["matches"]
+    if result["truncated"] or len(names) > 1:
+        return "Which file did you mean? " + ", ".join(names)
+    if not names:
+        return "Try a shorter name."
+    page = call_tool(server, "read_file", {"file_path": names[0], "max_lines": 3})
+    return page["content"]
+
+for topic in ("im-1", "payloads", "zzz"):
+    print(topic, preview(topic))
+PY
+```
+
+For `im-1`, expect two filenames. Only `payloads` should show the start of
+a note. For `zzz`, expect a suggestion. A truncated list means the server
+has more results than it showed, so the agent can't assume a unique match.
+
+**Try a change.** Replace `3` with `6` in `max_lines`. Predict which output
+will change, then run the block again. Stop terminal A with Ctrl+C when
+you're done. The remaining steps work with that server off.
 
 **Who chooses the action?** In the direct MCP command, you do. In
 `--agent`, Python’s `if` statements do. That makes this a **rule-based

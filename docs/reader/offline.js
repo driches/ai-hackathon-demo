@@ -1,4 +1,5 @@
 const search = document.querySelector("nav input");
+const guideTitle = document.title;
 const links = [...document.querySelectorAll("nav a")];
 search.oninput = () => {
   const term = search.value.toLowerCase().trim();
@@ -28,7 +29,8 @@ function showPage() {
   const target = document.getElementById(id);
   const current = target?.closest("article") || document.querySelector("#welcome");
   document.querySelectorAll("article").forEach(a => a.hidden = a !== current);
-  document.title = current.querySelector("h1").textContent + " · NASA document Q&A";
+  const heading = current.querySelector("h1").textContent;
+  document.title = heading === guideTitle ? guideTitle : heading + " · " + guideTitle;
   toggleMenu(false);
   search.value = "";
   search.oninput();
