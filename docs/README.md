@@ -15,7 +15,8 @@ Search runs in your browser. The hosted guide uses [Cloudflare Web
 Analytics](https://developers.cloudflare.com/web-analytics/) to measure
 page visits and performance. Cloudflare also runs a browser check for
 automated traffic and can set a `cf_clearance` cookie. The offline copy
-uses neither service.
+uses neither service. Each deployment [checks both services](../tests/README.md#check-live-analytics)
+with a real visit to the tutorial.
 
 For a local copy, run `make guide` and open `reports/field-guide.html`.
 Filter the contents by chapter title, select a diagram to enlarge it or

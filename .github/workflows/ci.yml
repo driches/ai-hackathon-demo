@@ -68,6 +68,8 @@ jobs:
             reports/site/
             docs/reader/wrangler.toml
             docs/reader/worker.mjs
+            tests/verify_guide_search.py
+            tests/verify_guide_search.py.lock
           if-no-files-found: error
           retention-days: 7
           overwrite: true
@@ -82,7 +84,7 @@ jobs:
        (github.event_name == 'repository_dispatch' && github.actor == 'github-actions[bot]' &&
         github.event.client_payload.sha == github.sha))
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment:
       name: learn-production
       url: https://learn.douglasriches.com/
@@ -98,8 +100,15 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.15"
+          enable-cache: false
       - name: Check the downloaded site and install Wrangler
         run: |
+          test -s tests/verify_guide_search.py
+          test -s tests/verify_guide_search.py.lock
           test -s reports/site/_headers
           test -s reports/site/search.json
           test -s docs/reader/worker.mjs
@@ -118,6 +127,7 @@ jobs:
             echo "Skipping $GITHUB_SHA because main is now $tip." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Publish the tested assets to the existing Worker
+        id: publish
         if: steps.tip.outputs.current == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -152,3 +162,12 @@ jobs:
           done
           echo "::error::The public guide failed the revision, script policy or search index check."
           exit 1
+      - name: Verify live Cloudflare Web Analytics and JavaScript Detections in Chrome
+        # Also diagnose Cloudflare if the separate search index check failed.
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        timeout-minutes: 3
+        env:
+          WEB_ANALYTICS_SITE_TOKEN: ${{ vars.WEB_ANALYTICS_SITE_TOKEN }}
+        run: |
+          uv run --locked --script tests/verify_guide_search.py --live-analytics --expected-revision "$GITHUB_SHA"
+          echo "Chrome verified Web Analytics, JavaScript Detections and CSP nonce rotation on $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
